@@ -53,7 +53,15 @@ export interface CatalogPreviewItem {
   pricingStatus: "CONFIGURED" | "PENDING_ADMIN_ENTRY";
   retailPricePaise: number | null;
   promoPricePaise: number | null;
+  wholesalePricePaise?: number | null;
+  wholesalePromoPricePaise?: number | null;
   stockStatus: "IN_STOCK" | "OUT_OF_STOCK" | "PENDING_ADMIN_ENTRY";
+}
+
+export interface WholesaleBulkSlab {
+  minQty: number;
+  unitPricePaise: number;
+  promoPricePaise: number | null;
 }
 
 export interface ProductDetail extends CatalogPreviewItem {
@@ -63,10 +71,80 @@ export interface ProductDetail extends CatalogPreviewItem {
   category: CategorySummary;
   brand: BrandSummary | null;
   wholesaleAccess: {
-    visible: false;
+    visible: boolean;
     message: string;
+    unitPricePaise?: number | null;
+    promoPricePaise?: number | null;
+    slabs?: WholesaleBulkSlab[];
   };
   relatedItems: CatalogPreviewItem[];
+}
+
+export type UserRole = "CUSTOMER" | "ADMIN" | "STAFF";
+export type AccountType = "RETAIL" | "WHOLESALE";
+export type AccountStatus = "ACTIVE" | "SUSPENDED" | "PENDING_DELETION" | "DELETED";
+export type WholesaleApplicationStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "SUSPENDED";
+
+export interface AuthUser {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  fullName: string;
+  preferredLanguage: "en" | "te";
+  role: UserRole;
+  accountType: AccountType;
+  status: AccountStatus;
+  wholesaleApproved: boolean;
+}
+
+export interface WholesaleApplicationSummary {
+  id: string;
+  userId: string;
+  businessName: string;
+  contactPerson: string;
+  mobile: string;
+  email: string | null;
+  businessType: string;
+  businessAddress: string;
+  pincode: string;
+  gstNumber: string | null;
+  verificationNotes: string | null;
+  status: WholesaleApplicationStatus;
+  rejectionReason: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  applicantEmail?: string | null;
+  applicantPhone?: string | null;
+  applicantName?: string | null;
+}
+
+export interface CustomerAddress {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  landmark: string | null;
+  city: string;
+  district: string;
+  state: string;
+  pincode: string;
+  latitude: number | null;
+  longitude: number | null;
+  isDefault: boolean;
+}
+
+export interface AccountProfileResponse {
+  user: AuthUser;
+  wholesaleApplication: WholesaleApplicationSummary | null;
+  addresses: CustomerAddress[];
+  wishlistProductIds: string[];
 }
 
 export type CatalogSortOption =

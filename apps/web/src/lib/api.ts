@@ -1,16 +1,21 @@
 import type {
+  AccountProfileResponse,
+  AuthUser,
+  BusinessType,
   CatalogAvailabilityFilter,
   CatalogPageResponse,
   CatalogPreviewItem,
   CatalogSortOption,
   CatalogTagFilter,
   CategorySummary,
+  CustomerAddress,
   DeliveryCheckResult,
   FulfilmentType,
   PincodeQuickOption,
   ProductDetail,
   SearchSuggestionsResponse,
   StorefrontHomeResponse,
+  WholesaleApplicationSummary,
 } from "@rais/shared";
 
 interface ApiSuccess<T> {
@@ -48,10 +53,18 @@ export interface CatalogFilterInput {
   limit?: number;
 }
 
-async function requestJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+async function requestJson<T>(
+  url: string,
+  options?: RequestInit,
+): Promise<T> {
   const response = await fetch(url, {
-    headers: { Accept: "application/json" },
-    signal,
+    credentials: "include",
+    ...options,
+    headers: {
+      Accept: "application/json",
+      ...(options?.body ? { "Content-Type": "application/json" } : {}),
+      ...(options?.headers ?? {}),
+    },
   });
   const payload = (await response.json()) as ApiSuccess<T> | ApiFailure;
   if (!response.ok || !payload.ok) {
@@ -97,7 +110,7 @@ export function fetchCatalogProducts(
   const qs = buildCatalogSearchParams(params);
   return requestJson<CatalogPageResponse>(
     `/api/v1/catalog/products${qs ? `?${qs}` : ""}`,
-    signal,
+    { signal },
   );
 }
 
@@ -109,7 +122,7 @@ export function fetchCategoryPage(
   const qs = buildCatalogSearchParams(params);
   return requestJson<{ category: CategorySummary } & CatalogPageResponse>(
     `/api/v1/catalog/categories/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`,
-    signal,
+    { signal },
   );
 }
 
@@ -119,7 +132,7 @@ export function fetchProductDetail(
 ): Promise<ProductDetail> {
   return requestJson<ProductDetail>(
     `/api/v1/catalog/products/${encodeURIComponent(slug)}`,
-    signal,
+    { signal },
   );
 }
 
@@ -130,7 +143,7 @@ export function fetchSearchSuggestions(
   const search = new URLSearchParams({ q: q.trim() });
   return requestJson<SearchSuggestionsResponse>(
     `/api/v1/catalog/suggestions?${search.toString()}`,
-    signal,
+    { signal },
   );
 }
 
@@ -169,6 +182,169 @@ export async function fetchApiHealth(): Promise<HealthResponse> {
     headers: { Accept: "application/json" },
   });
   return (await response.json()) as HealthResponse;
+}
+
+// --- Stage 3 Auth, Account, Wholesale & Admin APIs ---
+
+export interface AuthSessionPayload {
+  user: AuthUser;
+  wholesaleApplication: WholesaleApplicationSummary | null;
+  sessionToken: string;
+}
+
+export function registerUser(input: {
+  fullName: string;
+  email?: string;
+  phone?: string;
+  password: string;
+  preferredLanguage?: "en" | "te";
+}): Promise<AuthSessionPayload> {
+  return requestJson<AuthSessionPayload>("/api/v1/auth/register", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function loginUser(input: {
+  identifier: string;
+  password: string;
+}): Promise<AuthSessionPayload> {
+  return requestJson<AuthSessionPayload>("/api/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function logoutUser(): Promise<{ loggedOut: boolean }> {
+  return requestJson<{ loggedOut: boolean }>("/api/v1/auth/logout", {
+    method: "POST",
+  });
+}
+
+export function fetchMyAccount(): Promise<AccountProfileResponse> {
+  return requestJson<AccountProfileResponse>("/api/v1/me");
+}
+
+export function updateMyProfile(input: {
+  fullName: string;
+  preferredLanguage?: "en" | "te";
+}): Promise<{ fullName: string; preferredLanguage: "en" | "te" }> {
+  return requestJson("/api/v1/me", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function addCustomerAddress(input: {
+  label: string;
+  recipientName: string;
+  phone: string;
+  line1: string;
+  line2?: string;
+  landmark?: string;
+  city: string;
+  district: string;
+  state: string;
+  pincode: string;
+  isDefault?: boolean;
+}): Promise<CustomerAddress> {
+  return requestJson<CustomerAddress>("/api/v1/me/addresses", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteCustomerAddress(
+  id: string,
+): Promise<{ deleted: boolean }> {
+  return requestJson(`/api/v1/me/addresses/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function addWishlistItem(
+  productId: string,
+): Promise<{ saved: boolean; productId: string }> {
+  return requestJson(`/api/v1/me/wishlist/${encodeURIComponent(productId)}`, {
+    method: "POST",
+  });
+}
+
+export function removeWishlistItem(
+  productId: string,
+): Promise<{ saved: boolean; productId: string }> {
+  return requestJson(`/api/v1/me/wishlist/${encodeURIComponent(productId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function submitAccountDeletionRequest(
+  reason?: string,
+): Promise<{ requestId: string; status: string; message: string }> {
+  return requestJson("/api/v1/me/deletion-request", {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function submitWholesaleApplication(input: {
+  businessName: string;
+  contactPerson: string;
+  mobile: string;
+  email?: string;
+  businessType: BusinessType;
+  businessAddress: string;
+  pincode: string;
+  gstNumber?: string;
+  verificationNotes?: string;
+}): Promise<{ application: WholesaleApplicationSummary }> {
+  return requestJson("/api/v1/wholesale/apply", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchAdminWholesaleApplications(
+  status?: string,
+): Promise<{ applications: WholesaleApplicationSummary[] }> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+  return requestJson(`/api/v1/admin/wholesale/applications${qs}`);
+}
+
+export function decideWholesaleApplication(
+  applicationId: string,
+  input: { action: "APPROVE" | "REJECT" | "SUSPEND"; reason?: string },
+): Promise<{
+  applicationId: string;
+  userId: string;
+  status: string;
+  accountType: string;
+}> {
+  return requestJson(
+    `/api/v1/admin/wholesale/applications/${encodeURIComponent(applicationId)}/decision`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actor_user_id: string | null;
+  actor_role: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  before_json: string | null;
+  after_json: string | null;
+  created_at: string;
+}
+
+export function fetchAdminAuditLogs(
+  limit = 25,
+): Promise<{ logs: AuditLogEntry[] }> {
+  return requestJson(`/api/v1/admin/audit-logs?limit=${limit}`);
 }
 
 export function formatPaiseToInr(paise: number): string {

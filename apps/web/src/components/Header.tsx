@@ -3,16 +3,20 @@ import { Link, NavLink, useNavigate } from "react-router";
 import {
   ArrowRight,
   FolderOpen,
+  LogIn,
   MapPin,
   Menu,
   Package,
   Phone,
   Search,
+  Shield,
   Snowflake,
   Tag,
+  User,
   X,
 } from "lucide-react";
 import type { SearchSuggestionsResponse } from "@rais/shared";
+import { useAuth } from "../context/AuthContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { fetchSearchSuggestions } from "../lib/api";
 import { RaisLogo } from "./RaisLogo";
@@ -20,6 +24,7 @@ import { RaisLogo } from "./RaisLogo";
 export function Header() {
   const navigate = useNavigate();
   const { activeDelivery, setPinModalOpen } = useDelivery();
+  const { user } = useAuth();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -231,7 +236,7 @@ export function Header() {
     { label: "Home", to: "/", end: true },
     { label: "All Catalogue", to: "/catalog", end: true },
     {
-      label: "Packaging (Pan-India)",
+      label: "Packaging & Pantry",
       to: "/catalog?fulfilment=NATIONAL_PACKAGING",
       end: false,
     },
@@ -240,8 +245,10 @@ export function Header() {
       to: "/catalog?fulfilment=LOCAL_FROZEN",
       end: false,
     },
-    { label: "Search", to: "/search", end: true },
+    { label: "Wholesale B2B", to: "/wholesale", end: true },
   ];
+
+  const firstName = user?.fullName.split(" ")[0] ?? "";
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
@@ -276,14 +283,14 @@ export function Header() {
             <RaisLogo />
           </Link>
 
-          {/* Desktop search bar with live suggestions */}
+          {/* Desktop search bar */}
           <div
             ref={desktopSearchRef}
-            className="relative hidden md:block flex-1 max-w-lg mx-4"
+            className="relative hidden md:block flex-1 max-w-md mx-2"
           >
             <form onSubmit={handleSearchSubmit}>
               <label htmlFor="desktop-catalog-search" className="sr-only">
-                Search packaging or frozen foods
+                Search RAIS products
               </label>
               <div className="relative w-full">
                 <Search
@@ -299,7 +306,7 @@ export function Header() {
                     setSearchTerm(e.target.value);
                     setShowDropdown(true);
                   }}
-                  placeholder="Search pizza boxes, paper cups, fries, momos..."
+                  placeholder="Search momos, fries, pizza boxes, Del Monte..."
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-[#070A11] placeholder:text-slate-400 focus:border-[#070A11] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E5B842]/40 transition"
                 />
               </div>
@@ -308,11 +315,11 @@ export function Header() {
           </div>
 
           {/* Right actions */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setPinModalOpen(true)}
-              className="inline-flex max-w-[138px] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 sm:px-3 sm:py-2 text-left text-xs hover:border-[#E5B842] hover:bg-amber-50/40 transition cursor-pointer"
+              className="inline-flex max-w-[126px] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 sm:px-3 sm:py-2 text-left text-xs hover:border-[#E5B842] hover:bg-amber-50/40 transition cursor-pointer"
             >
               <MapPin
                 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#C59824]"
@@ -320,9 +327,7 @@ export function Header() {
               />
               <div className="min-w-0 leading-tight">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">
-                  {activeDelivery
-                    ? `PIN ${activeDelivery.pincode}`
-                    : "Delivery Zone"}
+                  {activeDelivery ? `PIN ${activeDelivery.pincode}` : "Delivery"}
                 </div>
                 <div className="font-semibold text-[#070A11] truncate">
                   {activeDelivery?.location
@@ -331,6 +336,33 @@ export function Header() {
                 </div>
               </div>
             </button>
+
+            {user ? (
+              <Link
+                to="/account"
+                className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-[#070A11] px-3 py-2 text-xs font-bold text-white hover:bg-slate-900 transition"
+              >
+                <User className="h-3.5 w-3.5 text-[#E5B842]" />
+                <span className="max-w-[96px] truncate">{firstName}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                    user.wholesaleApproved
+                      ? "bg-[#E5B842] text-[#070A11]"
+                      : "bg-white/15 text-slate-200"
+                  }`}
+                >
+                  {user.wholesaleApproved ? "B2B" : "Retail"}
+                </span>
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#070A11] px-3.5 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 transition"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Sign In</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -352,7 +384,7 @@ export function Header() {
         <div ref={mobileSearchRef} className="relative mt-2.5 md:hidden">
           <form onSubmit={handleSearchSubmit}>
             <label htmlFor="mobile-catalog-search" className="sr-only">
-              Search packaging or frozen foods
+              Search RAIS products
             </label>
             <div className="relative w-full">
               <Search
@@ -368,7 +400,7 @@ export function Header() {
                   setSearchTerm(e.target.value);
                   setShowDropdown(true);
                 }}
-                placeholder="Search packaging or frozen foods..."
+                placeholder="Search momos, fries, pizza boxes, sauces..."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-[#070A11] placeholder:text-slate-400 focus:border-[#070A11] focus:bg-white focus:outline-none"
               />
             </div>
@@ -399,10 +431,19 @@ export function Header() {
               </NavLink>
             ))}
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-            <span>
-              Stage 2 Storefront: Catalogue, Search &amp; Product Details · Accounts &amp; Cart in Stages 3–4
+
+          <div className="flex items-center gap-4 text-xs">
+            {user?.role === "ADMIN" && (
+              <Link
+                to="/admin/wholesale"
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 font-bold text-amber-950 hover:bg-amber-200"
+              >
+                <Shield className="h-3.5 w-3.5" />
+                Admin Wholesale
+              </Link>
+            )}
+            <span className="text-slate-500">
+              100 Genuine RAIS SKUs · Stage 3 Accounts &amp; B2B Gate Active
             </span>
           </div>
         </nav>
@@ -423,6 +464,35 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
+            <div className="my-1 border-t border-slate-200" />
+            {user ? (
+              <>
+                <Link
+                  to="/account"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#070A11] hover:bg-white"
+                >
+                  My Account ({user.wholesaleApproved ? "Wholesale B2B" : "Retail"})
+                </Link>
+                {user.role === "ADMIN" && (
+                  <Link
+                    to="/admin/wholesale"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-amber-900 hover:bg-white"
+                  >
+                    Admin Wholesale Console
+                  </Link>
+                )}
+              </>
+            ) : (
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl bg-[#070A11] px-3 py-2.5 text-center text-sm font-bold text-[#E5B842]"
+              >
+                Sign In / Create Account
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => {

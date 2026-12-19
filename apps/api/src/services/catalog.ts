@@ -11,8 +11,19 @@ import type {
   ProductImageItem,
   SearchSuggestionsResponse,
   StorefrontHomeResponse,
+  WholesaleBulkSlab,
 } from "@rais/shared";
 import { getDeliverySettings } from "./delivery";
+
+export interface ViewerPricingContext {
+  wholesaleApproved: boolean;
+  userId: string | null;
+}
+
+const PUBLIC_RETAIL_VIEWER: ViewerPricingContext = {
+  wholesaleApproved: false,
+  userId: null,
+};
 
 interface CategoryRow {
   id: string;
@@ -67,6 +78,8 @@ interface ProductRow {
   is_temporarily_unavailable: number;
   retail_price_paise: number | null;
   promo_price_paise: number | null;
+  wholesale_price_paise?: number | null;
+  wholesale_promo_price_paise?: number | null;
   stock_qty: number | null;
   reserved_qty: number | null;
 }
@@ -85,23 +98,85 @@ export interface CatalogQueryParams {
   limit?: number;
 }
 
-const PRODUCT_BASE_JOINS = `
-  FROM products p
-  INNER JOIN categories c ON c.id = p.category_id
-  LEFT JOIN brands b ON b.id = p.brand_id
-  LEFT JOIN product_images pi
-    ON pi.product_id = p.id AND pi.is_primary = 1
-  LEFT JOIN product_prices pp
-    ON pp.product_id = p.id
-    AND pp.customer_tier = 'RETAIL'
-    AND pp.customer_user_id IS NULL
-    AND pp.min_qty = 1
-    AND pp.is_active = 1
-  LEFT JOIN inventory inv ON inv.product_id = p.id
-`;
+function getProductSelectAndJoins(viewer: ViewerPricingContext): {
+  selectCols: string;
+  joinsSql: string;
+  joinBindings: string[];
+} {
+  const baseCols = `
+    p.id, p.sku, p.name, p.slug, p.fulfilment_type,
+    p.category_id, c.name AS category_name, c.slug AS category_slug,
+    c.fulfilment_type AS category_fulfilment_type, c.description AS category_description,
+    c.image_url AS category_image_url,
+    p.brand_id, b.name AS brand_name, b.slug AS brand_slug,
+    b.description AS brand_description, b.is_featured AS brand_is_featured,
+    p.short_description, p.description, p.specifications_json,
+    p.pack_size, p.unit, p.weight_grams, p.min_order_qty, p.carton_quantity,
+    p.is_sample_placeholder, p.is_featured, p.is_best_seller, p.is_new_arrival,
+    p.is_temporarily_unavailable,
+    pi.image_url, pi.is_placeholder,
+    pp.unit_price_paise AS retail_price_paise,
+    pp.promo_price_paise AS promo_price_paise,
+    inv.stock_qty, inv.reserved_qty
+  `;
 
-function mapProductRow(row: ProductRow): CatalogPreviewItem {
-  const hasPrice = row.retail_price_paise !== null && row.retail_price_paise > 0;
+  const baseJoins = `
+    FROM products p
+    INNER JOIN categories c ON c.id = p.category_id
+    LEFT JOIN brands b ON b.id = p.brand_id
+    LEFT JOIN product_images pi
+      ON pi.product_id = p.id AND pi.is_primary = 1
+    LEFT JOIN product_prices pp
+      ON pp.product_id = p.id
+      AND pp.customer_tier = 'RETAIL'
+      AND pp.customer_user_id IS NULL
+      AND pp.min_qty = 1
+      AND pp.is_active = 1
+    LEFT JOIN inventory inv ON inv.product_id = p.id
+  `;
+
+  if (!viewer.wholesaleApproved) {
+    return {
+      selectCols: baseCols,
+      joinsSql: baseJoins,
+      joinBindings: [],
+    };
+  }
+
+  // Only verified, admin-approved wholesale accounts join WHOLESALE pricing rows.
+  const wholesaleCols = `,
+    COALESCE(ppw_user.unit_price_paise, ppw_tier.unit_price_paise) AS wholesale_price_paise,
+    COALESCE(ppw_user.promo_price_paise, ppw_tier.promo_price_paise) AS wholesale_promo_price_paise
+  `;
+
+  const wholesaleJoins = `
+    LEFT JOIN product_prices ppw_tier
+      ON ppw_tier.product_id = p.id
+      AND ppw_tier.customer_tier = 'WHOLESALE'
+      AND ppw_tier.customer_user_id IS NULL
+      AND ppw_tier.min_qty = 1
+      AND ppw_tier.is_active = 1
+    LEFT JOIN product_prices ppw_user
+      ON ppw_user.product_id = p.id
+      AND ppw_user.customer_tier = 'WHOLESALE'
+      AND ppw_user.customer_user_id = ?
+      AND ppw_user.min_qty = 1
+      AND ppw_user.is_active = 1
+  `;
+
+  return {
+    selectCols: `${baseCols} ${wholesaleCols}`,
+    joinsSql: `${baseJoins} ${wholesaleJoins}`,
+    joinBindings: [viewer.userId ?? ""],
+  };
+}
+
+function mapProductRow(
+  row: ProductRow,
+  viewer: ViewerPricingContext,
+): CatalogPreviewItem {
+  const hasRetailPrice =
+    row.retail_price_paise !== null && row.retail_price_paise > 0;
   let stockStatus: CatalogPreviewItem["stockStatus"] = "PENDING_ADMIN_ENTRY";
 
   if (row.stock_qty !== null) {
@@ -112,7 +187,7 @@ function mapProductRow(row: ProductRow): CatalogPreviewItem {
         : "OUT_OF_STOCK";
   }
 
-  return {
+  const base: CatalogPreviewItem = {
     id: row.id,
     sku: row.sku,
     name: row.name,
@@ -129,17 +204,33 @@ function mapProductRow(row: ProductRow): CatalogPreviewItem {
     minOrderQty: row.min_order_qty,
     cartonQuantity: row.carton_quantity,
     imageUrl: row.image_url,
-    isPlaceholderAsset: row.is_placeholder === 1 || row.is_sample_placeholder === 1,
+    isPlaceholderAsset:
+      row.is_placeholder === 1 || row.is_sample_placeholder === 1,
     isSampleListing: row.is_sample_placeholder === 1,
     isFeatured: row.is_featured === 1,
     isBestSeller: row.is_best_seller === 1,
     isNewArrival: row.is_new_arrival === 1,
     isTemporarilyUnavailable: row.is_temporarily_unavailable === 1,
-    pricingStatus: hasPrice ? "CONFIGURED" : "PENDING_ADMIN_ENTRY",
-    retailPricePaise: hasPrice ? row.retail_price_paise : null,
-    promoPricePaise: hasPrice ? row.promo_price_paise : null,
+    pricingStatus: hasRetailPrice ? "CONFIGURED" : "PENDING_ADMIN_ENTRY",
+    retailPricePaise: hasRetailPrice ? row.retail_price_paise : null,
+    promoPricePaise: hasRetailPrice ? row.promo_price_paise : null,
     stockStatus,
   };
+
+  if (viewer.wholesaleApproved) {
+    const hasWholesalePrice =
+      row.wholesale_price_paise !== undefined &&
+      row.wholesale_price_paise !== null &&
+      row.wholesale_price_paise > 0;
+    base.wholesalePricePaise = hasWholesalePrice
+      ? row.wholesale_price_paise
+      : null;
+    base.wholesalePromoPricePaise = hasWholesalePrice
+      ? (row.wholesale_promo_price_paise ?? null)
+      : null;
+  }
+
+  return base;
 }
 
 function buildCatalogFilterSql(filters: CatalogQueryParams): {
@@ -265,7 +356,7 @@ async function listActiveBrandsWithCounts(
        LEFT JOIN products p ON p.brand_id = b.id AND p.is_active = 1
        WHERE b.is_active = 1
        GROUP BY b.id
-       ORDER BY b.is_featured DESC, b.name ASC`,
+       ORDER BY b.is_featured DESC, product_count DESC, b.name ASC`,
     )
     .all<BrandRow>();
 
@@ -279,38 +370,19 @@ async function listActiveBrandsWithCounts(
   }));
 }
 
-const PRODUCT_SELECT_COLUMNS = `
-  p.id, p.sku, p.name, p.slug, p.fulfilment_type,
-  p.category_id, c.name AS category_name, c.slug AS category_slug,
-  c.fulfilment_type AS category_fulfilment_type, c.description AS category_description,
-  c.image_url AS category_image_url,
-  p.brand_id, b.name AS brand_name, b.slug AS brand_slug,
-  b.description AS brand_description, b.is_featured AS brand_is_featured,
-  p.short_description, p.description, p.specifications_json,
-  p.pack_size, p.unit, p.weight_grams, p.min_order_qty, p.carton_quantity,
-  p.is_sample_placeholder, p.is_featured, p.is_best_seller, p.is_new_arrival,
-  p.is_temporarily_unavailable,
-  pi.image_url, pi.is_placeholder,
-  pp.unit_price_paise AS retail_price_paise,
-  pp.promo_price_paise AS promo_price_paise,
-  inv.stock_qty, inv.reserved_qty
-`;
-
-/**
- * Public catalog query strictly fetches RETAIL pricing only.
- * Wholesale pricing is never exposed on public endpoints.
- */
 export async function queryCatalogPreview(
   db: D1Database,
   filters: CatalogQueryParams,
+  viewer: ViewerPricingContext = PUBLIC_RETAIL_VIEWER,
 ): Promise<CatalogPreviewItem[]> {
+  const { selectCols, joinsSql, joinBindings } = getProductSelectAndJoins(viewer);
   const { whereClause, bindings } = buildCatalogFilterSql(filters);
   const limit = Math.min(Math.max(filters.limit ?? 24, 1), 60);
   const orderBy = getOrderBySql(filters.sort);
 
   const sql = `
-    SELECT ${PRODUCT_SELECT_COLUMNS}
-    ${PRODUCT_BASE_JOINS}
+    SELECT ${selectCols}
+    ${joinsSql}
     WHERE ${whereClause}
     ORDER BY ${orderBy}
     LIMIT ?
@@ -318,32 +390,34 @@ export async function queryCatalogPreview(
 
   const { results } = await db
     .prepare(sql)
-    .bind(...bindings, limit)
+    .bind(...joinBindings, ...bindings, limit)
     .all<ProductRow>();
 
-  return results.map(mapProductRow);
+  return results.map((r) => mapProductRow(r, viewer));
 }
 
 export async function queryCatalogPage(
   db: D1Database,
   filters: CatalogQueryParams,
+  viewer: ViewerPricingContext = PUBLIC_RETAIL_VIEWER,
 ): Promise<CatalogPageResponse> {
   const page = Math.max(filters.page ?? 1, 1);
   const limit = Math.min(Math.max(filters.limit ?? 12, 1), 48);
   const offset = (page - 1) * limit;
 
+  const { selectCols, joinsSql, joinBindings } = getProductSelectAndJoins(viewer);
   const { whereClause, bindings } = buildCatalogFilterSql(filters);
   const orderBy = getOrderBySql(filters.sort);
 
   const countSql = `
     SELECT COUNT(*) AS total
-    ${PRODUCT_BASE_JOINS}
+    ${joinsSql}
     WHERE ${whereClause}
   `;
 
   const itemsSql = `
-    SELECT ${PRODUCT_SELECT_COLUMNS}
-    ${PRODUCT_BASE_JOINS}
+    SELECT ${selectCols}
+    ${joinsSql}
     WHERE ${whereClause}
     ORDER BY ${orderBy}
     LIMIT ? OFFSET ?
@@ -353,11 +427,11 @@ export async function queryCatalogPage(
     await Promise.all([
       db
         .prepare(countSql)
-        .bind(...bindings)
+        .bind(...joinBindings, ...bindings)
         .first<{ total: number }>(),
       db
         .prepare(itemsSql)
-        .bind(...bindings, limit, offset)
+        .bind(...joinBindings, ...bindings, limit, offset)
         .all<ProductRow>(),
       listActiveCategoriesWithCounts(db),
       listActiveBrandsWithCounts(db),
@@ -381,7 +455,7 @@ export async function queryCatalogPage(
   const totalPages = Math.max(Math.ceil(total / limit), 1);
 
   return {
-    items: itemsRes.results.map(mapProductRow),
+    items: itemsRes.results.map((r) => mapProductRow(r, viewer)),
     pagination: {
       page,
       limit,
@@ -418,15 +492,18 @@ function parseSpecifications(rawJson: string): Record<string, string> {
 export async function getProductDetailBySlug(
   db: D1Database,
   slug: string,
+  viewer: ViewerPricingContext = PUBLIC_RETAIL_VIEWER,
 ): Promise<ProductDetail | null> {
+  const { selectCols, joinsSql, joinBindings } = getProductSelectAndJoins(viewer);
+
   const row = await db
     .prepare(
-      `SELECT ${PRODUCT_SELECT_COLUMNS}
-       ${PRODUCT_BASE_JOINS}
+      `SELECT ${selectCols}
+       ${joinsSql}
        WHERE p.slug = ? AND p.is_active = 1
        LIMIT 1`,
     )
-    .bind(slug)
+    .bind(...joinBindings, slug)
     .first<ProductRow>();
 
   if (!row) return null;
@@ -449,18 +526,50 @@ export async function getProductDetailBySlug(
 
   const { results: relatedRows } = await db
     .prepare(
-      `SELECT ${PRODUCT_SELECT_COLUMNS}
-       ${PRODUCT_BASE_JOINS}
+      `SELECT ${selectCols}
+       ${joinsSql}
        WHERE p.is_active = 1
          AND p.id != ?
          AND (p.category_id = ? OR p.fulfilment_type = ?)
        ORDER BY CASE WHEN p.category_id = ? THEN 0 ELSE 1 END ASC, p.is_featured DESC
        LIMIT 4`,
     )
-    .bind(row.id, row.category_id, row.fulfilment_type, row.category_id)
+    .bind(...joinBindings, row.id, row.category_id, row.fulfilment_type, row.category_id)
     .all<ProductRow>();
 
-  const mapped = mapProductRow(row);
+  let wholesaleSlabs: WholesaleBulkSlab[] = [];
+  if (viewer.wholesaleApproved) {
+    const { results: slabRows } = await db
+      .prepare(
+        `SELECT min_qty, unit_price_paise, promo_price_paise
+         FROM product_prices
+         WHERE product_id = ?
+           AND customer_tier = 'WHOLESALE'
+           AND (customer_user_id IS NULL OR customer_user_id = ?)
+           AND is_active = 1
+         ORDER BY min_qty ASC, CASE WHEN customer_user_id IS NOT NULL THEN 0 ELSE 1 END ASC`,
+      )
+      .bind(row.id, viewer.userId ?? "")
+      .all<{
+        min_qty: number;
+        unit_price_paise: number;
+        promo_price_paise: number | null;
+      }>();
+
+    const dedup = new Map<number, WholesaleBulkSlab>();
+    for (const s of slabRows) {
+      if (!dedup.has(s.min_qty)) {
+        dedup.set(s.min_qty, {
+          minQty: s.min_qty,
+          unitPricePaise: s.unit_price_paise,
+          promoPricePaise: s.promo_price_paise,
+        });
+      }
+    }
+    wholesaleSlabs = Array.from(dedup.values());
+  }
+
+  const mapped = mapProductRow(row, viewer);
   const images: ProductImageItem[] = imageRows.map((img) => ({
     id: img.id,
     imageUrl: img.image_url,
@@ -468,6 +577,25 @@ export async function getProductDetailBySlug(
     isPrimary: img.is_primary === 1,
     isPlaceholder: img.is_placeholder === 1,
   }));
+
+  const wholesaleAccess: ProductDetail["wholesaleAccess"] =
+    viewer.wholesaleApproved
+      ? {
+          visible: true,
+          unitPricePaise: mapped.wholesalePricePaise ?? null,
+          promoPricePaise: mapped.wholesalePromoPricePaise ?? null,
+          slabs: wholesaleSlabs,
+          message:
+            mapped.wholesalePricePaise !== null &&
+            mapped.wholesalePricePaise !== undefined
+              ? "Approved wholesale trade pricing unlocked for your business account."
+              : "Your business account is approved. Wholesale price slab for this SKU is pending Admin entry (Stage 5) — call 9347453135 for an instant quote.",
+        }
+      : {
+          visible: false,
+          message:
+            "Wholesale pricing is hidden from guests and unapproved accounts. Apply for a Wholesale Business Account to unlock trade rates.",
+        };
 
   return {
     ...mapped,
@@ -493,12 +621,8 @@ export async function getProductDetailBySlug(
             isFeatured: row.brand_is_featured === 1,
           }
         : null,
-    wholesaleAccess: {
-      visible: false,
-      message:
-        "Wholesale pricing is hidden from public views and unlocked only for admin-approved business accounts (Stage 3).",
-    },
-    relatedItems: relatedRows.map(mapProductRow),
+    wholesaleAccess,
+    relatedItems: relatedRows.map((r) => mapProductRow(r, viewer)),
   };
 }
 
@@ -535,6 +659,7 @@ export async function getCategoryBySlug(
 export async function getSearchSuggestions(
   db: D1Database,
   rawQuery: string,
+  viewer: ViewerPricingContext = PUBLIC_RETAIL_VIEWER,
 ): Promise<SearchSuggestionsResponse> {
   const query = rawQuery.trim();
   if (!query) {
@@ -566,7 +691,7 @@ export async function getSearchSuggestions(
       )
       .bind(pattern)
       .all<BrandRow>(),
-    queryCatalogPreview(db, { q: query, limit: 6 }),
+    queryCatalogPreview(db, { q: query, limit: 6 }, viewer),
   ]);
 
   return {
@@ -593,6 +718,7 @@ export async function getSearchSuggestions(
 
 export async function getStorefrontHome(
   db: D1Database,
+  viewer: ViewerPricingContext = PUBLIC_RETAIL_VIEWER,
 ): Promise<StorefrontHomeResponse> {
   const settings = await getDeliverySettings(db);
 
@@ -608,11 +734,15 @@ export async function getStorefrontHome(
   ] = await Promise.all([
     listActiveCategoriesWithCounts(db),
     listActiveBrandsWithCounts(db),
-    queryCatalogPreview(db, { fulfilment: "NATIONAL_PACKAGING", limit: 8 }),
-    queryCatalogPreview(db, { fulfilment: "LOCAL_FROZEN", limit: 8 }),
-    queryCatalogPreview(db, { tag: "best_seller", limit: 4 }),
-    queryCatalogPreview(db, { tag: "new_arrival", limit: 4 }),
-    queryCatalogPreview(db, { tag: "offers", limit: 4 }),
+    queryCatalogPreview(
+      db,
+      { fulfilment: "NATIONAL_PACKAGING", limit: 8 },
+      viewer,
+    ),
+    queryCatalogPreview(db, { fulfilment: "LOCAL_FROZEN", limit: 8 }, viewer),
+    queryCatalogPreview(db, { tag: "best_seller", limit: 4 }, viewer),
+    queryCatalogPreview(db, { tag: "new_arrival", limit: 4 }, viewer),
+    queryCatalogPreview(db, { tag: "offers", limit: 4 }, viewer),
     db
       .prepare(
         `SELECT

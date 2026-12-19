@@ -1,6 +1,9 @@
-import { Link } from "react-router";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
 import {
   ArrowRight,
+  Building2,
+  Heart,
   Lock,
   Package,
   Snowflake,
@@ -8,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { CatalogPreviewItem, DeliveryCheckResult } from "@rais/shared";
+import { useAuth } from "../context/AuthContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { formatPaiseToInr } from "../lib/api";
 
@@ -20,11 +24,21 @@ export function ProductPreviewCard({
   item,
   activeDelivery: deliveryOverride,
 }: ProductPreviewCardProps) {
+  const navigate = useNavigate();
   const { activeDelivery: contextDelivery } = useDelivery();
+  const { user, wishlistIds, toggleWishlist } = useAuth();
+  const [savingWish, setSavingWish] = useState(false);
+
   const activeDelivery =
     deliveryOverride !== undefined ? deliveryOverride : contextDelivery;
 
   const isFrozen = item.fulfilmentType === "LOCAL_FROZEN";
+  const fallbackImg = isFrozen
+    ? "/assets/placeholders/frozen-coldchain-view.svg"
+    : "/assets/placeholders/packaging-spec-view.svg";
+  const [imgSrc, setImgSrc] = useState(item.imageUrl || fallbackImg);
+
+  const isWishlisted = wishlistIds.includes(item.id);
 
   let deliveryNote = isFrozen
     ? "Local cold-chain only (within 50 km of Rayachoty)"
@@ -54,6 +68,19 @@ export function ProductPreviewCard({
     }
   }
 
+  const handleWishlistClick = async () => {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    setSavingWish(true);
+    try {
+      await toggleWishlist(item.id);
+    } finally {
+      setSavingWish(false);
+    }
+  };
+
   return (
     <article
       className={`group flex flex-col overflow-hidden rounded-2xl border bg-white transition hover:shadow-md ${
@@ -62,18 +89,18 @@ export function ProductPreviewCard({
           : "border-slate-200 hover:border-[#E5B842]/80"
       }`}
     >
-      <Link
-        to={`/products/${item.slug}`}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-[#070A11] block"
-      >
-        {item.imageUrl && (
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+        <Link to={`/products/${item.slug}`} className="block h-full w-full">
           <img
-            src={item.imageUrl}
+            src={imgSrc}
             alt={item.name}
             loading="lazy"
+            onError={() => {
+              if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
+            }}
             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
           />
-        )}
+        </Link>
 
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <span
@@ -88,7 +115,7 @@ export function ProductPreviewCard({
             ) : (
               <Truck className="h-3 w-3" aria-hidden="true" />
             )}
-            {isFrozen ? "Frozen · 50 km" : "Packaging · India"}
+            {isFrozen ? "Frozen · 50 km" : "Courier · India"}
           </span>
           {item.isSampleListing && (
             <span className="inline-flex items-center rounded-full bg-amber-100/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-950">
@@ -96,7 +123,24 @@ export function ProductPreviewCard({
             </span>
           )}
         </div>
-      </Link>
+
+        <button
+          type="button"
+          disabled={savingWish}
+          onClick={handleWishlistClick}
+          aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+          className={`absolute right-3 top-3 rounded-full p-2 shadow-sm transition cursor-pointer ${
+            isWishlisted
+              ? "bg-rose-600 text-white"
+              : "bg-white/90 text-slate-700 hover:bg-white hover:text-rose-600"
+          }`}
+        >
+          <Heart
+            className={`h-4 w-4 ${isWishlisted ? "fill-current" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
 
       <div className="flex flex-1 flex-col justify-between p-4">
         <div>
@@ -133,15 +177,29 @@ export function ProductPreviewCard({
             <span className="rounded-lg bg-slate-100 px-2.5 py-1">
               MOQ: {item.minOrderQty} {item.unit}
             </span>
-            {item.cartonQuantity && (
-              <span className="rounded-lg bg-slate-100 px-2.5 py-1">
-                Carton: {item.cartonQuantity}
-              </span>
-            )}
           </div>
         </div>
 
         <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3">
+          {/* Role-gated Wholesale Pricing Display (when approved & present) */}
+          {item.wholesalePricePaise !== undefined && (
+            <div className="rounded-xl border border-[#E5B842] bg-amber-50/70 px-3 py-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 font-bold text-[#070A11]">
+                  <Building2 className="h-3.5 w-3.5 text-[#C59824]" />
+                  Wholesale Rate
+                </span>
+                <span className="font-extrabold text-[#070A11]">
+                  {item.wholesalePricePaise !== null
+                    ? formatPaiseToInr(
+                        item.wholesalePromoPricePaise ?? item.wholesalePricePaise,
+                      )
+                    : "Quote / Admin Pending"}
+                </span>
+              </div>
+            </div>
+          )}
+
           {item.pricingStatus === "CONFIGURED" &&
           item.retailPricePaise !== null ? (
             <div className="flex items-baseline justify-between gap-2">
@@ -162,18 +220,27 @@ export function ProductPreviewCard({
                   )}
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                B2B Tier
-              </span>
+              {item.wholesalePricePaise === undefined && (
+                <Link
+                  to="/wholesale"
+                  className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-amber-50"
+                >
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  B2B Tier
+                </Link>
+              )}
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
               <div className="font-semibold">
-                Price &amp; stock pending RAIS Admin entry
+                {item.isSampleListing
+                  ? "Price & stock pending RAIS Admin entry"
+                  : "Ready stock at Rayachoty depot · Price pending Admin"}
               </div>
               <div className="mt-0.5 text-[11px] text-amber-900/80">
-                Placeholder preview — real SKU prices are never invented.
+                {item.isSampleListing
+                  ? "Placeholder preview — real SKU prices are never invented."
+                  : "Call 9347453135 or apply for B2B wholesale pricing."}
               </div>
             </div>
           )}

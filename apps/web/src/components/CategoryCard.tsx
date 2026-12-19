@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, Package, Snowflake } from "lucide-react";
 import type { CategorySummary } from "@rais/shared";
@@ -14,22 +15,23 @@ export function CategoryCard({
   onSelect,
 }: CategoryCardProps) {
   const isFrozen = category.fulfilmentType === "LOCAL_FROZEN";
+  const fallbackImg = isFrozen
+    ? "/assets/placeholders/frozen-coldchain-view.svg"
+    : "/assets/placeholders/packaging-spec-view.svg";
+  const [imgSrc, setImgSrc] = useState(category.imageUrl || fallbackImg);
 
   const content = (
     <>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-        {category.imageUrl ? (
-          <img
-            src={category.imageUrl}
-            alt={category.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#070A11] text-xs font-semibold text-[#E5B842]">
-            {category.name}
-          </div>
-        )}
+        <img
+          src={imgSrc}
+          alt={category.name}
+          loading="lazy"
+          onError={() => {
+            if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
+          }}
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+        />
         <span
           className={`absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
             isFrozen
@@ -66,8 +68,7 @@ export function CategoryCard({
 
         <div className="mt-3 flex items-center justify-between text-xs font-semibold">
           <span className={isSelected ? "text-[#E5B842]" : "text-slate-500"}>
-            {category.productCount}{" "}
-            {category.productCount === 1 ? "item" : "items"}
+            {category.productCount} {category.productCount === 1 ? "SKU" : "SKUs"}
           </span>
           <span
             className={`inline-flex items-center gap-1 ${

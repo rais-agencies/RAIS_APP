@@ -58,11 +58,18 @@ npm install
 ```
 > If your npm configuration blocks postinstall scripts for `esbuild` or `workerd`, approve/run those build scripts when prompted or run `npm rebuild esbuild workerd`.
 
-### 2. Apply Local D1 Migrations & Sample Dev Seed
+### 2. Apply Local D1 Migrations & Official RAIS Catalog Seed
 ```bash
 npm run db:migrate:local
 npm run db:seed:local
 ```
+
+### 2b. Bootstrap a Local Admin Account (for Stage 3 Wholesale Approvals)
+```powershell
+$env:ADMIN_PASSWORD="ChooseAStrongPassword!"
+npm --workspace @rais/api run admin:bootstrap:local
+```
+Default local admin identifier: `admin@raisagencies.local` (or `9347453135`). Change credentials before production deployment.
 
 ### 3. Start Local Development (API + Frontend)
 ```bash

@@ -3,12 +3,13 @@ export const RAIS_BUSINESS_INFO = {
   shortName: "RAIS",
   tagline: "Pan-India Food Packaging & Local Cold-Chain Frozen Foods",
   addressLine:
-    "Beside Indel Money Bank, Sundupalli Road, Near Reddies Colony, Rayachoty – 516269",
+    "Door No. 63/1, Beside Indel Money Bank, Sundupalli Road, Opp. Reddies Colony, Rayachoty – 516269",
   district: "Annamayya District",
   state: "Andhra Pradesh",
   country: "India",
   pincode: "516269",
   phone: "9347453135",
+  upiId: "9347453135@ybl",
   coordinates: {
     latitude: 14.0583,
     longitude: 78.7517,

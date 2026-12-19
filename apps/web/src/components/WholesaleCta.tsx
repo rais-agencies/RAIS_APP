@@ -1,4 +1,5 @@
 import { Building2, Check, Lock, Phone } from "lucide-react";
+import { Link } from "react-router";
 
 const WHOLESALE_SEGMENTS = [
   "Restaurants",
@@ -26,9 +27,10 @@ export function WholesaleCta() {
           </h2>
 
           <p className="text-sm sm:text-base leading-relaxed text-slate-300">
-            Unlock carton rates, minimum-order slabs, and bulk packaging or cold-chain
-            supply after quick business verification by RAIS Agencies. Wholesale pricing
-            remains private on the backend until admin approval.
+            Unlock carton rates, minimum-order slabs, and bulk packaging or
+            cold-chain supply after quick business verification by RAIS Agencies.
+            Wholesale pricing remains private on the backend until admin
+            approval.
           </p>
 
           <div className="flex flex-wrap gap-2 pt-1">
@@ -52,29 +54,40 @@ export function WholesaleCta() {
             <ul className="space-y-2 text-xs text-slate-300">
               <li className="flex items-start gap-2">
                 <Check className="h-4 w-4 shrink-0 text-[#E5B842] mt-0.5" />
-                <span>Business name, type, address, PIN code &amp; optional GST verification</span>
+                <span>
+                  Business name, type, address, PIN code &amp; optional GSTIN
+                  verification
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-4 w-4 shrink-0 text-[#E5B842] mt-0.5" />
-                <span>Separate retail and wholesale price tiers stored in D1</span>
+                <span>
+                  Separate retail and wholesale price tiers enforced in D1
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-4 w-4 shrink-0 text-[#E5B842] mt-0.5" />
-                <span>Self-service registration &amp; admin approval portal launching in Stage 3</span>
+                <span>
+                  Submit online application &amp; track admin approval in your
+                  account
+                </span>
               </li>
             </ul>
 
             <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+              <Link
+                to="/wholesale"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-sm font-bold text-[#070A11] hover:bg-[#f0c75a] transition"
+              >
+                Apply for Wholesale
+              </Link>
               <a
                 href="tel:9347453135"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-sm font-bold text-[#070A11] hover:bg-[#f0c75a] transition"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:border-slate-500 transition"
               >
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                Enquire: 9347453135
+                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                9347453135
               </a>
-              <span className="inline-flex items-center justify-center rounded-xl border border-slate-700 px-3.5 py-2.5 text-xs font-semibold text-slate-300">
-                Online Form · Stage 3
-              </span>
             </div>
           </div>
         </div>

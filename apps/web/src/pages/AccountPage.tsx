@@ -1,0 +1,504 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import {
+  Building2,
+  CheckCircle2,
+  Heart,
+  LogOut,
+  MapPin,
+  Package,
+  Plus,
+  Shield,
+  Trash2,
+  User,
+} from "lucide-react";
+import type { CatalogPreviewItem } from "@rais/shared";
+import { ProductPreviewCard } from "../components/ProductPreviewCard";
+import { useAuth } from "../context/AuthContext";
+import {
+  addCustomerAddress,
+  deleteCustomerAddress,
+  fetchCatalogProducts,
+  submitAccountDeletionRequest,
+  updateMyProfile,
+} from "../lib/api";
+
+export function AccountPage() {
+  const navigate = useNavigate();
+  const {
+    user,
+    wholesaleApplication,
+    addresses,
+    wishlistIds,
+    loadingAuth,
+    logout,
+    refreshAccount,
+  } = useAuth();
+
+  const [fullName, setFullName] = useState("");
+  const [preferredLanguage, setPreferredLanguage] = useState<"en" | "te">("en");
+  const [profileMsg, setProfileMsg] = useState<string | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const [showAddrForm, setShowAddrForm] = useState(false);
+  const [addrLabel, setAddrLabel] = useState("Shop / Home");
+  const [addrRecipient, setAddrRecipient] = useState("");
+  const [addrPhone, setAddrPhone] = useState("");
+  const [addrLine1, setAddrLine1] = useState("");
+  const [addrCity, setAddrCity] = useState("Rayachoty");
+  const [addrDistrict, setAddrDistrict] = useState("Annamayya");
+  const [addrState, setAddrState] = useState("Andhra Pradesh");
+  const [addrPincode, setAddrPincode] = useState("516269");
+  const [addrError, setAddrError] = useState<string | null>(null);
+
+  const [wishlistItems, setWishlistItems] = useState<CatalogPreviewItem[]>([]);
+  const [deletionReason, setDeletionReason] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    if (!loadingAuth && !user) {
+      navigate("/login?next=/account");
+    }
+  }, [loadingAuth, user, navigate]);
+
+  useEffect(() => {
+    if (user) {
+      setFullName(user.fullName);
+      setPreferredLanguage(user.preferredLanguage);
+      setAddrRecipient(user.fullName);
+      setAddrPhone(user.phone ?? "");
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user || wishlistIds.length === 0) {
+      setWishlistItems([]);
+      return;
+    }
+    fetchCatalogProducts({ limit: 48 })
+      .then((res) => {
+        const set = new Set(wishlistIds);
+        setWishlistItems(res.items.filter((i) => set.has(i.id)));
+      })
+      .catch(() => {});
+  }, [user, wishlistIds]);
+
+  if (loadingAuth || !user) {
+    return (
+      <div className="h-64 animate-pulse rounded-3xl bg-white border border-slate-200" />
+    );
+  }
+
+  const handleProfileSave = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    setProfileMsg(null);
+    try {
+      await updateMyProfile({ fullName, preferredLanguage });
+      await refreshAccount();
+      setProfileMsg("Profile updated.");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleAddAddress = async (e: FormEvent) => {
+    e.preventDefault();
+    setAddrError(null);
+    try {
+      await addCustomerAddress({
+        label: addrLabel,
+        recipientName: addrRecipient,
+        phone: addrPhone,
+        line1: addrLine1,
+        city: addrCity,
+        district: addrDistrict,
+        state: addrState,
+        pincode: addrPincode,
+        isDefault: addresses.length === 0,
+      });
+      setAddrLine1("");
+      setShowAddrForm(false);
+      await refreshAccount();
+    } catch (err) {
+      setAddrError(
+        err instanceof Error ? err.message : "Could not save address",
+      );
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    await submitAccountDeletionRequest(deletionReason);
+    await logout();
+    navigate("/");
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Header Banner */}
+      <div className="rounded-3xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#E5B842]">
+              <User className="h-3.5 w-3.5" />
+              {user.wholesaleApproved
+                ? "Approved Wholesale Partner"
+                : user.role === "ADMIN"
+                  ? "Store Administrator"
+                  : "Retail Customer Account"}
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold">{user.fullName}</h1>
+          <p className="text-xs text-slate-300">
+            {[user.email, user.phone].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2.5">
+          {user.role === "ADMIN" && (
+            <Link
+              to="/admin/wholesale"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-xs font-bold text-[#070A11]"
+            >
+              <Shield className="h-4 w-4" />
+              Admin Wholesale Queue
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={async () => {
+              await logout();
+              navigate("/");
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      {/* Wholesale Status Notification Banner */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <Building2 className="h-5 w-5 shrink-0 text-[#C59824] mt-0.5" />
+          <div>
+            <div className="text-sm font-bold text-[#070A11]">
+              {user.wholesaleApproved
+                ? "Wholesale B2B Access Approved"
+                : wholesaleApplication
+                  ? `Wholesale Application: ${wholesaleApplication.status}`
+                  : "Upgrade to a Wholesale Business Account"}
+            </div>
+            <p className="text-xs text-slate-600 mt-0.5">
+              {user.wholesaleApproved
+                ? `Approved for ${wholesaleApplication?.businessName}. Role-gated wholesale rates are visible across the catalogue.`
+                : wholesaleApplication?.status === "PENDING"
+                  ? `Submitted for ${wholesaleApplication.businessName}. Awaiting RAIS Admin approval.`
+                  : "Restaurants, cafes, QSRs, and shops can apply to unlock trade and carton pricing."}
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/wholesale"
+          className="shrink-0 rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842]"
+        >
+          {wholesaleApplication ? "View Status" : "Apply Now"}
+        </Link>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Profile Form */}
+        <section className="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
+          <h2 className="text-lg font-extrabold text-[#070A11]">
+            Profile Details
+          </h2>
+          <form onSubmit={handleProfileSave} className="space-y-4">
+            <div>
+              <label
+                htmlFor="prof-name"
+                className="block text-xs font-bold text-[#070A11]"
+              >
+                Full Name
+              </label>
+              <input
+                id="prof-name"
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="prof-lang"
+                className="block text-xs font-bold text-[#070A11]"
+              >
+                Preferred Language
+              </label>
+              <select
+                id="prof-lang"
+                value={preferredLanguage}
+                onChange={(e) =>
+                  setPreferredLanguage(e.target.value as "en" | "te")
+                }
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm"
+              >
+                <option value="en">English</option>
+                <option value="te">Telugu (Translation support planned)</option>
+              </select>
+            </div>
+
+            {profileMsg && (
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="h-4 w-4" />
+                {profileMsg}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={savingProfile}
+              className="w-full rounded-xl bg-[#070A11] py-2.5 text-xs font-bold text-[#E5B842] cursor-pointer"
+            >
+              {savingProfile ? "Saving..." : "Save Profile"}
+            </button>
+          </form>
+
+          {/* Account Deletion Request */}
+          <div className="border-t border-slate-100 pt-4 space-y-2">
+            <div className="text-xs font-bold text-rose-800">
+              Account Deletion Request
+            </div>
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="text-xs font-semibold text-rose-700 underline cursor-pointer"
+              >
+                Request account deletion
+              </button>
+            ) : (
+              <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-3">
+                <input
+                  type="text"
+                  value={deletionReason}
+                  onChange={(e) => setDeletionReason(e.target.value)}
+                  placeholder="Optional reason for deletion"
+                  className="w-full rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDeleteAccount}
+                    className="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                  >
+                    Confirm &amp; Sign Out
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 border border-slate-200 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Saved Addresses */}
+        <section className="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-extrabold text-[#070A11]">
+              Saved Delivery Addresses
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowAddrForm((p) => !p)}
+              className="inline-flex items-center gap-1 rounded-xl bg-[#070A11] px-3 py-2 text-xs font-bold text-[#E5B842] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Address
+            </button>
+          </div>
+
+          {showAddrForm && (
+            <form
+              onSubmit={handleAddAddress}
+              className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3"
+            >
+              {addrError && (
+                <div className="text-xs font-semibold text-rose-700">
+                  {addrError}
+                </div>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  value={addrLabel}
+                  onChange={(e) => setAddrLabel(e.target.value)}
+                  placeholder="Label (Shop / Home)"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  required
+                  value={addrRecipient}
+                  onChange={(e) => setAddrRecipient(e.target.value)}
+                  placeholder="Recipient Name"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="tel"
+                  required
+                  maxLength={10}
+                  value={addrPhone}
+                  onChange={(e) =>
+                    setAddrPhone(e.target.value.replace(/[^0-9]/g, "").slice(0, 10))
+                  }
+                  placeholder="10-digit Mobile"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={addrPincode}
+                  onChange={(e) =>
+                    setAddrPincode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+                  }
+                  placeholder="6-digit PIN Code"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
+              <input
+                type="text"
+                required
+                value={addrLine1}
+                onChange={(e) => setAddrLine1(e.target.value)}
+                placeholder="Door No., Street, Landmark"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+              />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  required
+                  value={addrCity}
+                  onChange={(e) => setAddrCity(e.target.value)}
+                  placeholder="City / Town"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  required
+                  value={addrDistrict}
+                  onChange={(e) => setAddrDistrict(e.target.value)}
+                  placeholder="District"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  required
+                  value={addrState}
+                  onChange={(e) => setAddrState(e.target.value)}
+                  placeholder="State"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842] cursor-pointer"
+              >
+                Save Address
+              </button>
+            </form>
+          )}
+
+          {addresses.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
+              No saved addresses yet. Add your delivery address for faster
+              checkout in Stage 4.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {addresses.map((addr) => (
+                <div
+                  key={addr.id}
+                  className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 p-4 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#070A11]">
+                      <MapPin className="h-3.5 w-3.5 text-[#C59824]" />
+                      <span>{addr.label}</span>
+                      {addr.isDefault && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-950">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-slate-700">
+                      {addr.recipientName} · {addr.phone}
+                    </div>
+                    <div className="text-slate-600">
+                      {addr.line1}, {addr.city}, {addr.district}, {addr.state} –{" "}
+                      <strong>{addr.pincode}</strong>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await deleteCustomerAddress(addr.id);
+                      await refreshAccount();
+                    }}
+                    aria-label="Delete address"
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Stage 4 Order History Placeholder */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex items-center gap-3 text-xs text-slate-600">
+            <Package className="h-5 w-5 shrink-0 text-[#070A11]" />
+            <div>
+              <strong className="text-[#070A11]">
+                Order History &amp; Repeat Orders (Stage 4):
+              </strong>{" "}
+              Your packaging courier tracking and local frozen delivery orders
+              will appear here once Cart &amp; Checkout launch in Stage 4.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Saved Wishlist */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Heart className="h-5 w-5 text-rose-600" />
+          <h2 className="text-xl font-extrabold text-[#070A11]">
+            Saved Wishlist ({wishlistItems.length})
+          </h2>
+        </div>
+        {wishlistItems.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+            Tap the heart icon on any product to save it to your wishlist.
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {wishlistItems.map((item) => (
+              <ProductPreviewCard key={item.id} item={item} />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

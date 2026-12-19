@@ -2,8 +2,11 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import { FULFILMENT_TYPES, INDIAN_PINCODE_REGEX } from "@rais/shared";
-import type { Env } from "./types";
-import { checkDeliveryByPincode, listVerifiedPincodes } from "./services/delivery";
+import { resolveAuthMiddleware } from "./middleware/auth";
+import { accountRoutes } from "./routes/account";
+import { adminRoutes } from "./routes/admin";
+import { authRoutes } from "./routes/auth";
+import { wholesaleRoutes } from "./routes/wholesale";
 import {
   getCategoryBySlug,
   getProductDetailBySlug,
@@ -11,9 +14,12 @@ import {
   getStorefrontHome,
   queryCatalogPage,
   queryCatalogPreview,
+  type ViewerPricingContext,
 } from "./services/catalog";
+import { checkDeliveryByPincode, listVerifiedPincodes } from "./services/delivery";
+import type { AppEnv } from "./types";
 
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<AppEnv>();
 
 app.use("*", async (c, next) => {
   await next();
@@ -32,6 +38,17 @@ app.use("/api/*", async (c, next) => {
   });
   return corsMiddleware(c, next);
 });
+
+app.use("/api/*", resolveAuthMiddleware);
+
+function getViewerPricing(
+  auth: AppEnv["Variables"]["auth"],
+): ViewerPricingContext {
+  return {
+    wholesaleApproved: Boolean(auth?.user.wholesaleApproved),
+    userId: auth?.user.id ?? null,
+  };
+}
 
 app.get("/api/v1/health", async (c) => {
   try {
@@ -62,9 +79,16 @@ app.get("/api/v1/health", async (c) => {
   }
 });
 
+// Stage 3 Identity, Account, Wholesale & Admin routes
+app.route("/api/v1/auth", authRoutes);
+app.route("/api/v1/me", accountRoutes);
+app.route("/api/v1/wholesale", wholesaleRoutes);
+app.route("/api/v1/admin", adminRoutes);
+
 app.get("/api/v1/storefront/home", async (c) => {
   try {
-    const data = await getStorefrontHome(c.env.DB);
+    const viewer = getViewerPricing(c.get("auth"));
+    const data = await getStorefrontHome(c.env.DB, viewer);
     return c.json({ ok: true, data });
   } catch (error) {
     return c.json(
@@ -116,6 +140,7 @@ app.get("/api/v1/catalog/products", async (c) => {
   }
 
   try {
+    const viewer = getViewerPricing(c.get("auth"));
     const {
       q,
       fulfilment,
@@ -130,21 +155,25 @@ app.get("/api/v1/catalog/products", async (c) => {
       limit,
     } = parsed.data;
 
-    const data = await queryCatalogPage(c.env.DB, {
-      q,
-      fulfilment,
-      categorySlug: category,
-      brandSlug: brand,
-      tag,
-      availability,
-      minPricePaise:
-        minPrice !== undefined ? Math.round(minPrice * 100) : undefined,
-      maxPricePaise:
-        maxPrice !== undefined ? Math.round(maxPrice * 100) : undefined,
-      sort,
-      page,
-      limit,
-    });
+    const data = await queryCatalogPage(
+      c.env.DB,
+      {
+        q,
+        fulfilment,
+        categorySlug: category,
+        brandSlug: brand,
+        tag,
+        availability,
+        minPricePaise:
+          minPrice !== undefined ? Math.round(minPrice * 100) : undefined,
+        maxPricePaise:
+          maxPrice !== undefined ? Math.round(maxPrice * 100) : undefined,
+        sort,
+        page,
+        limit,
+      },
+      viewer,
+    );
 
     return c.json({ ok: true, data });
   } catch (error) {
@@ -174,23 +203,28 @@ app.get("/api/v1/catalog/categories/:slug", async (c) => {
       return c.json({ ok: false, error: "Category not found" }, 404);
     }
 
+    const viewer = getViewerPricing(c.get("auth"));
     const { q, brand, tag, availability, minPrice, maxPrice, sort, page, limit } =
       parsed.data;
 
-    const catalog = await queryCatalogPage(c.env.DB, {
-      q,
-      categorySlug: slug,
-      brandSlug: brand,
-      tag,
-      availability,
-      minPricePaise:
-        minPrice !== undefined ? Math.round(minPrice * 100) : undefined,
-      maxPricePaise:
-        maxPrice !== undefined ? Math.round(maxPrice * 100) : undefined,
-      sort,
-      page,
-      limit,
-    });
+    const catalog = await queryCatalogPage(
+      c.env.DB,
+      {
+        q,
+        categorySlug: slug,
+        brandSlug: brand,
+        tag,
+        availability,
+        minPricePaise:
+          minPrice !== undefined ? Math.round(minPrice * 100) : undefined,
+        maxPricePaise:
+          maxPrice !== undefined ? Math.round(maxPrice * 100) : undefined,
+        sort,
+        page,
+        limit,
+      },
+      viewer,
+    );
 
     return c.json({
       ok: true,
@@ -213,7 +247,8 @@ app.get("/api/v1/catalog/categories/:slug", async (c) => {
 app.get("/api/v1/catalog/products/:slug", async (c) => {
   const slug = c.req.param("slug");
   try {
-    const product = await getProductDetailBySlug(c.env.DB, slug);
+    const viewer = getViewerPricing(c.get("auth"));
+    const product = await getProductDetailBySlug(c.env.DB, slug, viewer);
     if (!product) {
       return c.json({ ok: false, error: "Product not found" }, 404);
     }
@@ -233,7 +268,8 @@ app.get("/api/v1/catalog/products/:slug", async (c) => {
 app.get("/api/v1/catalog/suggestions", async (c) => {
   const q = (c.req.query("q") ?? "").slice(0, 120);
   try {
-    const data = await getSearchSuggestions(c.env.DB, q);
+    const viewer = getViewerPricing(c.get("auth"));
+    const data = await getSearchSuggestions(c.env.DB, q, viewer);
     return c.json({ ok: true, data });
   } catch (error) {
     return c.json(
@@ -261,19 +297,26 @@ app.get("/api/v1/catalog/preview", async (c) => {
   }
 
   try {
-    const items = await queryCatalogPreview(c.env.DB, {
-      q: parsed.data.q,
-      fulfilment: parsed.data.fulfilment,
-      categorySlug: parsed.data.category,
-      brandSlug: parsed.data.brand,
-      limit: parsed.data.limit,
-    });
+    const viewer = getViewerPricing(c.get("auth"));
+    const items = await queryCatalogPreview(
+      c.env.DB,
+      {
+        q: parsed.data.q,
+        fulfilment: parsed.data.fulfilment,
+        categorySlug: parsed.data.category,
+        brandSlug: parsed.data.brand,
+        limit: parsed.data.limit,
+      },
+      viewer,
+    );
     return c.json({
       ok: true,
       data: {
         items,
         count: items.length,
-        pricingScope: "PUBLIC_RETAIL_ONLY",
+        pricingScope: viewer.wholesaleApproved
+          ? "WHOLESALE_APPROVED"
+          : "PUBLIC_RETAIL_ONLY",
       },
     });
   } catch (error) {

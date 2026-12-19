@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import {
   AlertCircle,
+  Building2,
   CheckCircle2,
   ChevronRight,
+  Heart,
   Lock,
   MapPin,
   Minus,
@@ -15,12 +17,15 @@ import {
 } from "lucide-react";
 import type { ProductDetail } from "@rais/shared";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
+import { useAuth } from "../context/AuthContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { fetchProductDetail, formatPaiseToInr } from "../lib/api";
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const { activeDelivery, setPinModalOpen } = useDelivery();
+  const { user, wishlistIds, toggleWishlist } = useAuth();
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
@@ -51,7 +56,7 @@ export function ProductDetailPage() {
       });
 
     return () => controller.abort();
-  }, [slug]);
+  }, [slug, user?.wholesaleApproved]);
 
   if (loading) {
     return (
@@ -86,7 +91,11 @@ export function ProductDetailPage() {
   }
 
   const isFrozen = product.fulfilmentType === "LOCAL_FROZEN";
+  const fallbackImg = isFrozen
+    ? "/assets/placeholders/frozen-coldchain-view.svg"
+    : "/assets/placeholders/packaging-spec-view.svg";
   const activeImage = product.images[selectedImageIdx] ?? product.images[0];
+  const isWishlisted = wishlistIds.includes(product.id);
 
   const isDeliveryEligible = activeDelivery
     ? isFrozen
@@ -125,18 +134,17 @@ export function ProductDetailPage() {
       <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
         {/* Left: Multi-Image Gallery */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-slate-200 bg-[#070A11] shadow-sm">
-            {activeImage ? (
-              <img
-                src={activeImage.imageUrl}
-                alt={activeImage.altText || product.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                No image uploaded
-              </div>
-            )}
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-sm">
+            <img
+              src={activeImage?.imageUrl ?? fallbackImg}
+              alt={activeImage?.altText || product.name}
+              onError={(e) => {
+                if (e.currentTarget.src !== fallbackImg) {
+                  e.currentTarget.src = fallbackImg;
+                }
+              }}
+              className="h-full w-full object-cover"
+            />
 
             <div className="absolute left-4 top-4 flex flex-wrap gap-2">
               <span
@@ -153,7 +161,7 @@ export function ProductDetailPage() {
                 )}
                 {isFrozen
                   ? "50 km Rayachoty Cold-Chain"
-                  : "Pan-India Courier Packaging"}
+                  : "Pan-India Courier Eligible"}
               </span>
               {product.isSampleListing && (
                 <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950">
@@ -161,6 +169,25 @@ export function ProductDetailPage() {
                 </span>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                if (!user) {
+                  navigate("/login");
+                  return;
+                }
+                await toggleWishlist(product.id);
+              }}
+              aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+              className={`absolute right-4 top-4 rounded-full p-2.5 shadow-md transition cursor-pointer ${
+                isWishlisted
+                  ? "bg-rose-600 text-white"
+                  : "bg-white/95 text-slate-700 hover:text-rose-600"
+              }`}
+            >
+              <Heart className={`h-5 w-5 ${isWishlisted ? "fill-current" : ""}`} />
+            </button>
           </div>
 
           {product.images.length > 1 && (
@@ -185,6 +212,11 @@ export function ProductDetailPage() {
                   <img
                     src={img.imageUrl}
                     alt={img.altText || `${product.name} view ${idx + 1}`}
+                    onError={(e) => {
+                      if (e.currentTarget.src !== fallbackImg) {
+                        e.currentTarget.src = fallbackImg;
+                      }
+                    }}
                     className="h-full w-full object-cover"
                   />
                 </button>
@@ -255,7 +287,7 @@ export function ProductDetailPage() {
             </div>
           </div>
 
-          {/* Retail & Wholesale Pricing Block */}
+          {/* Retail & Role-Gated Wholesale Pricing Block */}
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
             {product.pricingStatus === "CONFIGURED" &&
             product.retailPricePaise !== null ? (
@@ -282,28 +314,80 @@ export function ProductDetailPage() {
                     ? "In Stock"
                     : product.stockStatus === "OUT_OF_STOCK"
                       ? "Out of Stock"
-                      : "Stock Pending"}
+                      : "Ready Stock at Depot"}
                 </span>
               </div>
             ) : (
               <div>
                 <div className="text-sm font-bold text-amber-950">
-                  Retail price &amp; inventory pending RAIS Admin setup
+                  {product.isSampleListing
+                    ? "Retail price & inventory pending RAIS Admin setup"
+                    : "Ready Stock at Rayachoty Depot · Price pending Admin entry"}
                 </div>
                 <p className="mt-0.5 text-xs text-amber-900/80">
-                  This is a sample Stage 2 listing slot. Real RAIS prices and
-                  live stock quantities are entered via Admin in Stage 5.
+                  {product.isSampleListing
+                    ? "Sample listing — prices are configured in Admin."
+                    : "Live retail & wholesale rates are added in Stage 5 Admin. Call 9347453135 for immediate wholesale quotes."}
                 </p>
               </div>
             )}
 
-            <div className="flex items-start gap-2 rounded-xl bg-white p-3 border border-slate-200/80 text-xs text-slate-600">
-              <Lock className="h-4 w-4 shrink-0 text-[#C59824] mt-0.5" />
-              <div>
-                <strong className="text-[#070A11]">Wholesale Pricing:</strong>{" "}
-                {product.wholesaleAccess.message}
+            {/* Wholesale Gate */}
+            {product.wholesaleAccess.visible ? (
+              <div className="rounded-xl border border-[#E5B842] bg-amber-50/80 p-3.5 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-[#070A11]">
+                    <Building2 className="h-4 w-4 text-[#C59824]" />
+                    Approved Wholesale Pricing Unlocked
+                  </span>
+                  {product.wholesaleAccess.unitPricePaise ? (
+                    <span className="text-base font-extrabold text-[#070A11]">
+                      {formatPaiseToInr(
+                        product.wholesaleAccess.promoPricePaise ??
+                          product.wholesaleAccess.unitPricePaise,
+                      )}
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-amber-900">
+                      Quote / Admin Entry Pending
+                    </span>
+                  )}
+                </div>
+                <p className="text-slate-700">{product.wholesaleAccess.message}</p>
+                {product.wholesaleAccess.slabs &&
+                  product.wholesaleAccess.slabs.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {product.wholesaleAccess.slabs.map((slab) => (
+                        <span
+                          key={slab.minQty}
+                          className="rounded-lg bg-white px-2.5 py-1 font-semibold text-[#070A11] border border-amber-200"
+                        >
+                          {slab.minQty}+ {product.unit}:{" "}
+                          {formatPaiseToInr(
+                            slab.promoPricePaise ?? slab.unitPricePaise,
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  )}
               </div>
-            </div>
+            ) : (
+              <div className="flex items-start justify-between gap-3 rounded-xl bg-white p-3 border border-slate-200/80 text-xs text-slate-600">
+                <div className="flex items-start gap-2">
+                  <Lock className="h-4 w-4 shrink-0 text-[#C59824] mt-0.5" />
+                  <div>
+                    <strong className="text-[#070A11]">Wholesale Pricing:</strong>{" "}
+                    {product.wholesaleAccess.message}
+                  </div>
+                </div>
+                <Link
+                  to="/wholesale"
+                  className="shrink-0 font-bold text-[#070A11] underline decoration-[#E5B842]"
+                >
+                  Apply
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Quantity Selector & Stage 4 Cart Notice */}
@@ -351,15 +435,15 @@ export function ProductDetailPage() {
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
               <strong className="text-[#070A11]">Cart &amp; Checkout (Stage 4):</strong>{" "}
-              Ordering is disabled until genuine RAIS pricing/stock and Stage 4
-              cart/checkout persistence are enabled. Call{" "}
+              Cart &amp; checkout persistence launch in Stage 4 once prices are
+              configured. Call{" "}
               <a
                 href="tel:9347453135"
                 className="font-bold text-[#070A11] underline"
               >
                 9347453135
               </a>{" "}
-              for direct enquiries.
+              for direct depot orders.
             </div>
           </div>
 
@@ -468,7 +552,7 @@ export function ProductDetailPage() {
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#070A11]">
-                Related {isFrozen ? "Frozen Products" : "Packaging Products"}
+                Related {isFrozen ? "Frozen Products" : "Packaging & Supplies"}
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
                 More items sharing the same fulfilment rules
