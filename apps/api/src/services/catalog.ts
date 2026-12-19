@@ -1,8 +1,15 @@
 import type {
   BrandSummary,
+  CatalogAvailabilityFilter,
+  CatalogPageResponse,
   CatalogPreviewItem,
+  CatalogSortOption,
+  CatalogTagFilter,
   CategorySummary,
   FulfilmentType,
+  ProductDetail,
+  ProductImageItem,
+  SearchSuggestionsResponse,
   StorefrontHomeResponse,
 } from "@rais/shared";
 import { getDeliverySettings } from "./delivery";
@@ -23,20 +30,32 @@ interface BrandRow {
   slug: string;
   description: string | null;
   is_featured: number;
+  product_count?: number;
 }
 
-interface ProductPreviewRow {
+interface ProductRow {
   id: string;
   sku: string;
   name: string;
   slug: string;
   fulfilment_type: FulfilmentType;
+  category_id: string;
   category_name: string;
   category_slug: string;
+  category_fulfilment_type: FulfilmentType | "MIXED";
+  category_description: string;
+  category_image_url: string | null;
+  brand_id: string | null;
   brand_name: string | null;
+  brand_slug: string | null;
+  brand_description: string | null;
+  brand_is_featured: number | null;
   short_description: string;
+  description: string;
+  specifications_json: string;
   pack_size: string;
   unit: string;
+  weight_grams: number;
   min_order_qty: number;
   carton_quantity: number | null;
   image_url: string | null;
@@ -52,13 +71,45 @@ interface ProductPreviewRow {
   reserved_qty: number | null;
 }
 
-function mapProductRow(row: ProductPreviewRow): CatalogPreviewItem {
+export interface CatalogQueryParams {
+  q?: string;
+  fulfilment?: FulfilmentType | "ALL";
+  categorySlug?: string;
+  brandSlug?: string;
+  tag?: CatalogTagFilter;
+  availability?: CatalogAvailabilityFilter;
+  minPricePaise?: number;
+  maxPricePaise?: number;
+  sort?: CatalogSortOption;
+  page?: number;
+  limit?: number;
+}
+
+const PRODUCT_BASE_JOINS = `
+  FROM products p
+  INNER JOIN categories c ON c.id = p.category_id
+  LEFT JOIN brands b ON b.id = p.brand_id
+  LEFT JOIN product_images pi
+    ON pi.product_id = p.id AND pi.is_primary = 1
+  LEFT JOIN product_prices pp
+    ON pp.product_id = p.id
+    AND pp.customer_tier = 'RETAIL'
+    AND pp.customer_user_id IS NULL
+    AND pp.min_qty = 1
+    AND pp.is_active = 1
+  LEFT JOIN inventory inv ON inv.product_id = p.id
+`;
+
+function mapProductRow(row: ProductRow): CatalogPreviewItem {
   const hasPrice = row.retail_price_paise !== null && row.retail_price_paise > 0;
   let stockStatus: CatalogPreviewItem["stockStatus"] = "PENDING_ADMIN_ENTRY";
 
   if (row.stock_qty !== null) {
     const available = row.stock_qty - (row.reserved_qty ?? 0);
-    stockStatus = available > 0 ? "IN_STOCK" : "OUT_OF_STOCK";
+    stockStatus =
+      available > 0 && row.is_temporarily_unavailable === 0
+        ? "IN_STOCK"
+        : "OUT_OF_STOCK";
   }
 
   return {
@@ -70,9 +121,11 @@ function mapProductRow(row: ProductPreviewRow): CatalogPreviewItem {
     categoryName: row.category_name,
     categorySlug: row.category_slug,
     brandName: row.brand_name,
+    brandSlug: row.brand_slug,
     shortDescription: row.short_description,
     packSize: row.pack_size,
     unit: row.unit,
+    weightGrams: Number(row.weight_grams),
     minOrderQty: row.min_order_qty,
     cartonQuantity: row.carton_quantity,
     imageUrl: row.image_url,
@@ -89,19 +142,10 @@ function mapProductRow(row: ProductPreviewRow): CatalogPreviewItem {
   };
 }
 
-/**
- * Public catalog query strictly fetches RETAIL pricing only.
- * Wholesale pricing is never exposed on public endpoints.
- */
-export async function queryCatalogPreview(
-  db: D1Database,
-  filters: {
-    q?: string;
-    fulfilment?: FulfilmentType | "ALL";
-    categorySlug?: string;
-    limit?: number;
-  },
-): Promise<CatalogPreviewItem[]> {
+function buildCatalogFilterSql(filters: CatalogQueryParams): {
+  whereClause: string;
+  bindings: (string | number)[];
+} {
   const conditions: string[] = ["p.is_active = 1"];
   const bindings: (string | number)[] = [];
 
@@ -115,60 +159,79 @@ export async function queryCatalogPreview(
     bindings.push(filters.categorySlug);
   }
 
+  if (filters.brandSlug) {
+    conditions.push("b.slug = ?");
+    bindings.push(filters.brandSlug);
+  }
+
+  if (filters.tag === "featured") {
+    conditions.push("p.is_featured = 1");
+  } else if (filters.tag === "best_seller") {
+    conditions.push("p.is_best_seller = 1");
+  } else if (filters.tag === "new_arrival") {
+    conditions.push("p.is_new_arrival = 1");
+  } else if (filters.tag === "offers") {
+    conditions.push(
+      "pp.promo_price_paise IS NOT NULL AND pp.promo_price_paise > 0",
+    );
+  }
+
+  if (filters.availability === "in_stock") {
+    conditions.push(
+      "COALESCE(inv.stock_qty - inv.reserved_qty, 0) > 0 AND p.is_temporarily_unavailable = 0",
+    );
+  } else if (filters.availability === "priced_only") {
+    conditions.push("pp.unit_price_paise IS NOT NULL AND pp.unit_price_paise > 0");
+  }
+
+  if (filters.minPricePaise !== undefined) {
+    conditions.push(
+      "COALESCE(pp.promo_price_paise, pp.unit_price_paise) >= ?",
+    );
+    bindings.push(filters.minPricePaise);
+  }
+
+  if (filters.maxPricePaise !== undefined) {
+    conditions.push(
+      "COALESCE(pp.promo_price_paise, pp.unit_price_paise) <= ?",
+    );
+    bindings.push(filters.maxPricePaise);
+  }
+
   if (filters.q && filters.q.trim().length > 0) {
     const pattern = `%${filters.q.trim()}%`;
     conditions.push(
-      "(p.name LIKE ? OR p.short_description LIKE ? OR c.name LIKE ? OR COALESCE(b.name, '') LIKE ? OR p.sku LIKE ?)",
+      "(p.name LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR c.name LIKE ? OR COALESCE(b.name, '') LIKE ? OR p.sku LIKE ?)",
     );
-    bindings.push(pattern, pattern, pattern, pattern, pattern);
+    bindings.push(pattern, pattern, pattern, pattern, pattern, pattern);
   }
 
-  const limit = Math.min(Math.max(filters.limit ?? 24, 1), 60);
-  bindings.push(limit);
-
-  const sql = `
-    SELECT
-      p.id, p.sku, p.name, p.slug, p.fulfilment_type,
-      c.name AS category_name, c.slug AS category_slug,
-      b.name AS brand_name,
-      p.short_description, p.pack_size, p.unit, p.min_order_qty, p.carton_quantity,
-      p.is_sample_placeholder, p.is_featured, p.is_best_seller, p.is_new_arrival,
-      p.is_temporarily_unavailable,
-      pi.image_url, pi.is_placeholder,
-      pp.unit_price_paise AS retail_price_paise,
-      pp.promo_price_paise AS promo_price_paise,
-      inv.stock_qty, inv.reserved_qty
-    FROM products p
-    INNER JOIN categories c ON c.id = p.category_id
-    LEFT JOIN brands b ON b.id = p.brand_id
-    LEFT JOIN product_images pi
-      ON pi.product_id = p.id AND pi.is_primary = 1
-    LEFT JOIN product_prices pp
-      ON pp.product_id = p.id
-      AND pp.customer_tier = 'RETAIL'
-      AND pp.customer_user_id IS NULL
-      AND pp.min_qty = 1
-      AND pp.is_active = 1
-    LEFT JOIN inventory inv ON inv.product_id = p.id
-    WHERE ${conditions.join(" AND ")}
-    ORDER BY p.is_featured DESC, p.is_best_seller DESC, p.created_at DESC
-    LIMIT ?
-  `;
-
-  const { results } = await db
-    .prepare(sql)
-    .bind(...bindings)
-    .all<ProductPreviewRow>();
-
-  return results.map(mapProductRow);
+  return {
+    whereClause: conditions.join(" AND "),
+    bindings,
+  };
 }
 
-export async function getStorefrontHome(
-  db: D1Database,
-): Promise<StorefrontHomeResponse> {
-  const settings = await getDeliverySettings(db);
+function getOrderBySql(sort: CatalogSortOption | undefined): string {
+  switch (sort) {
+    case "newest":
+      return "p.is_new_arrival DESC, p.created_at DESC, p.name ASC";
+    case "price_asc":
+      return "CASE WHEN COALESCE(pp.promo_price_paise, pp.unit_price_paise) IS NULL THEN 1 ELSE 0 END ASC, COALESCE(pp.promo_price_paise, pp.unit_price_paise) ASC, p.name ASC";
+    case "price_desc":
+      return "CASE WHEN COALESCE(pp.promo_price_paise, pp.unit_price_paise) IS NULL THEN 1 ELSE 0 END ASC, COALESCE(pp.promo_price_paise, pp.unit_price_paise) DESC, p.name ASC";
+    case "name_asc":
+      return "p.name ASC";
+    case "popular":
+    default:
+      return "p.is_best_seller DESC, p.is_featured DESC, p.created_at DESC, p.name ASC";
+  }
+}
 
-  const { results: categoryRows } = await db
+async function listActiveCategoriesWithCounts(
+  db: D1Database,
+): Promise<CategorySummary[]> {
+  const { results } = await db
     .prepare(
       `SELECT c.id, c.name, c.slug, c.fulfilment_type, c.description, c.image_url,
               COUNT(p.id) AS product_count
@@ -180,18 +243,376 @@ export async function getStorefrontHome(
     )
     .all<CategoryRow>();
 
-  const { results: brandRows } = await db
+  return results.map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    fulfilmentType: c.fulfilment_type,
+    description: c.description,
+    imageUrl: c.image_url,
+    productCount: Number(c.product_count ?? 0),
+  }));
+}
+
+async function listActiveBrandsWithCounts(
+  db: D1Database,
+): Promise<BrandSummary[]> {
+  const { results } = await db
     .prepare(
-      `SELECT id, name, slug, description, is_featured
-       FROM brands
-       WHERE is_active = 1
-       ORDER BY is_featured DESC, name ASC`,
+      `SELECT b.id, b.name, b.slug, b.description, b.is_featured,
+              COUNT(p.id) AS product_count
+       FROM brands b
+       LEFT JOIN products p ON p.brand_id = b.id AND p.is_active = 1
+       WHERE b.is_active = 1
+       GROUP BY b.id
+       ORDER BY b.is_featured DESC, b.name ASC`,
     )
     .all<BrandRow>();
 
-  const [packagingPreviews, frozenPreviews, countsRow] = await Promise.all([
+  return results.map((b) => ({
+    id: b.id,
+    name: b.name,
+    slug: b.slug,
+    description: b.description,
+    isFeatured: b.is_featured === 1,
+    productCount: Number(b.product_count ?? 0),
+  }));
+}
+
+const PRODUCT_SELECT_COLUMNS = `
+  p.id, p.sku, p.name, p.slug, p.fulfilment_type,
+  p.category_id, c.name AS category_name, c.slug AS category_slug,
+  c.fulfilment_type AS category_fulfilment_type, c.description AS category_description,
+  c.image_url AS category_image_url,
+  p.brand_id, b.name AS brand_name, b.slug AS brand_slug,
+  b.description AS brand_description, b.is_featured AS brand_is_featured,
+  p.short_description, p.description, p.specifications_json,
+  p.pack_size, p.unit, p.weight_grams, p.min_order_qty, p.carton_quantity,
+  p.is_sample_placeholder, p.is_featured, p.is_best_seller, p.is_new_arrival,
+  p.is_temporarily_unavailable,
+  pi.image_url, pi.is_placeholder,
+  pp.unit_price_paise AS retail_price_paise,
+  pp.promo_price_paise AS promo_price_paise,
+  inv.stock_qty, inv.reserved_qty
+`;
+
+/**
+ * Public catalog query strictly fetches RETAIL pricing only.
+ * Wholesale pricing is never exposed on public endpoints.
+ */
+export async function queryCatalogPreview(
+  db: D1Database,
+  filters: CatalogQueryParams,
+): Promise<CatalogPreviewItem[]> {
+  const { whereClause, bindings } = buildCatalogFilterSql(filters);
+  const limit = Math.min(Math.max(filters.limit ?? 24, 1), 60);
+  const orderBy = getOrderBySql(filters.sort);
+
+  const sql = `
+    SELECT ${PRODUCT_SELECT_COLUMNS}
+    ${PRODUCT_BASE_JOINS}
+    WHERE ${whereClause}
+    ORDER BY ${orderBy}
+    LIMIT ?
+  `;
+
+  const { results } = await db
+    .prepare(sql)
+    .bind(...bindings, limit)
+    .all<ProductRow>();
+
+  return results.map(mapProductRow);
+}
+
+export async function queryCatalogPage(
+  db: D1Database,
+  filters: CatalogQueryParams,
+): Promise<CatalogPageResponse> {
+  const page = Math.max(filters.page ?? 1, 1);
+  const limit = Math.min(Math.max(filters.limit ?? 12, 1), 48);
+  const offset = (page - 1) * limit;
+
+  const { whereClause, bindings } = buildCatalogFilterSql(filters);
+  const orderBy = getOrderBySql(filters.sort);
+
+  const countSql = `
+    SELECT COUNT(*) AS total
+    ${PRODUCT_BASE_JOINS}
+    WHERE ${whereClause}
+  `;
+
+  const itemsSql = `
+    SELECT ${PRODUCT_SELECT_COLUMNS}
+    ${PRODUCT_BASE_JOINS}
+    WHERE ${whereClause}
+    ORDER BY ${orderBy}
+    LIMIT ? OFFSET ?
+  `;
+
+  const [countRow, itemsRes, categories, brands, fulfilmentRow] =
+    await Promise.all([
+      db
+        .prepare(countSql)
+        .bind(...bindings)
+        .first<{ total: number }>(),
+      db
+        .prepare(itemsSql)
+        .bind(...bindings, limit, offset)
+        .all<ProductRow>(),
+      listActiveCategoriesWithCounts(db),
+      listActiveBrandsWithCounts(db),
+      db
+        .prepare(
+          `SELECT
+            COUNT(*) AS all_count,
+            SUM(CASE WHEN fulfilment_type = 'NATIONAL_PACKAGING' THEN 1 ELSE 0 END) AS packaging_count,
+            SUM(CASE WHEN fulfilment_type = 'LOCAL_FROZEN' THEN 1 ELSE 0 END) AS frozen_count
+           FROM products
+           WHERE is_active = 1`,
+        )
+        .first<{
+          all_count: number;
+          packaging_count: number | null;
+          frozen_count: number | null;
+        }>(),
+    ]);
+
+  const total = Number(countRow?.total ?? 0);
+  const totalPages = Math.max(Math.ceil(total / limit), 1);
+
+  return {
+    items: itemsRes.results.map(mapProductRow),
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+    },
+    facets: {
+      categories,
+      brands,
+      fulfilmentCounts: {
+        all: Number(fulfilmentRow?.all_count ?? 0),
+        packaging: Number(fulfilmentRow?.packaging_count ?? 0),
+        frozen: Number(fulfilmentRow?.frozen_count ?? 0),
+      },
+    },
+  };
+}
+
+function parseSpecifications(rawJson: string): Record<string, string> {
+  try {
+    const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v !== null && v !== undefined) {
+        clean[k] = String(v);
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export async function getProductDetailBySlug(
+  db: D1Database,
+  slug: string,
+): Promise<ProductDetail | null> {
+  const row = await db
+    .prepare(
+      `SELECT ${PRODUCT_SELECT_COLUMNS}
+       ${PRODUCT_BASE_JOINS}
+       WHERE p.slug = ? AND p.is_active = 1
+       LIMIT 1`,
+    )
+    .bind(slug)
+    .first<ProductRow>();
+
+  if (!row) return null;
+
+  const { results: imageRows } = await db
+    .prepare(
+      `SELECT id, image_url, alt_text, is_primary, is_placeholder
+       FROM product_images
+       WHERE product_id = ?
+       ORDER BY is_primary DESC, sort_order ASC`,
+    )
+    .bind(row.id)
+    .all<{
+      id: string;
+      image_url: string;
+      alt_text: string;
+      is_primary: number;
+      is_placeholder: number;
+    }>();
+
+  const { results: relatedRows } = await db
+    .prepare(
+      `SELECT ${PRODUCT_SELECT_COLUMNS}
+       ${PRODUCT_BASE_JOINS}
+       WHERE p.is_active = 1
+         AND p.id != ?
+         AND (p.category_id = ? OR p.fulfilment_type = ?)
+       ORDER BY CASE WHEN p.category_id = ? THEN 0 ELSE 1 END ASC, p.is_featured DESC
+       LIMIT 4`,
+    )
+    .bind(row.id, row.category_id, row.fulfilment_type, row.category_id)
+    .all<ProductRow>();
+
+  const mapped = mapProductRow(row);
+  const images: ProductImageItem[] = imageRows.map((img) => ({
+    id: img.id,
+    imageUrl: img.image_url,
+    altText: img.alt_text,
+    isPrimary: img.is_primary === 1,
+    isPlaceholder: img.is_placeholder === 1,
+  }));
+
+  return {
+    ...mapped,
+    description: row.description,
+    specifications: parseSpecifications(row.specifications_json),
+    images,
+    category: {
+      id: row.category_id,
+      name: row.category_name,
+      slug: row.category_slug,
+      fulfilmentType: row.category_fulfilment_type,
+      description: row.category_description,
+      imageUrl: row.category_image_url,
+      productCount: 0,
+    },
+    brand:
+      row.brand_id && row.brand_name && row.brand_slug
+        ? {
+            id: row.brand_id,
+            name: row.brand_name,
+            slug: row.brand_slug,
+            description: row.brand_description,
+            isFeatured: row.brand_is_featured === 1,
+          }
+        : null,
+    wholesaleAccess: {
+      visible: false,
+      message:
+        "Wholesale pricing is hidden from public views and unlocked only for admin-approved business accounts (Stage 3).",
+    },
+    relatedItems: relatedRows.map(mapProductRow),
+  };
+}
+
+export async function getCategoryBySlug(
+  db: D1Database,
+  slug: string,
+): Promise<CategorySummary | null> {
+  const row = await db
+    .prepare(
+      `SELECT c.id, c.name, c.slug, c.fulfilment_type, c.description, c.image_url,
+              COUNT(p.id) AS product_count
+       FROM categories c
+       LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
+       WHERE c.slug = ? AND c.is_active = 1
+       GROUP BY c.id
+       LIMIT 1`,
+    )
+    .bind(slug)
+    .first<CategoryRow>();
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    fulfilmentType: row.fulfilment_type,
+    description: row.description,
+    imageUrl: row.image_url,
+    productCount: Number(row.product_count ?? 0),
+  };
+}
+
+export async function getSearchSuggestions(
+  db: D1Database,
+  rawQuery: string,
+): Promise<SearchSuggestionsResponse> {
+  const query = rawQuery.trim();
+  if (!query) {
+    return { query: "", categories: [], brands: [], products: [] };
+  }
+
+  const pattern = `%${query}%`;
+  const [catRows, brandRows, products] = await Promise.all([
+    db
+      .prepare(
+        `SELECT c.id, c.name, c.slug, c.fulfilment_type, c.description, c.image_url,
+                COUNT(p.id) AS product_count
+         FROM categories c
+         LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
+         WHERE c.is_active = 1 AND (c.name LIKE ? OR c.description LIKE ?)
+         GROUP BY c.id
+         ORDER BY c.sort_order ASC
+         LIMIT 4`,
+      )
+      .bind(pattern, pattern)
+      .all<CategoryRow>(),
+    db
+      .prepare(
+        `SELECT id, name, slug, description, is_featured
+         FROM brands
+         WHERE is_active = 1 AND name LIKE ?
+         ORDER BY is_featured DESC, name ASC
+         LIMIT 3`,
+      )
+      .bind(pattern)
+      .all<BrandRow>(),
+    queryCatalogPreview(db, { q: query, limit: 6 }),
+  ]);
+
+  return {
+    query,
+    categories: catRows.results.map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      fulfilmentType: c.fulfilment_type,
+      description: c.description,
+      imageUrl: c.image_url,
+      productCount: Number(c.product_count ?? 0),
+    })),
+    brands: brandRows.results.map((b) => ({
+      id: b.id,
+      name: b.name,
+      slug: b.slug,
+      description: b.description,
+      isFeatured: b.is_featured === 1,
+    })),
+    products,
+  };
+}
+
+export async function getStorefrontHome(
+  db: D1Database,
+): Promise<StorefrontHomeResponse> {
+  const settings = await getDeliverySettings(db);
+
+  const [
+    categories,
+    brands,
+    packagingPreviews,
+    frozenPreviews,
+    bestSellers,
+    newArrivals,
+    specialOffers,
+    countsRow,
+  ] = await Promise.all([
+    listActiveCategoriesWithCounts(db),
+    listActiveBrandsWithCounts(db),
     queryCatalogPreview(db, { fulfilment: "NATIONAL_PACKAGING", limit: 8 }),
     queryCatalogPreview(db, { fulfilment: "LOCAL_FROZEN", limit: 8 }),
+    queryCatalogPreview(db, { tag: "best_seller", limit: 4 }),
+    queryCatalogPreview(db, { tag: "new_arrival", limit: 4 }),
+    queryCatalogPreview(db, { tag: "offers", limit: 4 }),
     db
       .prepare(
         `SELECT
@@ -205,24 +626,6 @@ export async function getStorefrontHome(
         sample_previews: number;
       }>(),
   ]);
-
-  const categories: CategorySummary[] = categoryRows.map((c) => ({
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    fulfilmentType: c.fulfilment_type,
-    description: c.description,
-    imageUrl: c.image_url,
-    productCount: Number(c.product_count ?? 0),
-  }));
-
-  const brands: BrandSummary[] = brandRows.map((b) => ({
-    id: b.id,
-    name: b.name,
-    slug: b.slug,
-    description: b.description,
-    isFeatured: b.is_featured === 1,
-  }));
 
   return {
     store: {
@@ -238,6 +641,9 @@ export async function getStorefrontHome(
     categories,
     packagingPreviews,
     frozenPreviews,
+    bestSellers,
+    newArrivals,
+    specialOffers,
     brands,
     stats: {
       totalCategories: categories.length,

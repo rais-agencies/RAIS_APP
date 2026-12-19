@@ -4,7 +4,14 @@ import { z } from "zod";
 import { FULFILMENT_TYPES, INDIAN_PINCODE_REGEX } from "@rais/shared";
 import type { Env } from "./types";
 import { checkDeliveryByPincode, listVerifiedPincodes } from "./services/delivery";
-import { getStorefrontHome, queryCatalogPreview } from "./services/catalog";
+import {
+  getCategoryBySlug,
+  getProductDetailBySlug,
+  getSearchSuggestions,
+  getStorefrontHome,
+  queryCatalogPage,
+  queryCatalogPreview,
+} from "./services/catalog";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -81,7 +88,163 @@ const catalogQuerySchema = z.object({
     ])
     .optional(),
   category: z.string().max(80).optional(),
-  limit: z.coerce.number().int().min(1).max(60).optional(),
+  brand: z.string().max(80).optional(),
+  tag: z
+    .enum(["all", "featured", "best_seller", "new_arrival", "offers"])
+    .optional(),
+  availability: z.enum(["all", "in_stock", "priced_only"]).optional(),
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
+  sort: z
+    .enum(["popular", "newest", "price_asc", "price_desc", "name_asc"])
+    .optional(),
+  page: z.coerce.number().int().min(1).max(500).optional(),
+  limit: z.coerce.number().int().min(1).max(48).optional(),
+});
+
+app.get("/api/v1/catalog/products", async (c) => {
+  const parsed = catalogQuerySchema.safeParse(c.req.query());
+  if (!parsed.success) {
+    return c.json(
+      {
+        ok: false,
+        error: "Invalid catalog filter parameters",
+        details: parsed.error.flatten(),
+      },
+      400,
+    );
+  }
+
+  try {
+    const {
+      q,
+      fulfilment,
+      category,
+      brand,
+      tag,
+      availability,
+      minPrice,
+      maxPrice,
+      sort,
+      page,
+      limit,
+    } = parsed.data;
+
+    const data = await queryCatalogPage(c.env.DB, {
+      q,
+      fulfilment,
+      categorySlug: category,
+      brandSlug: brand,
+      tag,
+      availability,
+      minPricePaise:
+        minPrice !== undefined ? Math.round(minPrice * 100) : undefined,
+      maxPricePaise:
+        maxPrice !== undefined ? Math.round(maxPrice * 100) : undefined,
+      sort,
+      page,
+      limit,
+    });
+
+    return c.json({ ok: true, data });
+  } catch (error) {
+    return c.json(
+      {
+        ok: false,
+        error: error instanceof Error ? error.message : "Catalog lookup failed",
+      },
+      500,
+    );
+  }
+});
+
+app.get("/api/v1/catalog/categories/:slug", async (c) => {
+  const slug = c.req.param("slug");
+  const parsed = catalogQuerySchema.safeParse(c.req.query());
+  if (!parsed.success) {
+    return c.json(
+      { ok: false, error: "Invalid category filter parameters" },
+      400,
+    );
+  }
+
+  try {
+    const category = await getCategoryBySlug(c.env.DB, slug);
+    if (!category) {
+      return c.json({ ok: false, error: "Category not found" }, 404);
+    }
+
+    const { q, brand, tag, availability, minPrice, maxPrice, sort, page, limit } =
+      parsed.data;
+
+    const catalog = await queryCatalogPage(c.env.DB, {
+      q,
+      categorySlug: slug,
+      brandSlug: brand,
+      tag,
+      availability,
+      minPricePaise:
+        minPrice !== undefined ? Math.round(minPrice * 100) : undefined,
+      maxPricePaise:
+        maxPrice !== undefined ? Math.round(maxPrice * 100) : undefined,
+      sort,
+      page,
+      limit,
+    });
+
+    return c.json({
+      ok: true,
+      data: {
+        category,
+        ...catalog,
+      },
+    });
+  } catch (error) {
+    return c.json(
+      {
+        ok: false,
+        error: error instanceof Error ? error.message : "Failed to load category",
+      },
+      500,
+    );
+  }
+});
+
+app.get("/api/v1/catalog/products/:slug", async (c) => {
+  const slug = c.req.param("slug");
+  try {
+    const product = await getProductDetailBySlug(c.env.DB, slug);
+    if (!product) {
+      return c.json({ ok: false, error: "Product not found" }, 404);
+    }
+    return c.json({ ok: true, data: product });
+  } catch (error) {
+    return c.json(
+      {
+        ok: false,
+        error:
+          error instanceof Error ? error.message : "Failed to load product details",
+      },
+      500,
+    );
+  }
+});
+
+app.get("/api/v1/catalog/suggestions", async (c) => {
+  const q = (c.req.query("q") ?? "").slice(0, 120);
+  try {
+    const data = await getSearchSuggestions(c.env.DB, q);
+    return c.json({ ok: true, data });
+  } catch (error) {
+    return c.json(
+      {
+        ok: false,
+        error:
+          error instanceof Error ? error.message : "Failed to fetch suggestions",
+      },
+      500,
+    );
+  }
 });
 
 app.get("/api/v1/catalog/preview", async (c) => {
@@ -102,6 +265,7 @@ app.get("/api/v1/catalog/preview", async (c) => {
       q: parsed.data.q,
       fulfilment: parsed.data.fulfilment,
       categorySlug: parsed.data.category,
+      brandSlug: parsed.data.brand,
       limit: parsed.data.limit,
     });
     return c.json({

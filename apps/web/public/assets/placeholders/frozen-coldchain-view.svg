@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Insulated Local Dispatch View">
+  <rect width="400" height="300" fill="#081423"/>
+  <rect x="34" y="54" width="332" height="176" rx="16" fill="none" stroke="#38BDF8" stroke-opacity="0.4" stroke-dasharray="6 4" stroke-width="2"/>
+  <rect x="20" y="18" width="210" height="26" rx="13" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.5"/>
+  <text x="125" y="35" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#38BDF8">-18°C COLD-CHAIN SPEC</text>
+  <text x="200" y="128" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">Insulated Local Dispatch View</text>
+  <text x="200" y="156" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E1">50 km Rayachoty direct temperature control</text>
+  <text x="200" y="196" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#38BDF8">Secondary gallery view · Pack &amp; fulfilment notes</text>
+  <rect x="0" y="254" width="400" height="46" fill="#070A11" fill-opacity="0.88"/>
+  <text x="200" y="280" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.7" fill="#E5B842">SAMPLE SPEC PLACEHOLDER · REPLACE WITH RAIS GALLERY PHOTO</text>
+</svg>

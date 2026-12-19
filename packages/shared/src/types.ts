@@ -16,6 +16,15 @@ export interface BrandSummary {
   slug: string;
   description: string | null;
   isFeatured: boolean;
+  productCount?: number;
+}
+
+export interface ProductImageItem {
+  id: string;
+  imageUrl: string;
+  altText: string;
+  isPrimary: boolean;
+  isPlaceholder: boolean;
 }
 
 export interface CatalogPreviewItem {
@@ -27,9 +36,11 @@ export interface CatalogPreviewItem {
   categoryName: string;
   categorySlug: string;
   brandName: string | null;
+  brandSlug: string | null;
   shortDescription: string;
   packSize: string;
   unit: string;
+  weightGrams: number;
   minOrderQty: number;
   cartonQuantity: number | null;
   imageUrl: string | null;
@@ -43,6 +54,64 @@ export interface CatalogPreviewItem {
   retailPricePaise: number | null;
   promoPricePaise: number | null;
   stockStatus: "IN_STOCK" | "OUT_OF_STOCK" | "PENDING_ADMIN_ENTRY";
+}
+
+export interface ProductDetail extends CatalogPreviewItem {
+  description: string;
+  specifications: Record<string, string>;
+  images: ProductImageItem[];
+  category: CategorySummary;
+  brand: BrandSummary | null;
+  wholesaleAccess: {
+    visible: false;
+    message: string;
+  };
+  relatedItems: CatalogPreviewItem[];
+}
+
+export type CatalogSortOption =
+  | "popular"
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "name_asc";
+
+export type CatalogTagFilter =
+  | "all"
+  | "featured"
+  | "best_seller"
+  | "new_arrival"
+  | "offers";
+
+export type CatalogAvailabilityFilter =
+  | "all"
+  | "in_stock"
+  | "priced_only";
+
+export interface CatalogPageResponse {
+  items: CatalogPreviewItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  facets: {
+    categories: CategorySummary[];
+    brands: BrandSummary[];
+    fulfilmentCounts: {
+      all: number;
+      packaging: number;
+      frozen: number;
+    };
+  };
+}
+
+export interface SearchSuggestionsResponse {
+  query: string;
+  categories: CategorySummary[];
+  brands: BrandSummary[];
+  products: CatalogPreviewItem[];
 }
 
 export interface DeliveryCheckResult {
@@ -99,6 +168,9 @@ export interface StorefrontHomeResponse {
   categories: CategorySummary[];
   packagingPreviews: CatalogPreviewItem[];
   frozenPreviews: CatalogPreviewItem[];
+  bestSellers: CatalogPreviewItem[];
+  newArrivals: CatalogPreviewItem[];
+  specialOffers: CatalogPreviewItem[];
   brands: BrandSummary[];
   stats: {
     totalCategories: number;

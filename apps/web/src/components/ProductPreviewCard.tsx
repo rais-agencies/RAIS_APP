@@ -1,16 +1,29 @@
-import { Lock, Package, Snowflake, Truck, XCircle } from "lucide-react";
+import { Link } from "react-router";
+import {
+  ArrowRight,
+  Lock,
+  Package,
+  Snowflake,
+  Truck,
+  XCircle,
+} from "lucide-react";
 import type { CatalogPreviewItem, DeliveryCheckResult } from "@rais/shared";
+import { useDelivery } from "../context/DeliveryContext";
 import { formatPaiseToInr } from "../lib/api";
 
 interface ProductPreviewCardProps {
   item: CatalogPreviewItem;
-  activeDelivery: DeliveryCheckResult | null;
+  activeDelivery?: DeliveryCheckResult | null;
 }
 
 export function ProductPreviewCard({
   item,
-  activeDelivery,
+  activeDelivery: deliveryOverride,
 }: ProductPreviewCardProps) {
+  const { activeDelivery: contextDelivery } = useDelivery();
+  const activeDelivery =
+    deliveryOverride !== undefined ? deliveryOverride : contextDelivery;
+
   const isFrozen = item.fulfilmentType === "LOCAL_FROZEN";
 
   let deliveryNote = isFrozen
@@ -29,7 +42,7 @@ export function ProductPreviewCard({
             ? "Frozen dispatch paused by Admin"
             : activeDelivery.distanceKm !== null
               ? `Unavailable for ${activeDelivery.pincode} (${activeDelivery.distanceKm.toFixed(1)} km > 50 km)`
-              : `Enter verified coordinates for ${activeDelivery.pincode}`;
+              : `Coordinates needed for ${activeDelivery.pincode}`;
       }
     } else {
       if (activeDelivery.packaging.serviceable) {
@@ -43,17 +56,22 @@ export function ProductPreviewCard({
 
   return (
     <article
-      className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition hover:shadow-md ${
-        deliveryBlocked ? "border-rose-200 bg-rose-50/20" : "border-slate-200"
+      className={`group flex flex-col overflow-hidden rounded-2xl border bg-white transition hover:shadow-md ${
+        deliveryBlocked
+          ? "border-rose-200 bg-rose-50/20"
+          : "border-slate-200 hover:border-[#E5B842]/80"
       }`}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#070A11]">
+      <Link
+        to={`/products/${item.slug}`}
+        className="relative aspect-[4/3] w-full overflow-hidden bg-[#070A11] block"
+      >
         {item.imageUrl && (
           <img
             src={item.imageUrl}
             alt={item.name}
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
           />
         )}
 
@@ -78,19 +96,33 @@ export function ProductPreviewCard({
             </span>
           )}
         </div>
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col justify-between p-4">
         <div>
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <span>{item.categoryName}</span>
-            <span>{item.sku}</span>
+            <Link
+              to={`/categories/${item.categorySlug}`}
+              className="hover:text-[#070A11] hover:underline truncate"
+            >
+              {item.categoryName}
+            </Link>
+            <span className="shrink-0">{item.sku}</span>
           </div>
 
-          <h3 className="mt-1.5 text-base font-bold leading-snug text-[#070A11]">
-            {item.name}
-          </h3>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+          <Link to={`/products/${item.slug}`} className="block">
+            <h3 className="mt-1.5 text-base font-bold leading-snug text-[#070A11] group-hover:text-[#C59824] transition-colors">
+              {item.name}
+            </h3>
+          </Link>
+
+          {item.brandName && (
+            <div className="mt-1 text-[11px] font-medium text-slate-500">
+              Brand: {item.brandName}
+            </div>
+          )}
+
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600 line-clamp-2">
             {item.shortDescription}
           </p>
 
@@ -110,20 +142,29 @@ export function ProductPreviewCard({
         </div>
 
         <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3">
-          {/* Honest Pricing & Stock State */}
-          {item.pricingStatus === "CONFIGURED" && item.retailPricePaise !== null ? (
-            <div className="flex items-baseline justify-between">
+          {item.pricingStatus === "CONFIGURED" &&
+          item.retailPricePaise !== null ? (
+            <div className="flex items-baseline justify-between gap-2">
               <div>
                 <div className="text-[11px] font-medium text-slate-500">
                   Retail Price
                 </div>
-                <div className="text-lg font-extrabold text-[#070A11]">
-                  {formatPaiseToInr(item.promoPricePaise ?? item.retailPricePaise)}
+                <div className="flex items-baseline gap-2">
+                  <span className="text-lg font-extrabold text-[#070A11]">
+                    {formatPaiseToInr(
+                      item.promoPricePaise ?? item.retailPricePaise,
+                    )}
+                  </span>
+                  {item.promoPricePaise !== null && (
+                    <span className="text-xs text-slate-400 line-through">
+                      {formatPaiseToInr(item.retailPricePaise)}
+                    </span>
+                  )}
                 </div>
               </div>
               <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">
                 <Lock className="h-3 w-3" aria-hidden="true" />
-                Wholesale: Approved B2B
+                B2B Tier
               </span>
             </div>
           ) : (
@@ -137,7 +178,6 @@ export function ProductPreviewCard({
             </div>
           )}
 
-          {/* Live Delivery Zone Feedback */}
           <div
             className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ${
               deliveryBlocked
@@ -148,14 +188,31 @@ export function ProductPreviewCard({
             }`}
           >
             {deliveryBlocked ? (
-              <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" aria-hidden="true" />
+              <XCircle
+                className="h-3.5 w-3.5 shrink-0 text-rose-600"
+                aria-hidden="true"
+              />
             ) : isFrozen ? (
-              <Snowflake className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" aria-hidden="true" />
+              <Snowflake
+                className="h-3.5 w-3.5 shrink-0 text-[#0284C7]"
+                aria-hidden="true"
+              />
             ) : (
-              <Package className="h-3.5 w-3.5 shrink-0 text-[#C59824]" aria-hidden="true" />
+              <Package
+                className="h-3.5 w-3.5 shrink-0 text-[#C59824]"
+                aria-hidden="true"
+              />
             )}
             <span>{deliveryNote}</span>
           </div>
+
+          <Link
+            to={`/products/${item.slug}`}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3.5 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 transition"
+          >
+            View Specifications &amp; Delivery
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </article>

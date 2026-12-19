@@ -238,4 +238,38 @@ for (const item of items) {
   fs.writeFileSync(path.join(placeholdersDir, item.file), svg);
 }
 
-console.log("Generated PNG icons and 10 placeholder SVGs.");
+const extraGalleryViews = [
+  {
+    file: "packaging-spec-view.svg",
+    zone: "COURIER PACKAGING SPEC",
+    title: "Bulk Carton & Dispatch View",
+    subtitle: "Weight-slab Pan-India courier ready",
+    accent: "#E5B842",
+    bg: "#0F172A",
+  },
+  {
+    file: "frozen-coldchain-view.svg",
+    zone: "-18°C COLD-CHAIN SPEC",
+    title: "Insulated Local Dispatch View",
+    subtitle: "50 km Rayachoty direct temperature control",
+    accent: "#38BDF8",
+    bg: "#081423",
+  },
+];
+
+for (const view of extraGalleryViews) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="${escapeXml(view.title)}">
+  <rect width="400" height="300" fill="${view.bg}"/>
+  <rect x="34" y="54" width="332" height="176" rx="16" fill="none" stroke="${view.accent}" stroke-opacity="0.4" stroke-dasharray="6 4" stroke-width="2"/>
+  <rect x="20" y="18" width="210" height="26" rx="13" fill="${view.accent}" fill-opacity="0.16" stroke="${view.accent}" stroke-opacity="0.5"/>
+  <text x="125" y="35" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="${view.accent}">${escapeXml(view.zone)}</text>
+  <text x="200" y="128" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">${escapeXml(view.title)}</text>
+  <text x="200" y="156" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E1">${escapeXml(view.subtitle)}</text>
+  <text x="200" y="196" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600" fill="${view.accent}">Secondary gallery view · Pack &amp; fulfilment notes</text>
+  <rect x="0" y="254" width="400" height="46" fill="#070A11" fill-opacity="0.88"/>
+  <text x="200" y="280" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.7" fill="#E5B842">SAMPLE SPEC PLACEHOLDER · REPLACE WITH RAIS GALLERY PHOTO</text>
+</svg>`;
+  fs.writeFileSync(path.join(placeholdersDir, view.file), svg);
+}
+
+console.log("Generated PNG icons and 12 placeholder SVGs.");

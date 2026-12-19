@@ -1,29 +1,22 @@
+import { Link } from "react-router";
 import { ArrowRight, Package, Snowflake } from "lucide-react";
 import type { CategorySummary } from "@rais/shared";
 
 interface CategoryCardProps {
   category: CategorySummary;
-  isSelected: boolean;
-  onSelect: (slug: string) => void;
+  isSelected?: boolean;
+  onSelect?: (slug: string) => void;
 }
 
 export function CategoryCard({
   category,
-  isSelected,
+  isSelected = false,
   onSelect,
 }: CategoryCardProps) {
   const isFrozen = category.fulfilmentType === "LOCAL_FROZEN";
 
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(isSelected ? "" : category.slug)}
-      className={`group flex flex-col overflow-hidden rounded-2xl border text-left transition cursor-pointer ${
-        isSelected
-          ? "border-[#070A11] bg-[#070A11] text-white shadow-md"
-          : "border-slate-200 bg-white hover:border-[#E5B842] hover:shadow-sm"
-      }`}
-    >
+  const content = (
+    <>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
         {category.imageUrl ? (
           <img
@@ -74,18 +67,42 @@ export function CategoryCard({
         <div className="mt-3 flex items-center justify-between text-xs font-semibold">
           <span className={isSelected ? "text-[#E5B842]" : "text-slate-500"}>
             {category.productCount}{" "}
-            {category.productCount === 1 ? "preview slot" : "preview slots"}
+            {category.productCount === 1 ? "item" : "items"}
           </span>
           <span
             className={`inline-flex items-center gap-1 ${
               isSelected ? "text-[#38BDF8]" : "text-[#070A11]"
             }`}
           >
-            {isSelected ? "Clear filter" : "Filter"}
+            {onSelect ? (isSelected ? "Clear filter" : "Filter") : "Browse"}
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
         </div>
       </div>
-    </button>
+    </>
+  );
+
+  const sharedClass = `group flex flex-col overflow-hidden rounded-2xl border text-left transition ${
+    isSelected
+      ? "border-[#070A11] bg-[#070A11] text-white shadow-md"
+      : "border-slate-200 bg-white hover:border-[#E5B842] hover:shadow-sm"
+  }`;
+
+  if (onSelect) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSelect(isSelected ? "" : category.slug)}
+        className={`${sharedClass} cursor-pointer`}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <Link to={`/categories/${category.slug}`} className={sharedClass}>
+      {content}
+    </Link>
   );
 }
