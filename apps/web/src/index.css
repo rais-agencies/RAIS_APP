@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-rais-obsidian: #070a11;
+  --color-rais-gold: #e5b842;
+  --color-rais-gold-deep: #c59824;
+  --color-rais-frost: #38bdf8;
+  --color-rais-frost-deep: #0284c7;
+  --color-rais-surface: #f8fafc;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RAIS Agencies emblem">
+  <rect width="512" height="512" rx="112" fill="#070A11"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#E5B842" stroke-opacity="0.35" stroke-width="6"/>
+  <path d="M128 190 L256 116 L384 190 L256 264 Z" fill="#E5B842"/>
+  <path d="M128 212 L248 281 L248 398 L128 329 Z" fill="#FFFFFF" fill-opacity="0.94"/>
+  <path d="M384 212 L264 281 L264 398 L384 329 Z" fill="#38BDF8"/>
+  <circle cx="388" cy="126" r="24" fill="#38BDF8"/>
+</svg>

@@ -1,0 +1,28 @@
+{
+  "name": "rais-commerce-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RAIS Agencies Online Commerce Platform (Packaging Pan-India + Frozen Local 50km)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm --workspace @rais/api run dev",
+    "dev:web": "npm --workspace @rais/web run dev",
+    "build": "npm --workspace @rais/web run build && npm --workspace @rais/api run typecheck",
+    "typecheck": "npm --workspace @rais/shared run typecheck && npm --workspace @rais/api run typecheck && npm --workspace @rais/web run typecheck",
+    "test": "npm --workspace @rais/shared run test && npm --workspace @rais/api run test",
+    "db:migrate:local": "npm --workspace @rais/api run db:migrate:local",
+    "db:seed:local": "npm --workspace @rais/api run db:seed:local",
+    "db:reset:local": "npm --workspace @rais/api run db:reset:local"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
