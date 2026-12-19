@@ -64,7 +64,7 @@ npm run db:migrate:local
 npm run db:seed:local
 ```
 
-### 2b. Bootstrap a Local Admin Account (for Stage 3 Wholesale Approvals)
+### 2b. Bootstrap a Local Admin Account (for Stage 3 Wholesale & Stage 5 Admin Dashboard)
 ```powershell
 $env:ADMIN_PASSWORD="ChooseAStrongPassword!"
 npm --workspace @rais/api run admin:bootstrap:local

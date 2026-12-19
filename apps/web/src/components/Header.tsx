@@ -458,15 +458,15 @@ export function Header() {
             )}
             {user?.role === "ADMIN" && (
               <Link
-                to="/admin/wholesale"
+                to="/admin"
                 className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 font-bold text-amber-950 hover:bg-amber-200"
               >
                 <Shield className="h-3.5 w-3.5" />
-                Admin Wholesale
+                Admin Dashboard
               </Link>
             )}
             <span className="text-slate-500">
-              Stage 4 Active: Cart, Mixed Fulfilment &amp; Orders
+              Stage 5 Active: Admin Dashboard, Inventory &amp; Fulfilment
             </span>
           </div>
         </nav>
@@ -506,11 +506,11 @@ export function Header() {
                 </Link>
                 {user.role === "ADMIN" && (
                   <Link
-                    to="/admin/wholesale"
+                    to="/admin"
                     onClick={() => setMobileMenuOpen(false)}
                     className="rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-amber-900 hover:bg-white"
                   >
-                    Admin Wholesale Console
+                    Admin Dashboard Console
                   </Link>
                 )}
               </>

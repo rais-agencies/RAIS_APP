@@ -1,5 +1,10 @@
 import type {
   AccountProfileResponse,
+  AdminCouponRecord,
+  AdminCustomerRecord,
+  AdminDashboardSummary,
+  AdminDeliveryConfig,
+  AdminProductRecord,
   AuthUser,
   BusinessType,
   CartSummaryResponse,
@@ -485,6 +490,400 @@ export function reorderOrderRequest(orderId: string): Promise<{
   return requestJson(`/api/v1/orders/${encodeURIComponent(orderId)}/reorder`, {
     method: "POST",
   });
+}
+
+// --- Stage 5 Admin Dashboard, Catalog, Orders, Customers & Settings ---
+
+export interface AdminCategoryItem {
+  id: string;
+  name: string;
+  slug: string;
+  fulfilmentType: "NATIONAL_PACKAGING" | "LOCAL_FROZEN" | "MIXED";
+  description: string;
+  imageUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  productCount: number;
+}
+
+export interface AdminBrandItem {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  isFeatured: boolean;
+  isActive: boolean;
+  productCount: number;
+}
+
+export interface AdminOrderListItem {
+  id: string;
+  orderNumber: string;
+  userId: string;
+  customerName: string;
+  customerPhone: string | null;
+  customerEmail: string | null;
+  customerTier: "RETAIL" | "WHOLESALE";
+  status: string;
+  paymentStatus: string;
+  paymentMethod: string;
+  subtotalPaise: number;
+  discountPaise: number;
+  shippingPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  couponCode: string | null;
+  itemCount: number;
+  fulfilmentTypes: FulfilmentType[];
+  createdAt: string;
+}
+
+export interface AdminProductUpsertInput {
+  sku: string;
+  name: string;
+  slug?: string;
+  categoryId: string;
+  brandId?: string | null;
+  fulfilmentType: FulfilmentType;
+  shortDescription?: string;
+  description?: string;
+  specificationsJson?: string;
+  packSize: string;
+  unit: string;
+  weightGrams: number;
+  cartonQuantity?: number | null;
+  minOrderQty?: number;
+  isFeatured?: boolean;
+  isBestSeller?: boolean;
+  isNewArrival?: boolean;
+  isTemporarilyUnavailable?: boolean;
+  isActive?: boolean;
+  isSamplePlaceholder?: boolean;
+  retailPriceInr?: number | null;
+  retailPromoInr?: number | null;
+  wholesalePriceInr?: number | null;
+  wholesalePromoInr?: number | null;
+  stockQty?: number;
+  lowStockThreshold?: number;
+  imageUrls?: string[];
+}
+
+export function fetchAdminDashboard(): Promise<AdminDashboardSummary> {
+  return requestJson<AdminDashboardSummary>("/api/v1/admin/dashboard");
+}
+
+export function fetchAdminProducts(params?: {
+  q?: string;
+  fulfilment?: string;
+  status?: string;
+}): Promise<{ products: AdminProductRecord[] }> {
+  const search = new URLSearchParams();
+  if (params?.q) search.set("q", params.q);
+  if (params?.fulfilment && params.fulfilment !== "ALL") {
+    search.set("fulfilment", params.fulfilment);
+  }
+  if (params?.status && params.status !== "all") {
+    search.set("status", params.status);
+  }
+  const qs = search.toString();
+  return requestJson(`/api/v1/admin/products${qs ? `?${qs}` : ""}`);
+}
+
+export function createAdminProduct(
+  input: AdminProductUpsertInput,
+): Promise<{ id: string; slug: string }> {
+  return requestJson("/api/v1/admin/products", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdminProduct(
+  productId: string,
+  input: AdminProductUpsertInput,
+): Promise<{ id: string; updated: boolean }> {
+  return requestJson(`/api/v1/admin/products/${encodeURIComponent(productId)}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export function quickPatchAdminProduct(
+  productId: string,
+  input: {
+    retailPriceInr?: number | null;
+    wholesalePriceInr?: number | null;
+    stockQty?: number;
+    isActive?: boolean;
+    isTemporarilyUnavailable?: boolean;
+  },
+): Promise<{ id: string; updated: boolean }> {
+  return requestJson(
+    `/api/v1/admin/products/${encodeURIComponent(productId)}/quick`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function importAdminProductsCsv(csvText: string): Promise<{
+  importedCount: number;
+  errors: string[];
+}> {
+  return requestJson("/api/v1/admin/products/import-csv", {
+    method: "POST",
+    body: JSON.stringify({ csvText }),
+  });
+}
+
+export function fetchAdminCategories(): Promise<{
+  categories: AdminCategoryItem[];
+}> {
+  return requestJson("/api/v1/admin/categories");
+}
+
+export function saveAdminCategory(input: {
+  id?: string;
+  name: string;
+  slug?: string;
+  fulfilmentType: "NATIONAL_PACKAGING" | "LOCAL_FROZEN" | "MIXED";
+  description?: string;
+  imageUrl?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+}): Promise<{ id: string; slug: string }> {
+  return requestJson("/api/v1/admin/categories", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchAdminBrands(): Promise<{ brands: AdminBrandItem[] }> {
+  return requestJson("/api/v1/admin/brands");
+}
+
+export function saveAdminBrand(input: {
+  id?: string;
+  name: string;
+  slug?: string;
+  description?: string;
+  isFeatured?: boolean;
+  isActive?: boolean;
+}): Promise<{ id: string; slug: string }> {
+  return requestJson("/api/v1/admin/brands", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchAdminOrders(params?: {
+  status?: string;
+  paymentStatus?: string;
+  tier?: string;
+  q?: string;
+}): Promise<{ orders: AdminOrderListItem[] }> {
+  const search = new URLSearchParams();
+  if (params?.status && params.status !== "ALL") search.set("status", params.status);
+  if (params?.paymentStatus && params.paymentStatus !== "ALL") {
+    search.set("paymentStatus", params.paymentStatus);
+  }
+  if (params?.tier && params.tier !== "ALL") search.set("tier", params.tier);
+  if (params?.q) search.set("q", params.q);
+  const qs = search.toString();
+  return requestJson(`/api/v1/admin/orders${qs ? `?${qs}` : ""}`);
+}
+
+export function fetchAdminOrderDetail(orderId: string): Promise<OrderDetail> {
+  return requestJson(`/api/v1/admin/orders/${encodeURIComponent(orderId)}`);
+}
+
+export function updateAdminOrderStatus(
+  orderId: string,
+  input: { status: string; notes?: string; restoreInventory?: boolean },
+): Promise<{ id: string; status: string }> {
+  return requestJson(`/api/v1/admin/orders/${encodeURIComponent(orderId)}/status`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdminOrderPayment(
+  orderId: string,
+  input: { paymentStatus: string; referenceNote?: string },
+): Promise<{ id: string; paymentStatus: string }> {
+  return requestJson(`/api/v1/admin/orders/${encodeURIComponent(orderId)}/payment`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdminPackagingFulfilment(
+  fulfilmentId: string,
+  input: {
+    status: string;
+    courierName?: string;
+    awbNumber?: string;
+    trackingUrl?: string;
+  },
+): Promise<{ id: string; status: string }> {
+  return requestJson(
+    `/api/v1/admin/fulfilments/${encodeURIComponent(fulfilmentId)}/packaging`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function updateAdminFrozenFulfilment(
+  fulfilmentId: string,
+  input: {
+    status: string;
+    deliverySlot?: string;
+    driverName?: string;
+    driverPhone?: string;
+  },
+): Promise<{ id: string; status: string }> {
+  return requestJson(
+    `/api/v1/admin/fulfilments/${encodeURIComponent(fulfilmentId)}/frozen`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function fetchAdminCustomers(): Promise<{
+  customers: AdminCustomerRecord[];
+}> {
+  return requestJson("/api/v1/admin/customers");
+}
+
+export function fetchAdminCustomerOrders(
+  userId: string,
+): Promise<{ orders: OrderSummary[] }> {
+  return requestJson(
+    `/api/v1/admin/customers/${encodeURIComponent(userId)}/orders`,
+  );
+}
+
+export function updateAdminCustomerStatus(
+  userId: string,
+  status: "ACTIVE" | "SUSPENDED",
+): Promise<{ id: string; status: string }> {
+  return requestJson(
+    `/api/v1/admin/customers/${encodeURIComponent(userId)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    },
+  );
+}
+
+export function fetchAdminCoupons(): Promise<{
+  coupons: AdminCouponRecord[];
+}> {
+  return requestJson("/api/v1/admin/coupons");
+}
+
+export function saveAdminCoupon(input: {
+  code: string;
+  description?: string;
+  discountType: "PERCENT" | "FLAT_PAISE";
+  discountValue: number;
+  minOrderInr?: number;
+  maxDiscountInr?: number | null;
+  eligibleTier?: "ALL" | "RETAIL" | "WHOLESALE";
+  usageLimit?: number | null;
+  isActive?: boolean;
+}): Promise<{ code: string }> {
+  return requestJson("/api/v1/admin/coupons", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function toggleAdminCoupon(
+  couponId: string,
+): Promise<{ id: string; isActive: boolean }> {
+  return requestJson(
+    `/api/v1/admin/coupons/${encodeURIComponent(couponId)}/toggle`,
+    { method: "PATCH" },
+  );
+}
+
+export function fetchAdminDeliveryConfig(): Promise<AdminDeliveryConfig> {
+  return requestJson("/api/v1/admin/delivery");
+}
+
+export function updateAdminDeliverySettings(input: {
+  frozenRadiusKm: number;
+  frozenBaseChargeInr: number;
+  frozenFreeAboveInr: number | null;
+  frozenEtaText: string;
+  frozenTemporarilyPaused: boolean;
+}): Promise<{ updated: boolean }> {
+  return requestJson("/api/v1/admin/delivery/settings", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdminShippingRule(
+  ruleId: string,
+  input: {
+    baseChargeInr: number;
+    perExtra500gInr: number;
+    freeAboveInr: number | null;
+    estimatedDaysMin: number;
+    estimatedDaysMax: number;
+    isActive: boolean;
+  },
+): Promise<{ id: string; updated: boolean }> {
+  return requestJson(
+    `/api/v1/admin/delivery/shipping-rules/${encodeURIComponent(ruleId)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function upsertAdminPincode(input: {
+  pincode: string;
+  city: string;
+  district: string;
+  state: string;
+  zoneCode: "LOCAL_AP_TG" | "SOUTH_INDIA" | "REST_OF_INDIA";
+  latitude: number;
+  longitude: number;
+  packagingServiceable: boolean;
+  codAvailable: boolean;
+}): Promise<{ pincode: string }> {
+  return requestJson("/api/v1/admin/delivery/pincodes", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function downloadAdminCsv(
+  url: string,
+  fallbackFilename: string,
+): Promise<void> {
+  const response = await fetch(url, { credentials: "include" });
+  if (!response.ok) {
+    throw new Error(`Export failed (${response.status})`);
+  }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = fallbackFilename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
 }
 
 export function formatPaiseToInr(paise: number): string {

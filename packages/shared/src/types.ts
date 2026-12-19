@@ -308,6 +308,130 @@ export interface OrderDetail extends OrderSummary {
   } | null;
 }
 
+// --- Stage 5: Admin Dashboard, Catalog, Orders, Customers & Settings ---
+
+export interface AdminDashboardSummary {
+  totalOrders: number;
+  totalSalesPaise: number;
+  retailOrders: number;
+  wholesaleOrders: number;
+  packagingOrders: number;
+  frozenOrders: number;
+  pendingOrders: number;
+  lowStockProductsCount: number;
+  pendingWholesaleCount: number;
+  activeProductsCount: number;
+  lowStockItems: Array<{
+    id: string;
+    sku: string;
+    name: string;
+    stockQty: number;
+    reservedQty: number;
+    lowStockThreshold: number;
+  }>;
+}
+
+export interface AdminProductRecord {
+  id: string;
+  sku: string;
+  name: string;
+  slug: string;
+  categoryId: string;
+  categoryName: string;
+  brandId: string | null;
+  brandName: string | null;
+  fulfilmentType: FulfilmentType;
+  shortDescription: string;
+  description: string;
+  specificationsJson: string;
+  packSize: string;
+  unit: string;
+  weightGrams: number;
+  cartonQuantity: number | null;
+  minOrderQty: number;
+  isFeatured: boolean;
+  isBestSeller: boolean;
+  isNewArrival: boolean;
+  isTemporarilyUnavailable: boolean;
+  isActive: boolean;
+  isSamplePlaceholder: boolean;
+  retailPricePaise: number | null;
+  retailPromoPaise: number | null;
+  wholesalePricePaise: number | null;
+  wholesalePromoPaise: number | null;
+  stockQty: number;
+  reservedQty: number;
+  lowStockThreshold: number;
+  images: ProductImageItem[];
+}
+
+export interface AdminCustomerRecord {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  fullName: string;
+  role: UserRole;
+  accountType: AccountType;
+  status: AccountStatus;
+  wholesaleStatus: WholesaleApplicationStatus | null;
+  businessName: string | null;
+  orderCount: number;
+  totalSpentPaise: number;
+  createdAt: string;
+}
+
+export interface AdminCouponRecord {
+  id: string;
+  code: string;
+  description: string;
+  discountType: "PERCENT" | "FLAT_PAISE";
+  discountValue: number;
+  minOrderPaise: number;
+  maxDiscountPaise: number | null;
+  eligibleTier: "ALL" | "RETAIL" | "WHOLESALE";
+  usageLimit: number | null;
+  usedCount: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface AdminDeliveryConfig {
+  settings: {
+    originName: string;
+    originAddress: string;
+    originPincode: string;
+    originLat: number;
+    originLng: number;
+    frozenRadiusKm: number;
+    frozenBaseChargePaise: number;
+    frozenFreeAbovePaise: number | null;
+    frozenEtaText: string;
+    frozenTemporarilyPaused: boolean;
+  };
+  shippingRules: Array<{
+    id: string;
+    name: string;
+    zoneCode: "LOCAL_AP_TG" | "SOUTH_INDIA" | "REST_OF_INDIA";
+    baseChargePaise: number;
+    perExtra500gPaise: number;
+    freeAbovePaise: number | null;
+    estimatedDaysMin: number;
+    estimatedDaysMax: number;
+    isActive: boolean;
+  }>;
+  pincodes: Array<{
+    pincode: string;
+    city: string;
+    district: string;
+    state: string;
+    zoneCode: "LOCAL_AP_TG" | "SOUTH_INDIA" | "REST_OF_INDIA";
+    latitude: number;
+    longitude: number;
+    packagingServiceable: boolean;
+    codAvailable: boolean;
+  }>;
+}
+
 export type CatalogSortOption =
   | "popular"
   | "newest"

@@ -8,7 +8,7 @@ All JSON responses follow a uniform envelope:
 
 ---
 
-## Live Endpoints (Stages 1–4)
+## Live Endpoints (Stages 1–5)
 
 ### Health & Delivery
 - `GET /api/v1/health`
@@ -50,3 +50,18 @@ All JSON responses follow a uniform envelope:
 - `GET /api/v1/orders` — Lists authenticated customer's order history.
 - `GET /api/v1/orders/:id` — Returns order detail with independent Packaging & Frozen fulfilment statuses.
 - `POST /api/v1/orders/:id/reorder` — Re-adds available order items back into active cart with stock & price validation.
+
+### Admin Operations Console (`/api/v1/admin/*`, Active Admin Role Required — Stage 5)
+- `GET /api/v1/admin/dashboard` — Sales/order totals, Retail vs Wholesale counts, Packaging vs Frozen fulfilment counts, active SKUs, low-stock threshold alerts, and pending B2B count.
+- `GET / POST / PUT /api/v1/admin/products`, `PATCH /api/v1/admin/products/:id/quick` — Full product CRUD, multi-image URL management, and inline retail/wholesale INR price, stock, active & temporary unavailability updates.
+- `GET /api/v1/admin/products/export.csv`, `POST /api/v1/admin/products/import-csv` — RFC-4180 CSV product bulk export (with spreadsheet formula neutralization) & SKU-keyed bulk import.
+- `GET / POST /api/v1/admin/categories`, `GET / POST /api/v1/admin/brands` — Category & brand management.
+- `GET /api/v1/admin/orders`, `GET /api/v1/admin/orders/:id` — Filtered order queue and full split-fulfilment inspection.
+- `PATCH /api/v1/admin/orders/:id/status` — Order workflow progression with optional atomic inventory restoration on `CANCELLED` / `REFUNDED`.
+- `PATCH /api/v1/admin/orders/:id/payment` — Controlled admin payment reconciliation / refund status recording.
+- `PATCH /api/v1/admin/fulfilments/:id/packaging` — Independent courier name, AWB number, tracking URL & shipment dispatch status for `NATIONAL_PACKAGING` fulfilments.
+- `PATCH /api/v1/admin/fulfilments/:id/frozen` — Independent local delivery slot, driver & cold-chain dispatch status for `LOCAL_FROZEN` fulfilments.
+- `GET /api/v1/admin/reports/orders.csv` — CSV sales & order report export.
+- `GET /api/v1/admin/customers`, `GET /api/v1/admin/customers/:id/orders`, `PATCH /api/v1/admin/customers/:id/status` — Customer directory, order history lookup, and account suspend/activate controls (with active session revocation).
+- `GET / POST /api/v1/admin/coupons`, `PATCH /api/v1/admin/coupons/:id/toggle` — Coupon creation and activation toggle.
+- `GET /api/v1/admin/delivery`, `PUT /api/v1/admin/delivery/settings`, `PUT /api/v1/admin/delivery/shipping-rules/:id`, `POST /api/v1/admin/delivery/pincodes` — 50 km frozen radius/charge/pause configuration, weight-slab shipping rules, and serviceable PIN code directory updates.

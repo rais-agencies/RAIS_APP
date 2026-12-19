@@ -67,9 +67,9 @@ export function Footer({ health }: FooterProps) {
             <ul className="space-y-2 text-xs text-slate-400">
               <li className="flex items-start gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
-                <span>Stage 4 active: Cart, Mixed Fulfilment, Checkout &amp; Orders</span>
+                <span>Stage 5 active: Admin Dashboard, Inventory, Fulfilment &amp; CSV Reports</span>
               </li>
-              <li>Stages 5–6: Admin Pricing/Inventory, Reports &amp; Launch Hardening</li>
+              <li>Stage 6: Security Audit, Launch QA &amp; Production Hardening</li>
               <li>Zero-card stack: React + Vite + Workers + D1</li>
             </ul>
           </div>

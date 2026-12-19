@@ -4,7 +4,12 @@ import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { DeliveryProvider } from "./context/DeliveryContext";
 import { AccountPage } from "./pages/AccountPage";
-import { AdminWholesalePage } from "./pages/AdminWholesalePage";
+import { AdminCatalogMetaPage } from "./pages/AdminCatalogMetaPage";
+import { AdminCustomersPage } from "./pages/AdminCustomersPage";
+import { AdminDashboardPage } from "./pages/AdminDashboardPage";
+import { AdminOrdersPage } from "./pages/AdminOrdersPage";
+import { AdminProductsPage } from "./pages/AdminProductsPage";
+import { AdminSettingsPage } from "./pages/AdminSettingsPage";
 import { CartPage } from "./pages/CartPage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
@@ -37,7 +42,16 @@ export function App() {
                 <Route path="/register" element={<LoginPage />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/wholesale" element={<WholesalePage />} />
-                <Route path="/admin/wholesale" element={<AdminWholesalePage />} />
+                <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route path="/admin/products" element={<AdminProductsPage />} />
+                <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                <Route path="/admin/customers" element={<AdminCustomersPage />} />
+                <Route
+                  path="/admin/wholesale"
+                  element={<AdminCustomersPage defaultTab="wholesale" />}
+                />
+                <Route path="/admin/catalog" element={<AdminCatalogMetaPage />} />
+                <Route path="/admin/settings" element={<AdminSettingsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Layout>

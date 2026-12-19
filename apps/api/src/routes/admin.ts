@@ -1,13 +1,77 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AdminDashboardSummary } from "@rais/shared";
 import { getClientIpHash, recordAuditLog } from "../lib/audit";
 import { mapWholesaleRow, requireAdmin } from "../middleware/auth";
 import type { AppEnv } from "../types";
+import { adminCatalogRoutes } from "./adminCatalog";
+import { adminOrdersRoutes } from "./adminOrders";
+import { adminSettingsRoutes } from "./adminSettings";
 
 export const adminRoutes = new Hono<AppEnv>();
 
 adminRoutes.use("*", requireAdmin);
 
+// Dashboard KPIs & Low-stock Alerts
+adminRoutes.get("/dashboard", async (c) => {
+  const [orderAgg, fulAgg, pendingWholesale, activeProd, lowStockRes] =
+    await Promise.all([
+      c.env.DB.prepare(
+        `SELECT
+           COUNT(*) AS total_orders,
+           COALESCE(SUM(CASE WHEN status NOT IN ('CANCELLED','REFUNDED') THEN total_paise ELSE 0 END), 0) AS total_sales_paise,
+           SUM(CASE WHEN customer_tier = 'RETAIL' THEN 1 ELSE 0 END) AS retail_orders,
+           SUM(CASE WHEN customer_tier = 'WHOLESALE' THEN 1 ELSE 0 END) AS wholesale_orders,
+           SUM(CASE WHEN status IN ('PENDING','CONFIRMED','PROCESSING') THEN 1 ELSE 0 END) AS pending_orders
+         FROM orders`,
+      ).first<any>(),
+      c.env.DB.prepare(
+        `SELECT
+           SUM(CASE WHEN fulfilment_type = 'NATIONAL_PACKAGING' THEN 1 ELSE 0 END) AS packaging_orders,
+           SUM(CASE WHEN fulfilment_type = 'LOCAL_FROZEN' THEN 1 ELSE 0 END) AS frozen_orders
+         FROM fulfilments`,
+      ).first<any>(),
+      c.env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM business_applications WHERE status = 'PENDING'`,
+      ).first<{ cnt: number }>(),
+      c.env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM products WHERE is_active = 1`,
+      ).first<{ cnt: number }>(),
+      c.env.DB.prepare(
+        `SELECT p.id, p.sku, p.name, inv.stock_qty, inv.reserved_qty, inv.low_stock_threshold
+         FROM inventory inv
+         INNER JOIN products p ON p.id = inv.product_id
+         WHERE p.is_active = 1 AND (inv.stock_qty - inv.reserved_qty) <= inv.low_stock_threshold
+         ORDER BY (inv.stock_qty - inv.reserved_qty) ASC
+         LIMIT 20`,
+      ).all<any>(),
+    ]);
+
+  const summary: AdminDashboardSummary = {
+    totalOrders: Number(orderAgg?.total_orders ?? 0),
+    totalSalesPaise: Number(orderAgg?.total_sales_paise ?? 0),
+    retailOrders: Number(orderAgg?.retail_orders ?? 0),
+    wholesaleOrders: Number(orderAgg?.wholesale_orders ?? 0),
+    packagingOrders: Number(fulAgg?.packaging_orders ?? 0),
+    frozenOrders: Number(fulAgg?.frozen_orders ?? 0),
+    pendingOrders: Number(orderAgg?.pending_orders ?? 0),
+    lowStockProductsCount: lowStockRes.results.length,
+    pendingWholesaleCount: Number(pendingWholesale?.cnt ?? 0),
+    activeProductsCount: Number(activeProd?.cnt ?? 0),
+    lowStockItems: lowStockRes.results.map((r) => ({
+      id: r.id,
+      sku: r.sku,
+      name: r.name,
+      stockQty: Number(r.stock_qty),
+      reservedQty: Number(r.reserved_qty),
+      lowStockThreshold: Number(r.low_stock_threshold),
+    })),
+  };
+
+  return c.json({ ok: true, data: summary });
+});
+
+// Stage 3 Wholesale Applications Queue
 adminRoutes.get("/wholesale/applications", async (c) => {
   const statusFilter = c.req.query("status");
   const validStatuses = new Set([
@@ -141,7 +205,7 @@ adminRoutes.post("/wholesale/applications/:id/decision", async (c) => {
 });
 
 adminRoutes.get("/audit-logs", async (c) => {
-  const limit = Math.min(Math.max(Number(c.req.query("limit") ?? "30"), 1), 100);
+  const limit = Math.min(Math.max(Number(c.req.query("limit") ?? "40"), 1), 200);
   const { results } = await c.env.DB.prepare(
     `SELECT id, actor_user_id, actor_role, action, entity_type, entity_id,
             before_json, after_json, created_at
@@ -154,3 +218,8 @@ adminRoutes.get("/audit-logs", async (c) => {
 
   return c.json({ ok: true, data: { logs: results } });
 });
+
+// Stage 5 Domain Sub-routers
+adminRoutes.route("/", adminCatalogRoutes);
+adminRoutes.route("/", adminOrdersRoutes);
+adminRoutes.route("/", adminSettingsRoutes);
