@@ -1,64 +1,137 @@
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { DeliveryProvider } from "./context/DeliveryContext";
-import { AccountPage } from "./pages/AccountPage";
-import { AdminCatalogMetaPage } from "./pages/AdminCatalogMetaPage";
-import { AdminCustomersPage } from "./pages/AdminCustomersPage";
-import { AdminDashboardPage } from "./pages/AdminDashboardPage";
-import { AdminOrdersPage } from "./pages/AdminOrdersPage";
-import { AdminProductsPage } from "./pages/AdminProductsPage";
-import { AdminSettingsPage } from "./pages/AdminSettingsPage";
-import { CartPage } from "./pages/CartPage";
 import { CatalogPage } from "./pages/CatalogPage";
-import { CheckoutPage } from "./pages/CheckoutPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
-import { OrderDetailPage } from "./pages/OrderDetailPage";
-import { OrdersPage } from "./pages/OrdersPage";
-import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { SearchPage } from "./pages/SearchPage";
-import { WholesalePage } from "./pages/WholesalePage";
+
+const AccountPage = lazy(() =>
+  import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })),
+);
+const CartPage = lazy(() =>
+  import("./pages/CartPage").then((m) => ({ default: m.CartPage })),
+);
+const CheckoutPage = lazy(() =>
+  import("./pages/CheckoutPage").then((m) => ({ default: m.CheckoutPage })),
+);
+const OrderDetailPage = lazy(() =>
+  import("./pages/OrderDetailPage").then((m) => ({
+    default: m.OrderDetailPage,
+  })),
+);
+const OrdersPage = lazy(() =>
+  import("./pages/OrdersPage").then((m) => ({ default: m.OrdersPage })),
+);
+const ProductDetailPage = lazy(() =>
+  import("./pages/ProductDetailPage").then((m) => ({
+    default: m.ProductDetailPage,
+  })),
+);
+const WholesalePage = lazy(() =>
+  import("./pages/WholesalePage").then((m) => ({ default: m.WholesalePage })),
+);
+const AdminCatalogMetaPage = lazy(() =>
+  import("./pages/AdminCatalogMetaPage").then((m) => ({
+    default: m.AdminCatalogMetaPage,
+  })),
+);
+const AdminCustomersPage = lazy(() =>
+  import("./pages/AdminCustomersPage").then((m) => ({
+    default: m.AdminCustomersPage,
+  })),
+);
+const AdminDashboardPage = lazy(() =>
+  import("./pages/AdminDashboardPage").then((m) => ({
+    default: m.AdminDashboardPage,
+  })),
+);
+const AdminOrdersPage = lazy(() =>
+  import("./pages/AdminOrdersPage").then((m) => ({
+    default: m.AdminOrdersPage,
+  })),
+);
+const AdminProductsPage = lazy(() =>
+  import("./pages/AdminProductsPage").then((m) => ({
+    default: m.AdminProductsPage,
+  })),
+);
+const AdminSettingsPage = lazy(() =>
+  import("./pages/AdminSettingsPage").then((m) => ({
+    default: m.AdminSettingsPage,
+  })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="space-y-4">
+      <div className="h-32 animate-pulse rounded-3xl bg-slate-200" />
+      <div className="h-64 animate-pulse rounded-3xl border border-slate-200 bg-white" />
+    </div>
+  );
+}
 
 export function App() {
   return (
-    <DeliveryProvider>
-      <AuthProvider>
-        <CartProvider>
-          <BrowserRouter>
-            <Layout>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/catalog" element={<CatalogPage />} />
-                <Route path="/categories/:slug" element={<CatalogPage />} />
-                <Route path="/products/:slug" element={<ProductDetailPage />} />
-                <Route path="/search" element={<SearchPage />} />
-                <Route path="/cart" element={<CartPage />} />
-                <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/orders" element={<OrdersPage />} />
-                <Route path="/orders/:id" element={<OrderDetailPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<LoginPage />} />
-                <Route path="/account" element={<AccountPage />} />
-                <Route path="/wholesale" element={<WholesalePage />} />
-                <Route path="/admin" element={<AdminDashboardPage />} />
-                <Route path="/admin/products" element={<AdminProductsPage />} />
-                <Route path="/admin/orders" element={<AdminOrdersPage />} />
-                <Route path="/admin/customers" element={<AdminCustomersPage />} />
-                <Route
-                  path="/admin/wholesale"
-                  element={<AdminCustomersPage defaultTab="wholesale" />}
-                />
-                <Route path="/admin/catalog" element={<AdminCatalogMetaPage />} />
-                <Route path="/admin/settings" element={<AdminSettingsPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Layout>
-          </BrowserRouter>
-        </CartProvider>
-      </AuthProvider>
-    </DeliveryProvider>
+    <ErrorBoundary>
+      <DeliveryProvider>
+        <AuthProvider>
+          <CartProvider>
+            <BrowserRouter>
+              <Layout>
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/catalog" element={<CatalogPage />} />
+                    <Route path="/categories/:slug" element={<CatalogPage />} />
+                    <Route
+                      path="/products/:slug"
+                      element={<ProductDetailPage />}
+                    />
+                    <Route path="/search" element={<SearchPage />} />
+                    <Route path="/cart" element={<CartPage />} />
+                    <Route path="/checkout" element={<CheckoutPage />} />
+                    <Route path="/orders" element={<OrdersPage />} />
+                    <Route path="/orders/:id" element={<OrderDetailPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<LoginPage />} />
+                    <Route path="/account" element={<AccountPage />} />
+                    <Route path="/wholesale" element={<WholesalePage />} />
+                    <Route path="/admin" element={<AdminDashboardPage />} />
+                    <Route
+                      path="/admin/products"
+                      element={<AdminProductsPage />}
+                    />
+                    <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                    <Route
+                      path="/admin/customers"
+                      element={<AdminCustomersPage />}
+                    />
+                    <Route
+                      path="/admin/wholesale"
+                      element={<AdminCustomersPage defaultTab="wholesale" />}
+                    />
+                    <Route
+                      path="/admin/catalog"
+                      element={<AdminCatalogMetaPage />}
+                    />
+                    <Route
+                      path="/admin/settings"
+                      element={<AdminSettingsPage />}
+                    />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </Suspense>
+              </Layout>
+            </BrowserRouter>
+          </CartProvider>
+        </AuthProvider>
+      </DeliveryProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 import { z } from "zod";
 import { FULFILMENT_TYPES, INDIAN_PINCODE_REGEX } from "@rais/shared";
 import { resolveAuthMiddleware } from "./middleware/auth";
+import { rateLimit } from "./middleware/rateLimit";
 import { accountRoutes } from "./routes/account";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
@@ -29,6 +30,27 @@ app.use("*", async (c, next) => {
   c.header("X-Content-Type-Options", "nosniff");
   c.header("X-Frame-Options", "DENY");
   c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
+  const path = c.req.path;
+  const isSensitiveRoute =
+    path.startsWith("/api/v1/auth/") ||
+    path.startsWith("/api/v1/me") ||
+    path.startsWith("/api/v1/admin") ||
+    path.startsWith("/api/v1/orders") ||
+    path.startsWith("/api/v1/cart") ||
+    path.startsWith("/api/v1/wholesale") ||
+    path.startsWith("/api/v1/payments");
+
+  if (isSensitiveRoute || c.get("auth") !== null) {
+    c.header("Cache-Control", "private, no-store, max-age=0");
+  }
+  if (
+    path.startsWith("/api/v1/storefront/") ||
+    path.startsWith("/api/v1/catalog/")
+  ) {
+    c.header("Vary", "Cookie, Authorization");
+  }
 });
 
 app.use("/api/*", async (c, next) => {
@@ -48,6 +70,33 @@ app.use("/api/*", async (c, next) => {
 });
 
 app.use("/api/*", resolveAuthMiddleware);
+
+// Stage 6 Sliding-Window Rate Limiting on High-Sensitivity Endpoints
+app.use(
+  "/api/v1/auth/login",
+  rateLimit({ keyPrefix: "auth-login", maxRequests: 15, windowMs: 60_000 }),
+);
+app.use(
+  "/api/v1/auth/register",
+  rateLimit({ keyPrefix: "auth-register", maxRequests: 10, windowMs: 60_000 }),
+);
+app.use(
+  "/api/v1/orders",
+  rateLimit({
+    keyPrefix: "orders-create",
+    maxRequests: 15,
+    windowMs: 60_000,
+    methods: ["POST"],
+  }),
+);
+app.use(
+  "/api/v1/wholesale/apply",
+  rateLimit({ keyPrefix: "wholesale-apply", maxRequests: 10, windowMs: 60_000 }),
+);
+app.use(
+  "/api/v1/payments/verify",
+  rateLimit({ keyPrefix: "payments-verify", maxRequests: 15, windowMs: 60_000 }),
+);
 
 function getViewerPricing(
   auth: AppEnv["Variables"]["auth"],
@@ -410,5 +459,16 @@ app.notFound((c) =>
     404,
   ),
 );
+
+app.onError((err, c) => {
+  console.error("Unhandled RAIS API error:", err);
+  return c.json(
+    {
+      ok: false,
+      error: "Internal server error. Please retry in a moment.",
+    },
+    500,
+  );
+});
 
 export default app;

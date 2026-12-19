@@ -62,15 +62,15 @@ export function Footer({ health }: FooterProps) {
 
           <div className="md:col-span-3 space-y-3 text-sm">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#E5B842]">
-              Platform Build Status
+              Platform &amp; Fulfilment Guarantees
             </h3>
             <ul className="space-y-2 text-xs text-slate-400">
               <li className="flex items-start gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
-                <span>Stage 5 active: Admin Dashboard, Inventory, Fulfilment &amp; CSV Reports</span>
+                <span>Server-validated Retail &amp; B2B pricing, inventory &amp; split dispatch</span>
               </li>
-              <li>Stage 6: Security Audit, Launch QA &amp; Production Hardening</li>
-              <li>Zero-card stack: React + Vite + Workers + D1</li>
+              <li>Installable Android &amp; Mobile Web PWA with offline fallback</li>
+              <li>Zero-card infrastructure: React + Vite + Cloudflare Workers &amp; D1</li>
             </ul>
           </div>
         </div>

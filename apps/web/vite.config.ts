@@ -51,13 +51,13 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: /^\/api\/v1\/(storefront|catalog|delivery)\//,
+            urlPattern: /^\/api\/v1\/delivery\//,
             handler: "NetworkFirst",
             options: {
-              cacheName: "rais-api-cache",
+              cacheName: "rais-delivery-cache",
               networkTimeoutSeconds: 4,
               expiration: {
-                maxEntries: 50,
+                maxEntries: 30,
                 maxAgeSeconds: 300,
               },
             },

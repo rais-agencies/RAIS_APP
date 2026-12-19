@@ -8,7 +8,14 @@ All JSON responses follow a uniform envelope:
 
 ---
 
-## Live Endpoints (Stages 1–5)
+## Security & Rate Limiting (Stage 6)
+- Security headers applied to all API responses (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`).
+- Private routes (`/api/v1/auth/*`, `/api/v1/me/*`, `/api/v1/admin/*`, `/api/v1/orders/*`, `/api/v1/cart/*`, `/api/v1/wholesale/*`, `/api/v1/payments/*`) and authenticated requests send `Cache-Control: private, no-store, max-age=0`; catalog & storefront responses emit `Vary: Cookie, Authorization`.
+- Per-IP sliding-window rate limiting returns HTTP `429` + `Retry-After` on `POST /api/v1/auth/login` (`15/min`), `POST /api/v1/auth/register` (`10/min`), `POST /api/v1/orders` (`15/min`), `/api/v1/wholesale/apply` (`10/min`), and `/api/v1/payments/verify` (`15/min`).
+
+---
+
+## Live Endpoints (Stages 1–6)
 
 ### Health & Delivery
 - `GET /api/v1/health`

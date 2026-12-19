@@ -466,7 +466,7 @@ export function Header() {
               </Link>
             )}
             <span className="text-slate-500">
-              Stage 5 Active: Admin Dashboard, Inventory &amp; Fulfilment
+              Pan-India Packaging &amp; 50 km Frozen Dispatch
             </span>
           </div>
         </nav>
