@@ -147,6 +147,167 @@ export interface AccountProfileResponse {
   wishlistProductIds: string[];
 }
 
+// --- Stage 4: Cart, Checkout, Fulfilment, Orders & Payments ---
+
+export interface CartItemView {
+  id: string;
+  productId: string;
+  sku: string;
+  name: string;
+  slug: string;
+  fulfilmentType: FulfilmentType;
+  imageUrl: string | null;
+  packSize: string;
+  unit: string;
+  weightGrams: number;
+  minOrderQty: number;
+  quantity: number;
+  unitPricePaise: number;
+  lineTotalPaise: number;
+  pricingTierApplied: "RETAIL" | "WHOLESALE";
+  availableStock: number;
+  isTemporarilyUnavailable: boolean;
+  isSampleListing: boolean;
+}
+
+export interface CartFulfilmentGroupSummary {
+  fulfilmentType: FulfilmentType;
+  items: CartItemView[];
+  itemCount: number;
+  subtotalPaise: number;
+  totalWeightGrams: number;
+  eligible: boolean;
+  eligibilityMessage: string;
+  deliveryChargePaise: number;
+  estimatedDeliveryText: string | null;
+}
+
+export interface AppliedCouponView {
+  code: string;
+  description: string;
+  discountPaise: number;
+}
+
+export interface CartSummaryResponse {
+  cartId: string | null;
+  pincode: string | null;
+  deliveryCheck: DeliveryCheckResult | null;
+  packagingGroup: CartFulfilmentGroupSummary;
+  frozenGroup: CartFulfilmentGroupSummary;
+  appliedCoupon: AppliedCouponView | null;
+  couponError: string | null;
+  totals: {
+    itemCount: number;
+    subtotalPaise: number;
+    discountPaise: number;
+    packagingShippingPaise: number;
+    frozenDeliveryPaise: number;
+    shippingPaise: number;
+    taxPaise: number;
+    grandTotalPaise: number;
+    checkoutAllowedAll: boolean;
+    checkoutPackagingOnlyAllowed: boolean;
+  };
+}
+
+export type OrderStatus =
+  | "PENDING"
+  | "CONFIRMED"
+  | "PROCESSING"
+  | "PARTIALLY_DISPATCHED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "REFUNDED";
+
+export type PaymentStatus =
+  | "PENDING"
+  | "AWAITING_CONFIRMATION"
+  | "PAID"
+  | "FAILED"
+  | "REFUNDED"
+  | "PARTIALLY_REFUNDED";
+
+export type PaymentMethod = "COD" | "MANUAL_TEST" | "RAZORPAY" | "CASHFREE";
+
+export interface OrderItemView {
+  id: string;
+  productId: string;
+  fulfilmentType: FulfilmentType;
+  productName: string;
+  sku: string;
+  packSize: string;
+  unit: string;
+  quantity: number;
+  unitPricePaise: number;
+  discountPaise: number;
+  lineTotalPaise: number;
+}
+
+export interface OrderFulfilmentView {
+  id: string;
+  fulfilmentType: FulfilmentType;
+  status: string;
+  deliveryChargePaise: number;
+  estimatedDeliveryText: string | null;
+  items: OrderItemView[];
+  shipment: {
+    courierName: string | null;
+    awbNumber: string | null;
+    trackingUrl: string | null;
+    weightGrams: number | null;
+    status: string;
+  } | null;
+  localDelivery: {
+    distanceKm: number;
+    deliverySlot: string | null;
+    driverName: string | null;
+    driverPhone: string | null;
+    status: string;
+  } | null;
+}
+
+export interface OrderSummary {
+  id: string;
+  orderNumber: string;
+  customerTier: "RETAIL" | "WHOLESALE";
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  subtotalPaise: number;
+  discountPaise: number;
+  shippingPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  couponCode: string | null;
+  itemCount: number;
+  fulfilmentTypes: FulfilmentType[];
+  createdAt: string;
+}
+
+export interface OrderDetail extends OrderSummary {
+  shippingAddress: {
+    label: string;
+    recipientName: string;
+    phone: string;
+    line1: string;
+    line2: string | null;
+    landmark: string | null;
+    city: string;
+    district: string;
+    state: string;
+    pincode: string;
+  };
+  notes: string | null;
+  fulfilments: OrderFulfilmentView[];
+  payment: {
+    id: string;
+    provider: PaymentMethod;
+    amountPaise: number;
+    status: string;
+    signatureVerified: boolean;
+  } | null;
+}
+
 export type CatalogSortOption =
   | "popular"
   | "newest"

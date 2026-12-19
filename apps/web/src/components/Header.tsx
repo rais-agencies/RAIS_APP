@@ -10,6 +10,7 @@ import {
   Phone,
   Search,
   Shield,
+  ShoppingCart,
   Snowflake,
   Tag,
   User,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import type { SearchSuggestionsResponse } from "@rais/shared";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { fetchSearchSuggestions } from "../lib/api";
 import { RaisLogo } from "./RaisLogo";
@@ -25,6 +27,7 @@ export function Header() {
   const navigate = useNavigate();
   const { activeDelivery, setPinModalOpen } = useDelivery();
   const { user } = useAuth();
+  const { cartCount } = useCart();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -279,7 +282,7 @@ export function Header() {
       {/* Main header bar */}
       <div className="mx-auto max-w-7xl px-3.5 py-2.5 sm:px-6 sm:py-3">
         <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
-          <Link to="/" className="min-w-0 shrink focus:outline-none">
+          <Link to="/" className="min-w-0 overflow-hidden shrink focus:outline-none">
             <RaisLogo />
           </Link>
 
@@ -319,7 +322,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => setPinModalOpen(true)}
-              className="inline-flex max-w-[126px] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 sm:px-3 sm:py-2 text-left text-xs hover:border-[#E5B842] hover:bg-amber-50/40 transition cursor-pointer"
+              className="inline-flex max-w-[112px] sm:max-w-none items-center gap-1 sm:gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 sm:px-3 sm:py-2 text-left text-xs hover:border-[#E5B842] hover:bg-amber-50/40 transition cursor-pointer"
             >
               <MapPin
                 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#C59824]"
@@ -336,6 +339,18 @@ export function Header() {
                 </div>
               </div>
             </button>
+
+            <Link
+              to="/cart"
+              aria-label={`Shopping cart (${cartCount} items)`}
+              className="relative inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 sm:px-3 sm:py-2 text-xs font-bold text-[#070A11] hover:border-[#E5B842] hover:bg-amber-50/40 transition"
+            >
+              <ShoppingCart className="h-4 w-4 text-[#070A11]" />
+              <span className="hidden sm:inline">Cart</span>
+              <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-[#070A11] px-1.5 py-0.5 text-[10px] font-bold text-[#E5B842]">
+                {cartCount}
+              </span>
+            </Link>
 
             {user ? (
               <Link
@@ -433,6 +448,14 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-4 text-xs">
+            {user && (
+              <Link
+                to="/orders"
+                className="font-semibold text-slate-700 hover:text-[#070A11] hover:underline decoration-[#E5B842] decoration-2 underline-offset-4"
+              >
+                My Orders
+              </Link>
+            )}
             {user?.role === "ADMIN" && (
               <Link
                 to="/admin/wholesale"
@@ -443,7 +466,7 @@ export function Header() {
               </Link>
             )}
             <span className="text-slate-500">
-              100 Genuine RAIS SKUs · Stage 3 Accounts &amp; B2B Gate Active
+              Stage 4 Active: Cart, Mixed Fulfilment &amp; Orders
             </span>
           </div>
         </nav>
@@ -473,6 +496,13 @@ export function Header() {
                   className="rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#070A11] hover:bg-white"
                 >
                   My Account ({user.wholesaleApproved ? "Wholesale B2B" : "Retail"})
+                </Link>
+                <Link
+                  to="/orders"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#070A11] hover:bg-white"
+                >
+                  My Orders
                 </Link>
                 {user.role === "ADMIN" && (
                   <Link

@@ -3,15 +3,18 @@ import { Link, useNavigate } from "react-router";
 import {
   ArrowRight,
   Building2,
+  Check,
   Heart,
   Lock,
   Package,
+  ShoppingCart,
   Snowflake,
   Truck,
   XCircle,
 } from "lucide-react";
 import type { CatalogPreviewItem, DeliveryCheckResult } from "@rais/shared";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { formatPaiseToInr } from "../lib/api";
 
@@ -27,7 +30,11 @@ export function ProductPreviewCard({
   const navigate = useNavigate();
   const { activeDelivery: contextDelivery } = useDelivery();
   const { user, wishlistIds, toggleWishlist } = useAuth();
+  const { addToCart } = useCart();
   const [savingWish, setSavingWish] = useState(false);
+  const [addingCart, setAddingCart] = useState(false);
+  const [addedFeedback, setAddedFeedback] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const activeDelivery =
     deliveryOverride !== undefined ? deliveryOverride : contextDelivery;
@@ -78,6 +85,25 @@ export function ProductPreviewCard({
       await toggleWishlist(item.id);
     } finally {
       setSavingWish(false);
+    }
+  };
+
+  const canAddToCart =
+    item.pricingStatus === "CONFIGURED" &&
+    item.stockStatus === "IN_STOCK" &&
+    !item.isTemporarilyUnavailable;
+
+  const handleAddToCart = async () => {
+    setAddingCart(true);
+    setAddError(null);
+    try {
+      await addToCart(item.id, item.minOrderQty);
+      setAddedFeedback(true);
+      window.setTimeout(() => setAddedFeedback(false), 2000);
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Could not add to cart");
+    } finally {
+      setAddingCart(false);
     }
   };
 
@@ -273,13 +299,48 @@ export function ProductPreviewCard({
             <span>{deliveryNote}</span>
           </div>
 
-          <Link
-            to={`/products/${item.slug}`}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3.5 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 transition"
-          >
-            View Specifications &amp; Delivery
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+          {addError && (
+            <div className="text-[11px] font-semibold text-rose-700">
+              {addError}
+            </div>
+          )}
+
+          {canAddToCart ? (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={addingCart}
+                onClick={handleAddToCart}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 disabled:opacity-50 transition cursor-pointer"
+              >
+                {addedFeedback ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Added
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="h-3.5 w-3.5" />
+                    {addingCart ? "Adding..." : "Add to Cart"}
+                  </>
+                )}
+              </button>
+              <Link
+                to={`/products/${item.slug}`}
+                className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-[#070A11] hover:bg-slate-50"
+              >
+                Details
+              </Link>
+            </div>
+          ) : (
+            <Link
+              to={`/products/${item.slug}`}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3.5 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 transition"
+            >
+              View Specifications &amp; Delivery
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
     </article>

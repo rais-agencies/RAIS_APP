@@ -14,6 +14,7 @@ import type {
 import {
   addWishlistItem,
   fetchMyAccount,
+  fetchSessionProbe,
   loginUser,
   logoutUser,
   registerUser,
@@ -50,6 +51,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshAccount = useCallback(async () => {
     try {
+      const probe = await fetchSessionProbe();
+      if (!probe.authenticated) {
+        setUser(null);
+        setWholesaleApplication(null);
+        setAddresses([]);
+        setWishlistIds([]);
+        return;
+      }
       const profile = await fetchMyAccount();
       setUser(profile.user);
       setWholesaleApplication(profile.wholesaleApplication);

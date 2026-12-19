@@ -13,6 +13,10 @@ import {
   extractRawSessionToken,
   mapWholesaleRow,
 } from "../middleware/auth";
+import {
+  extractGuestCartToken,
+  mergeGuestCartIntoUserCart,
+} from "../services/cart";
 import type { AppEnv } from "../types";
 
 export const authRoutes = new Hono<AppEnv>();
@@ -146,6 +150,12 @@ authRoutes.post("/register", async (c) => {
     userId,
     c.req.raw,
     ipHash,
+  );
+
+  await mergeGuestCartIntoUserCart(
+    c.env.DB,
+    userId,
+    extractGuestCartToken(c.req.raw),
   );
 
   await recordAuditLog(c.env.DB, {
@@ -292,6 +302,12 @@ authRoutes.post("/login", async (c) => {
     ipHash,
   );
 
+  await mergeGuestCartIntoUserCart(
+    c.env.DB,
+    userRow.id,
+    extractGuestCartToken(c.req.raw),
+  );
+
   const appRow = await c.env.DB.prepare(
     `SELECT id, user_id, business_name, contact_person, mobile, email,
             business_type, business_address, pincode, gst_number,
@@ -363,4 +379,15 @@ authRoutes.post("/logout", async (c) => {
 
   c.header("Set-Cookie", buildSessionCookie("", c.req.url, 0));
   return c.json({ ok: true, data: { loggedOut: true } });
+});
+
+authRoutes.get("/session", (c) => {
+  const auth = c.get("auth");
+  return c.json({
+    ok: true,
+    data: {
+      authenticated: Boolean(auth),
+      user: auth?.user ?? null,
+    },
+  });
 });

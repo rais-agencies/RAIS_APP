@@ -2,6 +2,7 @@ import type {
   AccountProfileResponse,
   AuthUser,
   BusinessType,
+  CartSummaryResponse,
   CatalogAvailabilityFilter,
   CatalogPageResponse,
   CatalogPreviewItem,
@@ -11,6 +12,8 @@ import type {
   CustomerAddress,
   DeliveryCheckResult,
   FulfilmentType,
+  OrderDetail,
+  OrderSummary,
   PincodeQuickOption,
   ProductDetail,
   SearchSuggestionsResponse,
@@ -345,6 +348,143 @@ export function fetchAdminAuditLogs(
   limit = 25,
 ): Promise<{ logs: AuditLogEntry[] }> {
   return requestJson(`/api/v1/admin/audit-logs?limit=${limit}`);
+}
+
+export function fetchSessionProbe(): Promise<{
+  authenticated: boolean;
+  user: AuthUser | null;
+}> {
+  return requestJson("/api/v1/auth/session");
+}
+
+// --- Stage 4 Cart, Checkout, Orders & Payments ---
+
+export function fetchCart(params?: {
+  pincode?: string | null;
+  coupon?: string | null;
+  packagingOnly?: boolean;
+}): Promise<CartSummaryResponse> {
+  const search = new URLSearchParams();
+  if (params?.pincode) search.set("pincode", params.pincode);
+  if (params?.coupon) search.set("coupon", params.coupon);
+  if (params?.packagingOnly) search.set("packagingOnly", "1");
+  const qs = search.toString();
+  return requestJson<CartSummaryResponse>(`/api/v1/cart${qs ? `?${qs}` : ""}`);
+}
+
+export function addToCartRequest(input: {
+  productId: string;
+  quantity: number;
+  pincode?: string | null;
+  couponCode?: string | null;
+}): Promise<CartSummaryResponse> {
+  return requestJson<CartSummaryResponse>("/api/v1/cart/items", {
+    method: "POST",
+    body: JSON.stringify({
+      productId: input.productId,
+      quantity: input.quantity,
+      pincode: input.pincode ?? undefined,
+      couponCode: input.couponCode ?? undefined,
+    }),
+  });
+}
+
+export function updateCartItemQuantity(input: {
+  productId: string;
+  quantity: number;
+  pincode?: string | null;
+  couponCode?: string | null;
+}): Promise<CartSummaryResponse> {
+  return requestJson<CartSummaryResponse>(
+    `/api/v1/cart/items/${encodeURIComponent(input.productId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        quantity: input.quantity,
+        pincode: input.pincode ?? undefined,
+        couponCode: input.couponCode ?? undefined,
+      }),
+    },
+  );
+}
+
+export function removeCartItem(input: {
+  productId: string;
+  pincode?: string | null;
+  couponCode?: string | null;
+}): Promise<CartSummaryResponse> {
+  const search = new URLSearchParams();
+  if (input.pincode) search.set("pincode", input.pincode);
+  if (input.couponCode) search.set("coupon", input.couponCode);
+  const qs = search.toString();
+  return requestJson<CartSummaryResponse>(
+    `/api/v1/cart/items/${encodeURIComponent(input.productId)}${qs ? `?${qs}` : ""}`,
+    { method: "DELETE" },
+  );
+}
+
+export function clearCartRequest(): Promise<CartSummaryResponse> {
+  return requestJson<CartSummaryResponse>("/api/v1/cart", { method: "DELETE" });
+}
+
+export interface PaymentMethodConfig {
+  id: "COD" | "MANUAL_TEST" | "RAZORPAY" | "CASHFREE";
+  label: string;
+  description: string;
+  enabled: boolean;
+  mode: "LIVE" | "TEST" | "UNCONFIGURED";
+}
+
+export function fetchPaymentConfig(): Promise<{
+  methods: PaymentMethodConfig[];
+}> {
+  return requestJson("/api/v1/payments/config");
+}
+
+export function placeOrderRequest(input: {
+  addressId?: string;
+  inlineAddress?: {
+    label?: string;
+    recipientName: string;
+    phone: string;
+    line1: string;
+    line2?: string;
+    landmark?: string;
+    city: string;
+    district: string;
+    state: string;
+    pincode: string;
+  };
+  paymentMethod: "COD" | "MANUAL_TEST";
+  couponCode?: string;
+  notes?: string;
+  checkoutPackagingOnly?: boolean;
+  idempotencyKey: string;
+}): Promise<{ order: OrderDetail; deduplicated: boolean }> {
+  return requestJson("/api/v1/orders", {
+    method: "POST",
+    headers: {
+      "Idempotency-Key": input.idempotencyKey,
+    },
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchOrdersList(): Promise<{ orders: OrderSummary[] }> {
+  return requestJson("/api/v1/orders");
+}
+
+export function fetchOrderDetail(orderId: string): Promise<OrderDetail> {
+  return requestJson(`/api/v1/orders/${encodeURIComponent(orderId)}`);
+}
+
+export function reorderOrderRequest(orderId: string): Promise<{
+  addedCount: number;
+  skippedItems: Array<{ productName: string; reason: string }>;
+}> {
+  return requestJson(`/api/v1/orders/${encodeURIComponent(orderId)}/reorder`, {
+    method: "POST",
+  });
 }
 
 export function formatPaiseToInr(paise: number): string {

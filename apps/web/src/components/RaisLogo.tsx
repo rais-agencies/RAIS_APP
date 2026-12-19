@@ -22,7 +22,7 @@ export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
       </div>
       <div className="min-w-0 leading-none">
         <div className={`font-display text-sm sm:text-lg font-extrabold tracking-tight truncate ${primaryText}`}>
-          RAIS <span className="text-[#C59824]">AGENCIES</span>
+          RAIS <span className="hidden min-[420px]:inline text-[#C59824]">AGENCIES</span>
         </div>
         {!compact && (
           <div className={`mt-1 hidden sm:block text-[11px] font-medium tracking-wide uppercase truncate ${subText}`}>

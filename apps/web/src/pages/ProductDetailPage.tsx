@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import {
   AlertCircle,
   Building2,
+  Check,
   CheckCircle2,
   ChevronRight,
   Heart,
@@ -11,6 +12,7 @@ import {
   Minus,
   Package,
   Plus,
+  ShoppingCart,
   Snowflake,
   Truck,
   XCircle,
@@ -18,6 +20,7 @@ import {
 import type { ProductDetail } from "@rais/shared";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { fetchProductDetail, formatPaiseToInr } from "../lib/api";
 
@@ -26,12 +29,16 @@ export function ProductDetailPage() {
   const navigate = useNavigate();
   const { activeDelivery, setPinModalOpen } = useDelivery();
   const { user, wishlistIds, toggleWishlist } = useAuth();
+  const { addToCart } = useCart();
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [addingCart, setAddingCart] = useState(false);
+  const [addedSuccess, setAddedSuccess] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -390,7 +397,7 @@ export function ProductDetailPage() {
             )}
           </div>
 
-          {/* Quantity Selector & Stage 4 Cart Notice */}
+          {/* Quantity Selector & Add to Cart */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -433,18 +440,73 @@ export function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
-              <strong className="text-[#070A11]">Cart &amp; Checkout (Stage 4):</strong>{" "}
-              Cart &amp; checkout persistence launch in Stage 4 once prices are
-              configured. Call{" "}
-              <a
-                href="tel:9347453135"
-                className="font-bold text-[#070A11] underline"
-              >
-                9347453135
-              </a>{" "}
-              for direct depot orders.
-            </div>
+            {addError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                {addError}
+              </div>
+            )}
+
+            {product.pricingStatus === "CONFIGURED" &&
+            product.stockStatus === "IN_STOCK" &&
+            !product.isTemporarilyUnavailable ? (
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  disabled={addingCart}
+                  onClick={async () => {
+                    setAddingCart(true);
+                    setAddError(null);
+                    try {
+                      await addToCart(product.id, quantity);
+                      setAddedSuccess(true);
+                      window.setTimeout(() => setAddedSuccess(false), 2500);
+                    } catch (err) {
+                      setAddError(
+                        err instanceof Error
+                          ? err.message
+                          : "Could not add to cart",
+                      );
+                    } finally {
+                      setAddingCart(false);
+                    }
+                  }}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#070A11] px-5 py-3 text-sm font-bold text-[#E5B842] hover:bg-slate-900 disabled:opacity-50 cursor-pointer"
+                >
+                  {addedSuccess ? (
+                    <>
+                      <Check className="h-4 w-4" />
+                      Added to Cart
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart className="h-4 w-4" />
+                      {addingCart ? "Adding..." : "Add to Cart"}
+                    </>
+                  )}
+                </button>
+                <Link
+                  to="/cart"
+                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 px-4 py-3 text-xs font-bold text-[#070A11] hover:bg-slate-50"
+                >
+                  Go to Cart
+                </Link>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+                <strong className="text-[#070A11]">
+                  Pricing &amp; Online Ordering Pending Admin Setup:
+                </strong>{" "}
+                This genuine RAIS SKU awaits price/stock configuration in Stage 5
+                Admin. Call{" "}
+                <a
+                  href="tel:9347453135"
+                  className="font-bold text-[#070A11] underline"
+                >
+                  9347453135
+                </a>{" "}
+                for direct depot orders.
+              </div>
+            )}
           </div>
 
           {/* Live Delivery Eligibility Panel */}

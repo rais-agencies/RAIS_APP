@@ -1,0 +1,155 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import type { CartSummaryResponse } from "@rais/shared";
+import {
+  addToCartRequest,
+  clearCartRequest,
+  fetchCart,
+  removeCartItem,
+  updateCartItemQuantity,
+} from "../lib/api";
+import { useAuth } from "./AuthContext";
+import { useDelivery } from "./DeliveryContext";
+
+interface CartContextValue {
+  cart: CartSummaryResponse | null;
+  cartCount: number;
+  couponCode: string;
+  loadingCart: boolean;
+  cartError: string | null;
+  refreshCart: (overrideCoupon?: string) => Promise<void>;
+  addToCart: (productId: string, quantity: number) => Promise<void>;
+  updateQuantity: (productId: string, quantity: number) => Promise<void>;
+  removeItem: (productId: string) => Promise<void>;
+  applyCoupon: (code: string) => Promise<void>;
+  clearCart: () => Promise<void>;
+}
+
+const CartContext = createContext<CartContextValue | null>(null);
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const { activeDelivery } = useDelivery();
+  const { user } = useAuth();
+
+  const [cart, setCart] = useState<CartSummaryResponse | null>(null);
+  const [couponCode, setCouponCode] = useState("");
+  const [loadingCart, setLoadingCart] = useState(true);
+  const [cartError, setCartError] = useState<string | null>(null);
+
+  const activePin = activeDelivery?.pincode ?? null;
+
+  const refreshCart = useCallback(
+    async (overrideCoupon?: string) => {
+      const code = overrideCoupon !== undefined ? overrideCoupon : couponCode;
+      setLoadingCart(true);
+      setCartError(null);
+      try {
+        const res = await fetchCart({
+          pincode: activePin,
+          coupon: code || undefined,
+        });
+        setCart(res);
+      } catch (err) {
+        setCartError(err instanceof Error ? err.message : "Failed to load cart");
+      } finally {
+        setLoadingCart(false);
+      }
+    },
+    [activePin, couponCode],
+  );
+
+  useEffect(() => {
+    void refreshCart();
+  }, [refreshCart, user?.id, user?.wholesaleApproved]);
+
+  const addToCart = useCallback(
+    async (productId: string, quantity: number) => {
+      setCartError(null);
+      const res = await addToCartRequest({
+        productId,
+        quantity,
+        pincode: activePin,
+        couponCode: couponCode || undefined,
+      });
+      setCart(res);
+    },
+    [activePin, couponCode],
+  );
+
+  const updateQuantity = useCallback(
+    async (productId: string, quantity: number) => {
+      setCartError(null);
+      const res = await updateCartItemQuantity({
+        productId,
+        quantity,
+        pincode: activePin,
+        couponCode: couponCode || undefined,
+      });
+      setCart(res);
+    },
+    [activePin, couponCode],
+  );
+
+  const removeItem = useCallback(
+    async (productId: string) => {
+      setCartError(null);
+      const res = await removeCartItem({
+        productId,
+        pincode: activePin,
+        couponCode: couponCode || undefined,
+      });
+      setCart(res);
+    },
+    [activePin, couponCode],
+  );
+
+  const applyCoupon = useCallback(
+    async (code: string) => {
+      const clean = code.trim().toUpperCase();
+      setCouponCode(clean);
+      await refreshCart(clean);
+    },
+    [refreshCart],
+  );
+
+  const clearCart = useCallback(async () => {
+    setCartError(null);
+    setCouponCode("");
+    const res = await clearCartRequest();
+    setCart(res);
+  }, []);
+
+  return (
+    <CartContext.Provider
+      value={{
+        cart,
+        cartCount: cart?.totals.itemCount ?? 0,
+        couponCode,
+        loadingCart,
+        cartError,
+        refreshCart,
+        addToCart,
+        updateQuantity,
+        removeItem,
+        applyCoupon,
+        clearCart,
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart(): CartContextValue {
+  const ctx = useContext(CartContext);
+  if (!ctx) {
+    throw new Error("useCart must be used inside CartProvider");
+  }
+  return ctx;
+}

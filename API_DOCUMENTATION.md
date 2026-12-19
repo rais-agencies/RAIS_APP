@@ -8,45 +8,45 @@ All JSON responses follow a uniform envelope:
 
 ---
 
-## Live Endpoints (Stages 1–3)
+## Live Endpoints (Stages 1–4)
 
 ### Health & Delivery
-- `GET /api/v1/health` — Worker + D1 SQLite connectivity & table count.
-- `GET /api/v1/delivery/check?pincode=516269` — Packaging courier serviceability + Haversine 50 km frozen check.
-- `GET /api/v1/delivery/pincodes` — Verified PIN directory sorted by distance from Rayachoty.
+- `GET /api/v1/health`
+- `GET /api/v1/delivery/check?pincode=516269`
+- `GET /api/v1/delivery/pincodes`
 
 ### Catalog & Discovery (Role-Gated Retail vs Wholesale)
 - `GET /api/v1/storefront/home`
-- `GET /api/v1/catalog/products` (`q`, `fulfilment`, `category`, `brand`, `tag`, `availability`, `minPrice`, `maxPrice`, `sort`, `page`, `limit`)
+- `GET /api/v1/catalog/products`
 - `GET /api/v1/catalog/categories/:slug`
 - `GET /api/v1/catalog/products/:slug`
 - `GET /api/v1/catalog/suggestions?q=...`
 - `GET /api/v1/catalog/preview`
-  > **Security Rule:** Public callers, retail accounts, and pending/rejected/suspended wholesale applicants receive `RETAIL` prices only. `WHOLESALE` prices and bulk slabs are joined & returned solely when the authenticated session belongs to an active user with `account_type = 'WHOLESALE'` AND `business_applications.status = 'APPROVED'`.
 
 ### Authentication (`/api/v1/auth/*`)
-- `POST /api/v1/auth/register` — Registers a retail customer (`fullName`, `email` and/or `phone`, `password >= 8`). Sets HTTP-only `rais_session` cookie and returns `sessionToken`.
-- `POST /api/v1/auth/login` — Authenticates email/phone + password with PBKDF2-SHA256 verification and IP-based brute-force protection.
-- `POST /api/v1/auth/logout` — Revokes active session in D1 and clears cookie.
+- `GET /api/v1/auth/session` — Non-error (`200`) session hydration check.
+- `POST /api/v1/auth/register` — Registers customer and merges any guest cart.
+- `POST /api/v1/auth/login` — Authenticates customer/admin and merges any guest cart.
+- `POST /api/v1/auth/logout`
 
 ### Customer Account (`/api/v1/me/*`, Auth Required)
-- `GET /api/v1/me` — Returns `{ user, wholesaleApplication, addresses, wishlistProductIds }`.
-- `PATCH /api/v1/me` — Updates `fullName` and `preferredLanguage`.
-- `POST /api/v1/me/addresses` / `DELETE /api/v1/me/addresses/:id` — Saved delivery address management.
-- `POST /api/v1/me/wishlist/:productId` / `DELETE /api/v1/me/wishlist/:productId` — Saved product wishlist.
-- `POST /api/v1/me/deletion-request` — Logs deletion request, marks `PENDING_DELETION`, revokes sessions, and audits action.
+- `GET / PATCH /api/v1/me`
+- `POST / DELETE /api/v1/me/addresses`
+- `POST / DELETE /api/v1/me/wishlist/:productId`
+- `POST /api/v1/me/deletion-request`
 
-### Wholesale Business Registration (`/api/v1/wholesale/*`, Auth Required)
-- `GET /api/v1/wholesale/status` — Current wholesale application & approval status.
-- `POST /api/v1/wholesale/apply` — Submits business registration (`businessName`, `contactPerson`, `mobile`, `email`, `businessType`, `businessAddress`, `pincode`, optional `gstNumber`, `verificationNotes`).
+### Wholesale & Admin (`/api/v1/wholesale/*`, `/api/v1/admin/*`)
+- `GET /api/v1/wholesale/status`, `POST /api/v1/wholesale/apply`
+- `GET /api/v1/admin/wholesale/applications`, `POST /api/v1/admin/wholesale/applications/:id/decision`, `GET /api/v1/admin/audit-logs`
 
-### Admin Wholesale & Audit (`/api/v1/admin/*`, Active Admin Required)
-- `GET /api/v1/admin/wholesale/applications?status=PENDING` — Lists business applications.
-- `POST /api/v1/admin/wholesale/applications/:id/decision` — `{ action: "APPROVE" | "REJECT" | "SUSPEND", reason?: string }`. Atomically updates application status, user `account_type`, and `audit_logs`.
-- `GET /api/v1/admin/audit-logs?limit=25` — Lists recent security/admin audit entries.
-
----
-
-## Upcoming Endpoints (Stages 4–5)
-- **Stage 4:** `/api/v1/cart`, `/api/v1/checkout/preview`, `/api/v1/orders`, `/api/v1/orders/:id/reorder`, `/api/v1/payments/verify`
-- **Stage 5:** `/api/v1/admin/dashboard`, `/api/v1/admin/products`, `/api/v1/admin/orders`, `/api/v1/admin/reports/orders.csv`
+### Cart, Checkout, Orders & Payments (Stage 4)
+- `GET /api/v1/cart?pincode=...&coupon=...` — Returns separated `packagingGroup` & `frozenGroup`, weight-based courier shipping, 50 km frozen eligibility, coupon calculation, and server-verified totals. Supports guest `rais_cart` cookie / `X-Cart-Token` header.
+- `POST /api/v1/cart/items` — Validates active product, configured tier pricing, `min_order_qty`, and stock before adding.
+- `PATCH /api/v1/cart/items/:productId` — Updates quantity (0 removes) with stock/MOQ checks.
+- `DELETE /api/v1/cart/items/:productId`, `DELETE /api/v1/cart`
+- `GET /api/v1/payments/config` — Returns enabled payment options (`COD`, `MANUAL_TEST`, unconfigured gateways).
+- `POST /api/v1/payments/verify` — Strictly blocks customers from self-marking `COD` / `MANUAL_TEST` as `PAID` (`403 Forbidden`).
+- `POST /api/v1/orders` — Requires auth + `Idempotency-Key`. Resolves prices, stock, coupon, and 50 km frozen rules strictly on server. Supports `checkoutPackagingOnly: true` for mixed carts outside 50 km. Atomically deducts stock and creates `orders`, `order_items` snapshots, separate `fulfilments`, `shipments` / `local_deliveries`, `payments`, and `audit_logs`.
+- `GET /api/v1/orders` — Lists authenticated customer's order history.
+- `GET /api/v1/orders/:id` — Returns order detail with independent Packaging & Frozen fulfilment statuses.
+- `POST /api/v1/orders/:id/reorder` — Re-adds available order items back into active cart with stock & price validation.

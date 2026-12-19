@@ -465,16 +465,23 @@ export function AccountPage() {
             </div>
           )}
 
-          {/* Stage 4 Order History Placeholder */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex items-center gap-3 text-xs text-slate-600">
-            <Package className="h-5 w-5 shrink-0 text-[#070A11]" />
-            <div>
-              <strong className="text-[#070A11]">
-                Order History &amp; Repeat Orders (Stage 4):
-              </strong>{" "}
-              Your packaging courier tracking and local frozen delivery orders
-              will appear here once Cart &amp; Checkout launch in Stage 4.
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <div className="flex items-center gap-3">
+              <Package className="h-5 w-5 shrink-0 text-[#070A11]" />
+              <div>
+                <strong className="text-[#070A11]">
+                  Order History &amp; Repeat Orders:
+                </strong>{" "}
+                Track packaging shipments and local frozen deliveries or reorder
+                in one click.
+              </div>
             </div>
+            <Link
+              to="/orders"
+              className="rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842]"
+            >
+              View Orders
+            </Link>
           </div>
         </section>
       </div>

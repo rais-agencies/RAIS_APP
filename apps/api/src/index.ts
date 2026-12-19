@@ -6,6 +6,9 @@ import { resolveAuthMiddleware } from "./middleware/auth";
 import { accountRoutes } from "./routes/account";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
+import { cartRoutes } from "./routes/cart";
+import { orderRoutes } from "./routes/orders";
+import { paymentRoutes } from "./routes/payments";
 import { wholesaleRoutes } from "./routes/wholesale";
 import {
   getCategoryBySlug,
@@ -33,7 +36,12 @@ app.use("/api/*", async (c, next) => {
   const corsMiddleware = cors({
     origin: [origin, "http://127.0.0.1:5173"],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
+    allowHeaders: [
+      "Content-Type",
+      "Authorization",
+      "Idempotency-Key",
+      "X-Cart-Token",
+    ],
     credentials: true,
   });
   return corsMiddleware(c, next);
@@ -79,11 +87,14 @@ app.get("/api/v1/health", async (c) => {
   }
 });
 
-// Stage 3 Identity, Account, Wholesale & Admin routes
+// Stage 3 & 4 Identity, Account, Wholesale, Cart, Checkout, Orders & Payments
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/me", accountRoutes);
 app.route("/api/v1/wholesale", wholesaleRoutes);
 app.route("/api/v1/admin", adminRoutes);
+app.route("/api/v1/cart", cartRoutes);
+app.route("/api/v1/orders", orderRoutes);
+app.route("/api/v1/payments", paymentRoutes);
 
 app.get("/api/v1/storefront/home", async (c) => {
   try {
