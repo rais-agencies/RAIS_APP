@@ -309,7 +309,7 @@ export function HomePage() {
               </h2>
             </div>
 
-            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 self-start">
+            <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 self-start">
               {(
                 [
                   { key: "ALL", label: "All Categories" },

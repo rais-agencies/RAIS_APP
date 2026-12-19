@@ -214,15 +214,25 @@ const items = [
   },
 ];
 
+function escapeXml(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 for (const item of items) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="${item.title} sample placeholder">
+  const safeTitle = escapeXml(item.title);
+  const safeZone = escapeXml(item.zone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="${safeTitle} sample placeholder">
   <rect width="400" height="300" fill="${item.bg}"/>
   <circle cx="340" cy="40" r="90" fill="${item.accent}" opacity="0.08"/>
   <rect x="20" y="18" width="196" height="26" rx="13" fill="${item.accent}" fill-opacity="0.16" stroke="${item.accent}" stroke-opacity="0.5"/>
-  <text x="118" y="35" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="${item.accent}">${item.zone}</text>
+  <text x="118" y="35" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="${item.accent}">${safeZone}</text>
   ${item.glyph}
   <rect x="0" y="254" width="400" height="46" fill="#070A11" fill-opacity="0.88"/>
-  <text x="200" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">${item.title}</text>
+  <text x="200" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">${safeTitle}</text>
   <text x="200" y="290" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.7" fill="#E5B842">SAMPLE PLACEHOLDER · REPLACE WITH RAIS PHOTO</text>
 </svg>`;
   fs.writeFileSync(path.join(placeholdersDir, item.file), svg);

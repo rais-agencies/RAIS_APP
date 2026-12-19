@@ -57,9 +57,9 @@ export function Header({
       </div>
 
       {/* Main header bar */}
-      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-        <div className="flex items-center justify-between gap-3">
-          <a href="#top" className="shrink-0 focus:outline-none">
+      <div className="mx-auto max-w-7xl px-3.5 py-2.5 sm:px-6 sm:py-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+          <a href="#top" className="min-w-0 shrink focus:outline-none">
             <RaisLogo />
           </a>
 
@@ -85,21 +85,21 @@ export function Header({
           </div>
 
           {/* Right actions */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => handleNavClick("delivery-checker")}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs hover:border-[#E5B842] hover:bg-amber-50/40 transition cursor-pointer"
+              className="inline-flex max-w-[138px] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 sm:px-3 sm:py-2 text-left text-xs hover:border-[#E5B842] hover:bg-amber-50/40 transition cursor-pointer"
             >
-              <MapPin className="h-4 w-4 shrink-0 text-[#C59824]" aria-hidden="true" />
-              <div className="leading-tight">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#C59824]" aria-hidden="true" />
+              <div className="min-w-0 leading-tight">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">
                   {activeDelivery ? `PIN ${activeDelivery.pincode}` : "Delivery Zone"}
                 </div>
-                <div className="font-semibold text-[#070A11]">
+                <div className="font-semibold text-[#070A11] truncate">
                   {activeDelivery?.location
-                    ? `${activeDelivery.location.city}${activeDelivery.frozen.eligible ? " · All Items" : " · Pkg Only"}`
-                    : "Check PIN code"}
+                    ? `${activeDelivery.location.city}${activeDelivery.frozen.eligible ? " · All" : " · Pkg"}`
+                    : "Check PIN"}
                 </div>
               </div>
             </button>
@@ -107,7 +107,7 @@ export function Header({
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex lg:hidden items-center justify-center rounded-xl border border-slate-200 p-2.5 text-[#070A11] hover:bg-slate-50"
+              className="inline-flex lg:hidden shrink-0 items-center justify-center rounded-xl border border-slate-200 p-2 text-[#070A11] hover:bg-slate-50"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
             >
