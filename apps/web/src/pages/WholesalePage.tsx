@@ -73,19 +73,20 @@ export function WholesalePage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
-      <div className="rounded-3xl bg-[#070A11] p-6 sm:p-10 text-white">
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-8">
+      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-10 text-white">
         <div className="inline-flex items-center gap-2 rounded-full bg-[#E5B842]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#E5B842]">
           <Building2 className="h-3.5 w-3.5" />
-          RAIS B2B Wholesale Program
+          Business Customer?
         </div>
         <h1 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight">
-          Business Registration &amp; Wholesale Pricing Access
+          Unlock Special Wholesale Pricing.
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-slate-300 leading-relaxed">
           Supply your restaurant, cafe, QSR kitchen, retail store, or catering
-          operation directly from RAIS Agencies, Rayachoty. Wholesale prices
-          stay hidden from public views and unlock only after Admin approval.
+          operation directly from RAIS Agencies, Rayachoty. Carton rates,
+          minimum quantities, and volume pricing unlock automatically upon
+          admin approval.
         </p>
       </div>
 
@@ -190,7 +191,7 @@ export function WholesalePage() {
           {(!wholesaleApplication || reapplyMode) && (
             <form
               onSubmit={handleSubmit}
-              className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-5"
+              className="rounded-2xl border border-[#EAE9E4] bg-white p-6 sm:p-8 shadow-xs space-y-5"
             >
               <div>
                 <h2 className="text-xl font-extrabold text-[#070A11]">

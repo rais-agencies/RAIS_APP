@@ -51,7 +51,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-4 sm:py-8">
+    <div className="mx-auto max-w-md px-4 pt-8 sm:pt-12">
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
         <div className="bg-[#070A11] p-6 text-white">
           <div className="inline-flex items-center gap-2 rounded-full bg-[#E5B842]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#E5B842]">

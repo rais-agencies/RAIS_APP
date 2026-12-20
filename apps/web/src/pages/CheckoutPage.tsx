@@ -141,13 +141,16 @@ export function CheckoutPage() {
 
   if (loadingAuth || loadingCart) {
     return (
-      <div className="h-64 animate-pulse rounded-3xl bg-white border border-slate-200" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
+        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
+      </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center space-y-4">
+      <div className="mx-auto max-w-lg px-4 pt-10">
+        <div className="rounded-2xl border border-[#EAE9E4] bg-white p-8 text-center space-y-4">
         <Lock className="mx-auto h-10 w-10 text-[#C59824]" />
         <h1 className="text-xl font-extrabold text-[#070A11]">
           Sign in to complete checkout
@@ -170,23 +173,26 @@ export function CheckoutPage() {
             Create Account
           </Link>
         </div>
+        </div>
       </div>
     );
   }
 
   if (!cart || cart.totals.itemCount === 0) {
     return (
-      <div className="mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center space-y-4">
-        <Package className="mx-auto h-10 w-10 text-slate-400" />
-        <h1 className="text-xl font-extrabold text-[#070A11]">
-          Your cart is empty
-        </h1>
-        <Link
-          to="/catalog"
-          className="inline-block rounded-xl bg-[#070A11] px-5 py-3 text-xs font-bold text-[#E5B842]"
-        >
-          Browse Catalogue
-        </Link>
+      <div className="mx-auto max-w-lg px-4 pt-10">
+        <div className="rounded-2xl border border-[#EAE9E4] bg-white p-8 text-center space-y-4">
+          <Package className="mx-auto h-10 w-10 text-[#737373]" />
+          <h1 className="text-xl font-extrabold text-[#171717]">
+            Your cart is empty
+          </h1>
+          <Link
+            to="/catalog"
+            className="inline-block rounded-lg bg-[#070A11] px-5 py-3 text-xs font-bold text-[#E5B842]"
+          >
+            Browse Catalogue
+          </Link>
+        </div>
       </div>
     );
   }
@@ -243,8 +249,8 @@ export function CheckoutPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-[#070A11] p-6 sm:p-8 text-white">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white">
         <h1 className="text-2xl sm:text-3xl font-extrabold">Checkout</h1>
         <p className="mt-1 text-xs sm:text-sm text-slate-300">
           All product prices, discounts, shipping charges, stock checks, and 50
@@ -264,7 +270,7 @@ export function CheckoutPage() {
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-8 space-y-6">
           {/* 1. Delivery Address */}
-          <section className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
+          <section className="rounded-2xl border border-[#EAE9E4] bg-white p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-extrabold text-[#070A11] inline-flex items-center gap-2">
                 <MapPin className="h-5 w-5 text-[#C59824]" />
@@ -411,8 +417,8 @@ export function CheckoutPage() {
           </section>
 
           {/* 2. Dual Fulfilment Review */}
-          <section className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
-            <h2 className="text-lg font-extrabold text-[#070A11]">
+          <section className="rounded-2xl border border-[#EAE9E4] bg-white p-6 space-y-4">
+            <h2 className="text-lg font-extrabold text-[#171717]">
               2. Fulfilment &amp; Delivery Rules
             </h2>
 
@@ -491,8 +497,8 @@ export function CheckoutPage() {
           </section>
 
           {/* 3. Payment Method */}
-          <section className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
-            <h2 className="text-lg font-extrabold text-[#070A11] inline-flex items-center gap-2">
+          <section className="rounded-2xl border border-[#EAE9E4] bg-white p-6 space-y-4">
+            <h2 className="text-lg font-extrabold text-[#171717] inline-flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-[#C59824]" />
               3. Payment Method
             </h2>
@@ -532,8 +538,8 @@ export function CheckoutPage() {
                           </span>
                         )}
                         {pm.mode === "UNCONFIGURED" && (
-                          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] text-slate-700">
-                            Stage 6
+                          <span className="rounded-full bg-[#F7F7F5] px-2 py-0.5 text-[10px] text-[#737373] border border-[#EAE9E4]">
+                            Coming Soon
                           </span>
                         )}
                       </div>
@@ -564,7 +570,7 @@ export function CheckoutPage() {
         </div>
 
         {/* Right: Review & Place Order */}
-        <aside className="lg:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+        <aside className="lg:col-span-4 rounded-2xl border border-[#EAE9E4] bg-white p-6 shadow-xs space-y-5">
           <h2 className="text-lg font-extrabold text-[#070A11]">
             Final Order Review
           </h2>

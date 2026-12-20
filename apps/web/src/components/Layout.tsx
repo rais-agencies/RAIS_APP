@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
 import { useDelivery } from "../context/DeliveryContext";
+import { CartDrawer } from "./CartDrawer";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
+import { MobileBottomNav } from "./MobileBottomNav";
 import { PinCheckModal } from "./PinCheckModal";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { health } = useDelivery();
 
   return (
-    <div id="top" className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#070A11]">
+    <div id="top" className="min-h-screen flex flex-col bg-[#F7F7F5] text-[#171717]">
       <Header />
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
-        {children}
-      </main>
+      <main className="flex-1 w-full pb-20 md:pb-12">{children}</main>
       <Footer health={health} />
       <PinCheckModal />
+      <CartDrawer />
+      <MobileBottomNav />
     </div>
   );
 }

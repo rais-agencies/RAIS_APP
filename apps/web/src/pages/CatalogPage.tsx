@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { ChevronRight, Package, Snowflake } from "lucide-react";
+import { ChevronRight, Snowflake, Truck } from "lucide-react";
 import type {
   CatalogAvailabilityFilter,
   CatalogPageResponse,
@@ -97,7 +97,7 @@ export function CatalogPage() {
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setError(
-          err instanceof Error ? err.message : "Failed to load catalogue",
+          err instanceof Error ? err.message : "Unable to load product catalog",
         );
       } finally {
         if (!controller.signal.aborted) {
@@ -108,7 +108,19 @@ export function CatalogPage() {
 
     void load();
     return () => controller.abort();
-  }, [categorySlugParam, state]);
+  }, [
+    categorySlugParam,
+    state.q,
+    state.fulfilment,
+    state.category,
+    state.brand,
+    state.tag,
+    state.availability,
+    state.minPrice,
+    state.maxPrice,
+    state.sort,
+    state.page,
+  ]);
 
   const updateState = useCallback(
     (patch: Partial<CatalogUiState>, resetPage = true) => {
@@ -152,67 +164,70 @@ export function CatalogPage() {
   const title = categoryMeta
     ? categoryMeta.name
     : state.fulfilment === "NATIONAL_PACKAGING"
-      ? "Food-Service Packaging (Pan-India)"
+      ? "Packaging & Food-Service Supplies"
       : state.fulfilment === "LOCAL_FROZEN"
-        ? "Frozen Foods (50 km Rayachoty)"
-        : "RAIS Product Catalogue";
+        ? "Frozen Food Essentials"
+        : "RAIS Store Catalogue";
 
   const isFrozenHeader =
     categoryMeta?.fulfilmentType === "LOCAL_FROZEN" ||
     state.fulfilment === "LOCAL_FROZEN";
 
   return (
-    <div className="space-y-6">
-      {/* Breadcrumb & Page Hero Header */}
-      <div className="rounded-3xl bg-[#070A11] p-6 sm:p-8 text-white">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+      <header className="rounded-xl border border-[#EAE9E4] bg-white p-5 sm:p-7">
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-1.5 text-xs text-slate-400"
+          className="flex items-center gap-1.5 text-xs text-[#737373]"
         >
-          <Link to="/" className="hover:text-[#E5B842]">
+          <Link to="/" className="hover:text-[#171717]">
             Home
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
-          <Link to="/catalog" className="hover:text-[#E5B842]">
+          <Link to="/catalog" className="hover:text-[#171717]">
             Catalogue
           </Link>
           {categoryMeta && (
             <>
               <ChevronRight className="h-3.5 w-3.5" />
-              <span className="text-white font-medium">{categoryMeta.name}</span>
+              <span className="font-semibold text-[#171717]">
+                {categoryMeta.name}
+              </span>
             </>
           )}
         </nav>
 
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#171717]">
+              {title}
+            </h1>
+            <p className="mt-1 max-w-2xl text-xs sm:text-sm text-[#737373]">
+              {categoryMeta?.description ??
+                "Browse nationwide food packaging supplies and 50 km Rayachoty local frozen essentials."}
+            </p>
+          </div>
+
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+            className={`inline-flex shrink-0 items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-xs font-bold ${
               isFrozenHeader
-                ? "bg-[#38BDF8]/15 text-[#38BDF8] ring-1 ring-[#38BDF8]/40"
-                : "bg-[#E5B842]/15 text-[#E5B842] ring-1 ring-[#E5B842]/40"
+                ? "bg-[#F0F9FF] text-[#0284C7] ring-1 ring-[#38BDF8]/40"
+                : "bg-[#FBF7EB] text-[#8F6B13] ring-1 ring-[#E5B842]/50"
             }`}
           >
             {isFrozenHeader ? (
               <Snowflake className="h-3.5 w-3.5" />
             ) : (
-              <Package className="h-3.5 w-3.5" />
+              <Truck className="h-3.5 w-3.5" />
             )}
             {isFrozenHeader
-              ? "50 km Rayachoty Cold-Chain"
+              ? "Local Delivery · Within 50 km"
               : state.fulfilment === "NATIONAL_PACKAGING" || categoryMeta
-                ? "Pan-India Courier Fulfilment"
-                : "Packaging & Frozen Catalogue"}
+                ? "Nationwide Courier Shipping"
+                : "Packaging & Frozen Store"}
           </span>
         </div>
-
-        <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
-          {title}
-        </h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
-          {categoryMeta?.description ??
-            "Browse food-service packaging and local cold-chain frozen products with server-backed filters, retail availability, and delivery eligibility."}
-        </p>
-      </div>
+      </header>
 
       <CatalogExplorer
         data={data}

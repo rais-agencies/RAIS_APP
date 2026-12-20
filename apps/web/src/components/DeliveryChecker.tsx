@@ -2,10 +2,9 @@ import { useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
-  Compass,
   MapPin,
-  Package,
   Snowflake,
+  Truck,
   XCircle,
 } from "lucide-react";
 import type { DeliveryCheckResult, PincodeQuickOption } from "@rais/shared";
@@ -41,34 +40,24 @@ export function DeliveryChecker({
   return (
     <section
       id="delivery-checker"
-      className="scroll-mt-32 rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-sm"
+      className="scroll-mt-24 rounded-2xl border border-[#EAE9E4] bg-white p-5 sm:p-8 shadow-xs"
     >
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left column: Input & Quick Verification */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#070A11] px-3 py-1 text-xs font-semibold text-[#E5B842]">
-            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            Live Delivery Eligibility Engine
+        <div className="lg:col-span-5 space-y-3.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#C59824]">
+            Delivery Availability
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#070A11]">
-            Check your delivery PIN code
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717]">
+            Check your PIN code eligibility
           </h2>
-          <p className="text-sm leading-relaxed text-slate-600">
-            Packaging products ship across India via courier. Frozen food products
-            require cold-chain dispatch within a{" "}
-            <strong className="text-[#070A11]">50 km straight-line radius</strong> of
-            RAIS Agencies, Rayachoty (516269).
+          <p className="text-xs sm:text-sm leading-relaxed text-[#737373]">
+            Packaging delivers nationwide across India. Frozen foods require
+            cold-chain dispatch within 50 km of Rayachoty (516269).
           </p>
 
-          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5">
-            <label htmlFor="pincode-input" className="sr-only">
-              6-digit Indian PIN code
-            </label>
+          <form onSubmit={handleSubmit} className="flex gap-2">
             <div className="relative flex-1">
-              <MapPin
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]" />
               <input
                 id="pincode-input"
                 type="text"
@@ -78,218 +67,119 @@ export function DeliveryChecker({
                 onChange={(e) =>
                   setInputPin(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))
                 }
-                placeholder="Enter 6-digit PIN (e.g. 516269)"
-                className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm font-semibold tracking-wider text-[#070A11] focus:border-[#070A11] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E5B842]/40"
+                placeholder="Enter 6-digit PIN"
+                className="w-full rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] py-2.5 pl-9 pr-3 text-sm font-semibold tracking-wider text-[#171717] focus:border-[#070A11] focus:bg-white focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={isChecking || inputPin.length !== 6}
-              className="rounded-xl bg-[#070A11] px-5 py-3 text-sm font-semibold text-[#E5B842] hover:bg-slate-900 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+              className="rounded-lg bg-[#070A11] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#E5B842] disabled:opacity-50 cursor-pointer"
             >
-              {isChecking ? "Checking..." : "Check PIN"}
+              {isChecking ? "..." : "Check"}
             </button>
           </form>
 
           {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {quickPincodes.length > 0 && (
-            <div className="pt-1">
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Sample verified PINs (from D1 database)
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {quickPincodes.slice(0, 8).map((opt) => {
-                  const isSelected = result?.pincode === opt.pincode;
-                  return (
-                    <button
-                      key={opt.pincode}
-                      type="button"
-                      onClick={() => handleQuickSelect(opt.pincode)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
-                        isSelected
-                          ? "border-[#070A11] bg-[#070A11] text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
-                      }`}
-                    >
-                      <span>{opt.city}</span>
-                      <span className="opacity-70">{opt.pincode}</span>
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          opt.frozenEligible ? "bg-[#38BDF8]" : "bg-[#E5B842]"
-                        }`}
-                        title={
-                          opt.frozenEligible
-                            ? "Within 50 km frozen radius"
-                            : "Packaging courier only"
-                        }
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {quickPincodes.slice(0, 6).map((opt) => (
+                <button
+                  key={opt.pincode}
+                  type="button"
+                  onClick={() => void handleQuickSelect(opt.pincode)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                    result?.pincode === opt.pincode
+                      ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
+                      : "border-[#EAE9E4] bg-[#F7F7F5] text-[#171717] hover:border-[#070A11]"
+                  }`}
+                >
+                  <span>{opt.city}</span>
+                  <span className="opacity-70">{opt.pincode}</span>
+                </button>
+              ))}
             </div>
           )}
         </div>
 
-        {/* Right column: Dual Fulfilment Status Cards */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="lg:col-span-7 space-y-3">
           {result ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3 border border-slate-200/80">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Checked Destination
-                  </span>
-                  <div className="text-base font-bold text-[#070A11]">
-                    {result.location
-                      ? `${result.location.city}, ${result.location.district}, ${result.location.state} — ${result.pincode}`
-                      : `PIN ${result.pincode} (Not in verified directory)`}
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EAE9E4] bg-[#F7F7F5] px-4 py-2.5">
+                <div className="text-xs sm:text-sm font-bold text-[#171717]">
+                  {result.location
+                    ? `${result.location.city}, ${result.location.state} — ${result.pincode}`
+                    : `PIN ${result.pincode}`}
                 </div>
                 {result.distanceKm !== null && (
-                  <div className="rounded-xl bg-white px-3 py-1.5 text-right border border-slate-200">
-                    <div className="text-[11px] font-medium text-slate-500">
-                      Distance from Rayachoty
-                    </div>
-                    <div className="text-sm font-bold text-[#070A11]">
-                      {result.distanceKm.toFixed(2)} km{" "}
-                      <span className="text-xs font-normal text-slate-500">
-                        / {result.origin.frozenRadiusKm} km limit
-                      </span>
-                    </div>
+                  <div className="text-xs font-semibold text-[#737373]">
+                    {result.distanceKm.toFixed(1)} km from Rayachoty
                   </div>
                 )}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                {/* Packaging Card */}
-                <div
-                  className={`rounded-2xl border p-4 ${
-                    result.packaging.serviceable
-                      ? "border-emerald-200 bg-emerald-50/40"
-                      : "border-amber-200 bg-amber-50/40"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#070A11]">
-                      <Package className="h-4 w-4 text-[#C59824]" aria-hidden="true" />
-                      Packaging Products
-                    </div>
-                    {result.packaging.serviceable ? (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-                    ) : (
-                      <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
-                    )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-[#EAE9E4] bg-white p-4 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#171717]">
+                      <Truck className="h-4 w-4 text-[#C59824]" />
+                      Packaging (Pan-India)
+                    </span>
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                   </div>
-                  <div className="mt-2 text-sm font-semibold text-[#070A11]">
-                    {result.packaging.serviceable
-                      ? "Pan-India Courier Serviceable"
-                      : "Unverified / Unavailable PIN"}
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  <p className="text-xs text-[#737373]">
                     {result.packaging.message}
                   </p>
-                  {result.packaging.serviceable && (
-                    <dl className="mt-3 space-y-1 border-t border-emerald-200/70 pt-2.5 text-xs text-slate-700">
-                      <div className="flex justify-between">
-                        <dt>Estimated dispatch:</dt>
-                        <dd className="font-semibold">
-                          {result.packaging.estimatedDeliveryText}
-                        </dd>
-                      </div>
-                      {result.packaging.baseChargePaise !== null && (
-                        <div className="flex justify-between">
-                          <dt>Base shipping slab:</dt>
-                          <dd className="font-semibold">
-                            {formatPaiseToInr(result.packaging.baseChargePaise)}
-                          </dd>
-                        </div>
-                      )}
-                      <div className="flex justify-between">
-                        <dt>Cash on delivery:</dt>
-                        <dd className="font-semibold">
-                          {result.packaging.codAvailable ? "Configurable" : "Prepaid only"}
-                        </dd>
-                      </div>
-                    </dl>
-                  )}
+                  {result.packaging.serviceable &&
+                    result.packaging.baseChargePaise !== null && (
+                      <p className="text-[11px] font-semibold text-[#171717]">
+                        Base courier:{" "}
+                        {formatPaiseToInr(result.packaging.baseChargePaise)} ·{" "}
+                        {result.packaging.estimatedDeliveryText}
+                      </p>
+                    )}
                 </div>
 
-                {/* Frozen Card */}
                 <div
-                  className={`rounded-2xl border p-4 ${
+                  className={`rounded-xl border p-4 space-y-1.5 ${
                     result.frozen.eligible
-                      ? "border-sky-200 bg-sky-50/50"
-                      : "border-rose-200 bg-rose-50/40"
+                      ? "border-sky-200 bg-[#F0F9FF]"
+                      : "border-rose-200 bg-rose-50/50"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#070A11]">
-                      <Snowflake className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#171717]">
+                      <Snowflake className="h-4 w-4 text-[#0284C7]" />
                       Frozen Foods (50 km)
-                    </div>
+                    </span>
                     {result.frozen.eligible ? (
-                      <CheckCircle2 className="h-5 w-5 text-[#0284C7] shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-[#0284C7]" />
                     ) : (
-                      <XCircle className="h-5 w-5 text-rose-600 shrink-0" />
+                      <XCircle className="h-4 w-4 text-rose-600" />
                     )}
                   </div>
-                  <div className="mt-2 text-sm font-semibold text-[#070A11]">
-                    {result.frozen.eligible
-                      ? "Local Cold-Chain Eligible"
-                      : result.frozen.status === "TEMPORARILY_PAUSED"
-                        ? "Temporarily Paused by Admin"
-                        : "Outside 50 km Frozen Zone"}
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  <p className="text-xs text-[#737373]">
                     {result.frozen.message}
                   </p>
-                  {result.frozen.eligible && (
-                    <dl className="mt-3 space-y-1 border-t border-sky-200/80 pt-2.5 text-xs text-slate-700">
-                      {result.frozen.chargePaise !== null && (
-                        <div className="flex justify-between">
-                          <dt>Local delivery fee:</dt>
-                          <dd className="font-semibold">
-                            {formatPaiseToInr(result.frozen.chargePaise)}
-                          </dd>
-                        </div>
-                      )}
-                      {result.frozen.freeAbovePaise !== null && (
-                        <div className="flex justify-between">
-                          <dt>Free delivery above:</dt>
-                          <dd className="font-semibold">
-                            {formatPaiseToInr(result.frozen.freeAbovePaise)}
-                          </dd>
-                        </div>
-                      )}
-                    </dl>
+                  {result.frozen.eligible && result.frozen.chargePaise !== null && (
+                    <p className="text-[11px] font-semibold text-[#171717]">
+                      Local fee: {formatPaiseToInr(result.frozen.chargePaise)} ·{" "}
+                      {result.frozen.estimatedDeliveryText}
+                    </p>
                   )}
                 </div>
-              </div>
-
-              {/* Mixed Cart Rule Callout */}
-              <div className="rounded-2xl bg-[#070A11] px-4 py-3 text-xs text-slate-200">
-                <strong className="text-[#E5B842]">Mixed-Cart Fulfilment Rule: </strong>
-                {result.frozen.eligible && result.packaging.serviceable
-                  ? "Both Packaging (nationwide courier) and Frozen (Rayachoty local cold-chain) are available here. Mixed orders automatically split into two tracked fulfilment groups."
-                  : result.packaging.serviceable
-                    ? "At this PIN code, customers can check out Packaging products via nationwide courier, while Frozen items are strictly blocked from courier shipping."
-                    : "Enter a verified destination PIN or coordinates before checkout to validate Packaging and Frozen fulfilment groups."}
               </div>
             </>
           ) : (
-            <div className="flex h-full min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
-              Enter a 6-digit Indian PIN code to inspect real-time Packaging &amp; Frozen
-              delivery eligibility from Cloudflare D1.
+            <div className="rounded-xl border border-dashed border-[#D4D3CE] p-6 text-center text-xs text-[#737373]">
+              Enter a 6-digit PIN code to verify nationwide packaging and local
+              50 km frozen food eligibility.
             </div>
           )}
         </div>

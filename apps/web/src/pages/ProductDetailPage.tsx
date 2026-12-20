@@ -12,7 +12,7 @@ import {
   Minus,
   Package,
   Plus,
-  ShoppingCart,
+  ShoppingBag,
   Snowflake,
   Truck,
   XCircle,
@@ -67,11 +67,11 @@ export function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="h-8 w-64 animate-pulse rounded-xl bg-slate-200" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+        <div className="h-6 w-64 animate-pulse rounded-lg bg-[#EAE9E4]" />
         <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-6 h-96 animate-pulse rounded-3xl bg-slate-200" />
-          <div className="lg:col-span-6 h-96 animate-pulse rounded-3xl bg-slate-200" />
+          <div className="lg:col-span-6 aspect-square animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
+          <div className="lg:col-span-6 h-96 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
         </div>
       </div>
     );
@@ -79,20 +79,22 @@ export function ProductDetailPage() {
 
   if (error || !product) {
     return (
-      <div className="rounded-3xl border border-rose-200 bg-rose-50 p-8 text-center space-y-3">
-        <AlertCircle className="mx-auto h-10 w-10 text-rose-600" />
-        <h1 className="text-xl font-bold text-[#070A11]">
-          {error ?? "Product not found"}
-        </h1>
-        <p className="text-sm text-slate-600">
-          The requested item may be deactivated or moved.
-        </p>
-        <Link
-          to="/catalog"
-          className="inline-block rounded-xl bg-[#070A11] px-5 py-2.5 text-xs font-bold text-[#E5B842]"
-        >
-          Back to Catalogue
-        </Link>
+      <div className="mx-auto max-w-xl px-4 pt-12">
+        <div className="rounded-2xl border border-rose-200 bg-white p-8 text-center space-y-3">
+          <AlertCircle className="mx-auto h-10 w-10 text-rose-600" />
+          <h1 className="text-xl font-bold text-[#171717]">
+            {error ?? "Product not found"}
+          </h1>
+          <p className="text-sm text-[#737373]">
+            The requested item may be unavailable or moved.
+          </p>
+          <Link
+            to="/catalog"
+            className="inline-block rounded-lg bg-[#070A11] px-5 py-2.5 text-xs font-bold text-[#E5B842]"
+          >
+            Back to Catalogue
+          </Link>
+        </div>
       </div>
     );
   }
@@ -111,366 +113,348 @@ export function ProductDetailPage() {
     : null;
 
   const weightKg = (product.weightGrams / 1000).toFixed(2);
+  const purchasable =
+    product.pricingStatus === "CONFIGURED" &&
+    product.stockStatus === "IN_STOCK" &&
+    !product.isTemporarilyUnavailable;
+
+  const discountPct =
+    product.promoPricePaise !== null &&
+    product.retailPricePaise !== null &&
+    product.retailPricePaise > 0 &&
+    product.promoPricePaise < product.retailPricePaise
+      ? Math.round(
+          ((product.retailPricePaise - product.promoPricePaise) /
+            product.retailPricePaise) *
+            100,
+        )
+      : null;
+
+  const handleAddToCartClick = async () => {
+    setAddingCart(true);
+    setAddError(null);
+    try {
+      await addToCart(product.id, quantity, true);
+      setAddedSuccess(true);
+      window.setTimeout(() => setAddedSuccess(false), 2000);
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Could not add to cart");
+    } finally {
+      setAddingCart(false);
+    }
+  };
 
   return (
-    <div className="space-y-12">
-      {/* Breadcrumb */}
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500"
-      >
-        <Link to="/" className="hover:text-[#070A11]">
-          Home
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link to="/catalog" className="hover:text-[#070A11]">
-          Catalogue
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link
-          to={`/categories/${product.category.slug}`}
-          className="hover:text-[#070A11]"
+    <>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-12 pb-20 md:pb-8">
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-1.5 text-xs text-[#737373]"
         >
-          {product.category.name}
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="font-semibold text-[#070A11]">{product.name}</span>
-      </nav>
+          <Link to="/" className="hover:text-[#171717]">
+            Home
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <Link to="/catalog" className="hover:text-[#171717]">
+            Catalogue
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <Link
+            to={`/categories/${product.category.slug}`}
+            className="hover:text-[#171717]"
+          >
+            {product.category.name}
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="font-semibold text-[#171717]">{product.name}</span>
+        </nav>
 
-      {/* Main Product Panel */}
-      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        {/* Left: Multi-Image Gallery */}
-        <div className="lg:col-span-6 space-y-4">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-sm">
-            <img
-              src={activeImage?.imageUrl ?? fallbackImg}
-              alt={activeImage?.altText || product.name}
-              onError={(e) => {
-                if (e.currentTarget.src !== fallbackImg) {
-                  e.currentTarget.src = fallbackImg;
+        {/* Main Gallery Left + Product Details Right */}
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          {/* Gallery */}
+          <div className="lg:col-span-6 space-y-3.5">
+            <div className="relative aspect-square overflow-hidden rounded-2xl border border-[#EAE9E4] bg-white p-6 shadow-xs">
+              <img
+                src={activeImage?.imageUrl ?? fallbackImg}
+                alt={activeImage?.altText || product.name}
+                onError={(e) => {
+                  if (e.currentTarget.src !== fallbackImg) {
+                    e.currentTarget.src = fallbackImg;
+                  }
+                }}
+                className="h-full w-full object-contain"
+              />
+
+              <div className="absolute left-4 top-4 flex flex-wrap gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                    isFrozen
+                      ? "bg-[#F0F9FF] text-[#0284C7] ring-1 ring-[#38BDF8]/45"
+                      : "bg-[#FBF7EB] text-[#8F6B13] ring-1 ring-[#E5B842]/50"
+                  }`}
+                >
+                  {isFrozen ? (
+                    <Snowflake className="h-3.5 w-3.5" />
+                  ) : (
+                    <Truck className="h-3.5 w-3.5" />
+                  )}
+                  {isFrozen ? "50 km Rayachoty Cold-Chain" : "Pan-India Courier"}
+                </span>
+                {discountPct !== null && (
+                  <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
+                    {discountPct}% OFF
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!user) {
+                    navigate("/login");
+                    return;
+                  }
+                  await toggleWishlist(product.id);
+                }}
+                aria-label={
+                  isWishlisted ? "Remove from wishlist" : "Save to wishlist"
                 }
-              }}
-              className="h-full w-full object-cover"
-            />
-
-            <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                  isFrozen
-                    ? "bg-[#070A11]/90 text-[#38BDF8] ring-1 ring-[#38BDF8]/50"
-                    : "bg-[#070A11]/90 text-[#E5B842] ring-1 ring-[#E5B842]/50"
+                className={`absolute right-4 top-4 rounded-full p-2.5 shadow-xs transition cursor-pointer ${
+                  isWishlisted
+                    ? "bg-rose-600 text-white"
+                    : "bg-[#F7F7F5] text-[#737373] hover:text-rose-600"
                 }`}
               >
-                {isFrozen ? (
-                  <Snowflake className="h-3.5 w-3.5" />
+                <Heart
+                  className={`h-5 w-5 ${isWishlisted ? "fill-current" : ""}`}
+                />
+              </button>
+            </div>
+
+            {product.images.length > 1 && (
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {product.images.map((img, idx) => (
+                  <button
+                    key={img.id}
+                    type="button"
+                    onClick={() => setSelectedImageIdx(idx)}
+                    aria-label={`View image ${idx + 1}`}
+                    className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1.5 transition cursor-pointer ${
+                      selectedImageIdx === idx
+                        ? "border-[#070A11] ring-2 ring-[#E5B842]/50"
+                        : "border-[#EAE9E4] opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={img.imageUrl}
+                      alt={img.altText || `${product.name} view ${idx + 1}`}
+                      onError={(e) => {
+                        if (e.currentTarget.src !== fallbackImg) {
+                          e.currentTarget.src = fallbackImg;
+                        }
+                      }}
+                      className="h-full w-full object-contain"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Info Panel */}
+          <div className="lg:col-span-6 space-y-6 rounded-2xl border border-[#EAE9E4] bg-white p-6 sm:p-8 shadow-xs">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-[#737373]">
+                {product.brand ? (
+                  <Link
+                    to={`/catalog?brand=${encodeURIComponent(product.brand.slug)}`}
+                    className="text-[#C59824] hover:underline"
+                  >
+                    {product.brand.name}
+                  </Link>
                 ) : (
-                  <Truck className="h-3.5 w-3.5" />
+                  <span className="text-[#C59824]">{product.category.name}</span>
                 )}
-                {isFrozen
-                  ? "50 km Rayachoty Cold-Chain"
-                  : "Pan-India Courier Eligible"}
-              </span>
-              {product.isSampleListing && (
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950">
-                  Sample Placeholder
+                <span>SKU: {product.sku}</span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#171717]">
+                {product.name}
+              </h1>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="rounded-lg border border-[#E5B842] bg-[#FBF7EB] px-3 py-1 text-xs font-bold text-[#070A11]">
+                  {product.packSize} · {product.unit}
                 </span>
+                <span className="rounded-lg border border-[#EAE9E4] bg-[#F7F7F5] px-3 py-1 text-xs font-semibold text-[#737373]">
+                  {weightKg} kg
+                </span>
+              </div>
+
+              <p className="pt-2 text-sm leading-relaxed text-[#737373]">
+                {product.description || product.shortDescription}
+              </p>
+            </div>
+
+            {/* Pricing & B2B Slabs */}
+            <div className="space-y-3 border-t border-[#F2F1EC] pt-4">
+              {product.pricingStatus === "CONFIGURED" &&
+              product.retailPricePaise !== null ? (
+                <div className="flex items-baseline justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-medium text-[#737373]">
+                      Retail Price
+                    </div>
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-3xl font-extrabold text-[#171717]">
+                        {formatPaiseToInr(
+                          product.promoPricePaise ?? product.retailPricePaise,
+                        )}
+                      </span>
+                      {product.promoPricePaise !== null && (
+                        <span className="text-sm text-[#737373] line-through">
+                          {formatPaiseToInr(product.retailPricePaise)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      product.stockStatus === "IN_STOCK"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-rose-50 text-rose-700"
+                    }`}
+                  >
+                    {product.stockStatus === "IN_STOCK"
+                      ? "In Stock"
+                      : "Out of Stock"}
+                  </span>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[#EAE9E4] bg-[#F7F7F5] p-4 text-xs text-[#737373]">
+                  <strong className="text-[#171717]">
+                    Depot Quote Available:
+                  </strong>{" "}
+                  Call{" "}
+                  <a
+                    href="tel:9347453135"
+                    className="font-bold text-[#171717] underline"
+                  >
+                    9347453135
+                  </a>{" "}
+                  for current spot pricing and wholesale availability.
+                </div>
+              )}
+
+              {product.wholesaleAccess.visible ? (
+                <div className="rounded-xl border border-[#E5B842] bg-[#FBF7EB] p-4 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-extrabold text-[#070A11]">
+                      <Building2 className="h-4 w-4 text-[#C59824]" />
+                      Wholesale Pricing
+                    </span>
+                    <span className="text-base font-extrabold text-[#070A11]">
+                      {product.wholesaleAccess.unitPricePaise
+                        ? formatPaiseToInr(
+                            product.wholesaleAccess.promoPricePaise ??
+                              product.wholesaleAccess.unitPricePaise,
+                          )
+                        : "Quote Pending"}
+                    </span>
+                  </div>
+                  {product.wholesaleAccess.slabs &&
+                    product.wholesaleAccess.slabs.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {product.wholesaleAccess.slabs.map((slab) => (
+                          <button
+                            key={slab.minQty}
+                            type="button"
+                            onClick={() => setQuantity(slab.minQty)}
+                            className="rounded-lg border border-[#E5B842] bg-white px-3 py-1.5 font-bold text-[#070A11] hover:bg-[#F7F7F5]"
+                          >
+                            {slab.minQty}+ {product.unit}:{" "}
+                            {formatPaiseToInr(
+                              slab.promoPricePaise ?? slab.unitPricePaise,
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#EAE9E4] bg-[#F7F7F5] px-4 py-3 text-xs">
+                  <div className="flex items-center gap-2 text-[#737373]">
+                    <Lock className="h-4 w-4 shrink-0 text-[#C59824]" />
+                    <span>
+                      <strong className="text-[#171717]">
+                        Business Customer?
+                      </strong>{" "}
+                      Unlock carton &amp; wholesale pricing.
+                    </span>
+                  </div>
+                  <Link
+                    to="/wholesale"
+                    className="shrink-0 font-bold text-[#070A11] underline decoration-[#E5B842] decoration-2"
+                  >
+                    Apply
+                  </Link>
+                </div>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={async () => {
-                if (!user) {
-                  navigate("/login");
-                  return;
-                }
-                await toggleWishlist(product.id);
-              }}
-              aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
-              className={`absolute right-4 top-4 rounded-full p-2.5 shadow-md transition cursor-pointer ${
-                isWishlisted
-                  ? "bg-rose-600 text-white"
-                  : "bg-white/95 text-slate-700 hover:text-rose-600"
-              }`}
-            >
-              <Heart className={`h-5 w-5 ${isWishlisted ? "fill-current" : ""}`} />
-            </button>
-          </div>
-
-          {product.images.length > 1 && (
-            <div
-              className="flex gap-3 overflow-x-auto pb-1"
-              role="list"
-              aria-label="Product gallery thumbnails"
-            >
-              {product.images.map((img, idx) => (
-                <button
-                  key={img.id}
-                  type="button"
-                  onClick={() => setSelectedImageIdx(idx)}
-                  aria-label={`View gallery image ${idx + 1}`}
-                  aria-pressed={selectedImageIdx === idx}
-                  className={`relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition cursor-pointer ${
-                    selectedImageIdx === idx
-                      ? "border-[#070A11] ring-2 ring-[#E5B842]"
-                      : "border-slate-200 opacity-75 hover:opacity-100"
-                  }`}
-                >
-                  <img
-                    src={img.imageUrl}
-                    alt={img.altText || `${product.name} view ${idx + 1}`}
-                    onError={(e) => {
-                      if (e.currentTarget.src !== fallbackImg) {
-                        e.currentTarget.src = fallbackImg;
-                      }
-                    }}
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Right: Product Info, Pricing, MOQ & Delivery Eligibility */}
-        <div className="lg:col-span-6 space-y-6 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <Link
-                to={`/categories/${product.category.slug}`}
-                className="text-[#C59824] hover:underline"
-              >
-                {product.category.name}
-              </Link>
-              <span>SKU: {product.sku}</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#070A11]">
-              {product.name}
-            </h1>
-
-            {product.brand && (
-              <div className="text-xs font-medium text-slate-600">
-                Brand:{" "}
-                <Link
-                  to={`/catalog?brand=${encodeURIComponent(product.brand.slug)}`}
-                  className="font-semibold text-[#070A11] underline decoration-[#E5B842]"
-                >
-                  {product.brand.name}
-                </Link>
-              </div>
-            )}
-
-            <p className="pt-1 text-sm leading-relaxed text-slate-600">
-              {product.description || product.shortDescription}
-            </p>
-          </div>
-
-          {/* Key Packaging / Unit Metadata */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
-              <div className="text-[11px] text-slate-500">Pack Size</div>
-              <div className="mt-0.5 text-sm font-bold text-[#070A11]">
-                {product.packSize}
-              </div>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
-              <div className="text-[11px] text-slate-500">Unit</div>
-              <div className="mt-0.5 text-sm font-bold text-[#070A11]">
-                {product.unit}
-              </div>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
-              <div className="text-[11px] text-slate-500">Gross Weight</div>
-              <div className="mt-0.5 text-sm font-bold text-[#070A11]">
-                {weightKg} kg
-              </div>
-            </div>
-            <div className="rounded-xl bg-slate-50 p-3 border border-slate-200/70">
-              <div className="text-[11px] text-slate-500">Min Order Qty</div>
-              <div className="mt-0.5 text-sm font-bold text-[#070A11]">
-                {product.minOrderQty} {product.unit}
-              </div>
-            </div>
-          </div>
-
-          {/* Retail & Role-Gated Wholesale Pricing Block */}
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            {product.pricingStatus === "CONFIGURED" &&
-            product.retailPricePaise !== null ? (
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+            {/* Quantity + Add to Cart */}
+            <div className="space-y-3 border-t border-[#F2F1EC] pt-4">
+              <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-semibold text-slate-500">
-                    Retail Price
+                  <div className="text-xs font-bold text-[#171717]">
+                    Quantity
                   </div>
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="text-2xl font-extrabold text-[#070A11]">
-                      {formatPaiseToInr(
-                        product.promoPricePaise ?? product.retailPricePaise,
-                      )}
-                    </span>
-                    {product.promoPricePaise !== null && (
-                      <span className="text-sm text-slate-400 line-through">
-                        {formatPaiseToInr(product.retailPricePaise)}
-                      </span>
-                    )}
+                  <div className="text-[11px] text-[#737373]">
+                    Min {product.minOrderQty} {product.unit}
+                    {product.cartonQuantity
+                      ? ` · Carton ${product.cartonQuantity}`
+                      : ""}
                   </div>
                 </div>
-                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
-                  {product.stockStatus === "IN_STOCK"
-                    ? "In Stock"
-                    : product.stockStatus === "OUT_OF_STOCK"
-                      ? "Out of Stock"
-                      : "Ready Stock at Depot"}
-                </span>
-              </div>
-            ) : (
-              <div>
-                <div className="text-sm font-bold text-amber-950">
-                  {product.isSampleListing
-                    ? "Retail price & inventory pending RAIS Admin setup"
-                    : "Ready Stock at Rayachoty Depot · Price pending Admin entry"}
-                </div>
-                <p className="mt-0.5 text-xs text-amber-900/80">
-                  {product.isSampleListing
-                    ? "Sample listing — prices are configured in Admin."
-                    : "Live retail & wholesale rates are added in Stage 5 Admin. Call 9347453135 for immediate wholesale quotes."}
-                </p>
-              </div>
-            )}
 
-            {/* Wholesale Gate */}
-            {product.wholesaleAccess.visible ? (
-              <div className="rounded-xl border border-[#E5B842] bg-amber-50/80 p-3.5 space-y-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-extrabold text-[#070A11]">
-                    <Building2 className="h-4 w-4 text-[#C59824]" />
-                    Approved Wholesale Pricing Unlocked
+                <div className="inline-flex items-center rounded-lg border border-[#E2E1DC] bg-[#F7F7F5]">
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    onClick={() =>
+                      setQuantity((q) => Math.max(product.minOrderQty, q - 1))
+                    }
+                    className="p-2.5 text-[#171717] hover:bg-white rounded-l-lg cursor-pointer"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="min-w-[3rem] text-center text-sm font-bold text-[#171717]">
+                    {quantity}
                   </span>
-                  {product.wholesaleAccess.unitPricePaise ? (
-                    <span className="text-base font-extrabold text-[#070A11]">
-                      {formatPaiseToInr(
-                        product.wholesaleAccess.promoPricePaise ??
-                          product.wholesaleAccess.unitPricePaise,
-                      )}
-                    </span>
-                  ) : (
-                    <span className="font-semibold text-amber-900">
-                      Quote / Admin Entry Pending
-                    </span>
-                  )}
-                </div>
-                <p className="text-slate-700">{product.wholesaleAccess.message}</p>
-                {product.wholesaleAccess.slabs &&
-                  product.wholesaleAccess.slabs.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {product.wholesaleAccess.slabs.map((slab) => (
-                        <span
-                          key={slab.minQty}
-                          className="rounded-lg bg-white px-2.5 py-1 font-semibold text-[#070A11] border border-amber-200"
-                        >
-                          {slab.minQty}+ {product.unit}:{" "}
-                          {formatPaiseToInr(
-                            slab.promoPricePaise ?? slab.unitPricePaise,
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-              </div>
-            ) : (
-              <div className="flex items-start justify-between gap-3 rounded-xl bg-white p-3 border border-slate-200/80 text-xs text-slate-600">
-                <div className="flex items-start gap-2">
-                  <Lock className="h-4 w-4 shrink-0 text-[#C59824] mt-0.5" />
-                  <div>
-                    <strong className="text-[#070A11]">Wholesale Pricing:</strong>{" "}
-                    {product.wholesaleAccess.message}
-                  </div>
-                </div>
-                <Link
-                  to="/wholesale"
-                  className="shrink-0 font-bold text-[#070A11] underline decoration-[#E5B842]"
-                >
-                  Apply
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Quantity Selector & Add to Cart */}
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Quantity Selector
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  Min order: {product.minOrderQty} {product.unit}
-                  {product.cartonQuantity
-                    ? ` · Carton size: ${product.cartonQuantity}`
-                    : ""}
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    className="p-2.5 text-[#171717] hover:bg-white rounded-r-lg cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
 
-              <div className="inline-flex items-center rounded-xl border border-slate-300 bg-white">
-                <button
-                  type="button"
-                  aria-label="Decrease quantity"
-                  onClick={() =>
-                    setQuantity((q) => Math.max(product.minOrderQty, q - 1))
-                  }
-                  className="p-2.5 text-[#070A11] hover:bg-slate-100 rounded-l-xl cursor-pointer"
-                >
-                  <Minus className="h-4 w-4" />
-                </button>
-                <span
-                  aria-live="polite"
-                  className="min-w-[3rem] text-center text-sm font-bold text-[#070A11]"
-                >
-                  {quantity}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Increase quantity"
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="p-2.5 text-[#070A11] hover:bg-slate-100 rounded-r-xl cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+              {addError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                  {addError}
+                </div>
+              )}
 
-            {addError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                {addError}
-              </div>
-            )}
-
-            {product.pricingStatus === "CONFIGURED" &&
-            product.stockStatus === "IN_STOCK" &&
-            !product.isTemporarilyUnavailable ? (
-              <div className="flex flex-wrap gap-2.5">
+              {purchasable ? (
                 <button
                   type="button"
                   disabled={addingCart}
-                  onClick={async () => {
-                    setAddingCart(true);
-                    setAddError(null);
-                    try {
-                      await addToCart(product.id, quantity);
-                      setAddedSuccess(true);
-                      window.setTimeout(() => setAddedSuccess(false), 2500);
-                    } catch (err) {
-                      setAddError(
-                        err instanceof Error
-                          ? err.message
-                          : "Could not add to cart",
-                      );
-                    } finally {
-                      setAddingCart(false);
-                    }
-                  }}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#070A11] px-5 py-3 text-sm font-bold text-[#E5B842] hover:bg-slate-900 disabled:opacity-50 cursor-pointer"
+                  onClick={() => void handleAddToCartClick()}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#070A11] px-6 py-3.5 text-sm font-bold text-[#E5B842] hover:bg-slate-900 disabled:opacity-50 transition cursor-pointer"
                 >
                   {addedSuccess ? (
                     <>
@@ -479,162 +463,162 @@ export function ProductDetailPage() {
                     </>
                   ) : (
                     <>
-                      <ShoppingCart className="h-4 w-4" />
+                      <ShoppingBag className="h-4 w-4" />
                       {addingCart ? "Adding..." : "Add to Cart"}
                     </>
                   )}
                 </button>
-                <Link
-                  to="/cart"
-                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 px-4 py-3 text-xs font-bold text-[#070A11] hover:bg-slate-50"
-                >
-                  Go to Cart
-                </Link>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
-                <strong className="text-[#070A11]">
-                  Pricing &amp; Online Ordering Pending Admin Setup:
-                </strong>{" "}
-                This genuine RAIS SKU awaits price/stock configuration in Stage 5
-                Admin. Call{" "}
+              ) : (
                 <a
                   href="tel:9347453135"
-                  className="font-bold text-[#070A11] underline"
+                  className="flex w-full items-center justify-center rounded-xl border border-[#E2E1DC] bg-[#F7F7F5] px-6 py-3 text-xs font-bold text-[#171717] hover:border-[#070A11]"
                 >
-                  9347453135
-                </a>{" "}
-                for direct depot orders.
-              </div>
-            )}
-          </div>
-
-          {/* Live Delivery Eligibility Panel */}
-          <div
-            className={`rounded-2xl border p-4 space-y-2 ${
-              isDeliveryEligible === true
-                ? isFrozen
-                  ? "border-sky-200 bg-sky-50/70"
-                  : "border-emerald-200 bg-emerald-50/60"
-                : isDeliveryEligible === false
-                  ? "border-rose-200 bg-rose-50/60"
-                  : "border-slate-200 bg-slate-50"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#070A11]">
-                {isDeliveryEligible === true ? (
-                  <CheckCircle2
-                    className={`h-4 w-4 ${
-                      isFrozen ? "text-[#0284C7]" : "text-emerald-600"
-                    }`}
-                  />
-                ) : isDeliveryEligible === false ? (
-                  <XCircle className="h-4 w-4 text-rose-600" />
-                ) : (
-                  <MapPin className="h-4 w-4 text-[#C59824]" />
-                )}
-                <span>
-                  {activeDelivery
-                    ? `Delivery Check · PIN ${activeDelivery.pincode}${
-                        activeDelivery.location
-                          ? ` (${activeDelivery.location.city})`
-                          : ""
-                      }`
-                    : "Delivery Eligibility"}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPinModalOpen(true)}
-                className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-[#070A11] border border-slate-200 hover:border-[#070A11] cursor-pointer"
-              >
-                Change PIN
-              </button>
+                  Call 9347453135 to Enquire
+                </a>
+              )}
             </div>
 
-            {activeDelivery ? (
-              <p className="text-xs leading-relaxed text-slate-700">
-                {isFrozen
-                  ? activeDelivery.frozen.message
-                  : activeDelivery.packaging.message}
+            {/* Live PIN Eligibility */}
+            <div
+              className={`rounded-xl border p-4 space-y-1.5 ${
+                isDeliveryEligible === true
+                  ? isFrozen
+                    ? "border-sky-200 bg-[#F0F9FF]"
+                    : "border-emerald-200 bg-emerald-50/50"
+                  : isDeliveryEligible === false
+                    ? "border-rose-200 bg-rose-50/50"
+                    : "border-[#EAE9E4] bg-[#F7F7F5]"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#171717]">
+                  {isDeliveryEligible === true ? (
+                    <CheckCircle2
+                      className={`h-4 w-4 ${
+                        isFrozen ? "text-[#0284C7]" : "text-emerald-600"
+                      }`}
+                    />
+                  ) : isDeliveryEligible === false ? (
+                    <XCircle className="h-4 w-4 text-rose-600" />
+                  ) : (
+                    <MapPin className="h-4 w-4 text-[#C59824]" />
+                  )}
+                  <span>
+                    {activeDelivery
+                      ? `Delivery Check · ${activeDelivery.pincode}${
+                          activeDelivery.location
+                            ? ` (${activeDelivery.location.city})`
+                            : ""
+                        }`
+                      : "Delivery Eligibility"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPinModalOpen(true)}
+                  className="rounded-lg border border-[#E2E1DC] bg-white px-2.5 py-1 text-[11px] font-bold text-[#171717]"
+                >
+                  Change PIN
+                </button>
+              </div>
+              <p className="text-xs text-[#737373]">
+                {activeDelivery
+                  ? isFrozen
+                    ? activeDelivery.frozen.message
+                    : activeDelivery.packaging.message
+                  : "Set your PIN code to verify packaging courier or 50 km Rayachoty frozen serviceability."}
               </p>
-            ) : (
-              <p className="text-xs text-slate-600">
-                Verify your PIN code to check{" "}
-                {isFrozen
-                  ? "50 km Rayachoty cold-chain eligibility."
-                  : "Pan-India courier serviceability."}
-              </p>
-            )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Product Specifications Table */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C59824]">
-          <Package className="h-4 w-4" />
-          Specifications &amp; Fulfilment Details
-        </div>
-        <h2 className="mt-1 text-xl font-extrabold text-[#070A11]">
-          Product Specifications
-        </h2>
-
-        <dl className="mt-4 divide-y divide-slate-100 border-t border-slate-100 text-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
-            <dt className="font-semibold text-slate-500">Fulfilment Type</dt>
-            <dd className="sm:col-span-2 font-medium text-[#070A11]">
-              {isFrozen
-                ? "LOCAL_FROZEN — 50 km radius around RAIS Agencies, Rayachoty"
-                : "NATIONAL_PACKAGING — Pan-India Courier Shipping"}
-            </dd>
+        {/* Specifications Table */}
+        <section className="rounded-2xl border border-[#EAE9E4] bg-white p-6 sm:p-8 shadow-xs">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C59824]">
+            <Package className="h-4 w-4" />
+            Product Specifications
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
-            <dt className="font-semibold text-slate-500">Pack Size &amp; Unit</dt>
-            <dd className="sm:col-span-2 font-medium text-[#070A11]">
-              {product.packSize} ({product.unit}) · {weightKg} kg per unit
-            </dd>
-          </div>
-          {Object.entries(product.specifications).map(([key, value]) => (
-            <div key={key} className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
-              <dt className="font-semibold text-slate-500">{key}</dt>
-              <dd className="sm:col-span-2 font-medium text-[#070A11]">
-                {value}
+          <h2 className="mt-1 text-xl font-extrabold text-[#171717]">
+            Details &amp; Fulfilment
+          </h2>
+          <dl className="mt-4 divide-y divide-[#F2F1EC] border-t border-[#F2F1EC] text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
+              <dt className="font-semibold text-[#737373]">Fulfilment Group</dt>
+              <dd className="sm:col-span-2 font-medium text-[#171717]">
+                {isFrozen
+                  ? "Local Cold-Chain Frozen (50 km radius from Rayachoty)"
+                  : "Nationwide Packaging Courier (Across India)"}
               </dd>
             </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* Related Products */}
-      {product.relatedItems.length > 0 && (
-        <section className="space-y-5">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[#070A11]">
-                Related {isFrozen ? "Frozen Products" : "Packaging & Supplies"}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600">
-                More items sharing the same fulfilment rules
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
+              <dt className="font-semibold text-[#737373]">Pack Size</dt>
+              <dd className="sm:col-span-2 font-medium text-[#171717]">
+                {product.packSize} ({product.unit}) · {weightKg} kg
+              </dd>
             </div>
-            <Link
-              to={`/catalog?fulfilment=${product.fulfilmentType}`}
-              className="text-xs font-bold text-[#070A11] hover:underline"
-            >
-              View All →
-            </Link>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {product.relatedItems.map((rel) => (
-              <ProductPreviewCard key={rel.id} item={rel} />
+            {Object.entries(product.specifications).map(([key, value]) => (
+              <div key={key} className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
+                <dt className="font-semibold text-[#737373]">{key}</dt>
+                <dd className="sm:col-span-2 font-medium text-[#171717]">
+                  {value}
+                </dd>
+              </div>
             ))}
-          </div>
+          </dl>
         </section>
+
+        {/* Related Products */}
+        {product.relatedItems.length > 0 && (
+          <section className="space-y-5">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#171717]">
+                  Related {isFrozen ? "Frozen Essentials" : "Packaging & Supplies"}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#737373]">
+                  Explore similar items sharing the same fulfilment policy
+                </p>
+              </div>
+              <Link
+                to={`/catalog?fulfilment=${product.fulfilmentType}`}
+                className="text-xs font-bold text-[#171717] hover:text-[#C59824]"
+              >
+                View All →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+              {product.relatedItems.map((rel) => (
+                <ProductPreviewCard key={rel.id} item={rel} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* NYORK-Inspired Mobile Sticky Checkout Bar */}
+      {purchasable && product.retailPricePaise !== null && (
+        <div className="fixed inset-x-0 bottom-[56px] z-30 flex items-center justify-between gap-3 border-t border-[#E6E5E1] bg-[#070A11] px-4 py-2.5 text-white md:hidden">
+          <div className="min-w-0">
+            <div className="truncate text-xs font-semibold text-slate-200">
+              {product.name}
+            </div>
+            <div className="text-sm font-extrabold text-[#E5B842]">
+              {formatPaiseToInr(
+                (product.promoPricePaise ?? product.retailPricePaise) * quantity,
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={addingCart}
+            onClick={() => void handleAddToCartClick()}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#E5B842] px-4 py-2 text-xs font-extrabold text-[#070A11]"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            {addingCart ? "Adding..." : "Add to Cart"}
+          </button>
+        </div>
       )}
-    </div>
+    </>
   );
 }

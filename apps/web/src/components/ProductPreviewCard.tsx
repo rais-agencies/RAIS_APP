@@ -1,16 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
-  ArrowRight,
   Building2,
   Check,
   Heart,
-  Lock,
-  Package,
-  ShoppingCart,
+  ShoppingBag,
   Snowflake,
   Truck,
-  XCircle,
 } from "lucide-react";
 import type { CatalogPreviewItem, DeliveryCheckResult } from "@rais/shared";
 import { useAuth } from "../context/AuthContext";
@@ -47,33 +43,27 @@ export function ProductPreviewCard({
 
   const isWishlisted = wishlistIds.includes(item.id);
 
-  let deliveryNote = isFrozen
-    ? "Local cold-chain only (within 50 km of Rayachoty)"
-    : "Nationwide courier dispatch across India";
-  let deliveryBlocked = false;
-
-  if (activeDelivery) {
-    if (isFrozen) {
-      if (activeDelivery.frozen.eligible) {
-        deliveryNote = `Eligible for ${activeDelivery.location?.city ?? activeDelivery.pincode} (${activeDelivery.distanceKm?.toFixed(1)} km)`;
-      } else {
-        deliveryBlocked = true;
-        deliveryNote =
-          activeDelivery.frozen.status === "TEMPORARILY_PAUSED"
-            ? "Frozen dispatch paused by Admin"
-            : activeDelivery.distanceKm !== null
-              ? `Unavailable for ${activeDelivery.pincode} (${activeDelivery.distanceKm.toFixed(1)} km > 50 km)`
-              : `Coordinates needed for ${activeDelivery.pincode}`;
-      }
-    } else {
-      if (activeDelivery.packaging.serviceable) {
-        deliveryNote = `Ships to ${activeDelivery.location?.city ?? activeDelivery.pincode} (${activeDelivery.packaging.estimatedDeliveryText})`;
-      } else {
-        deliveryBlocked = true;
-        deliveryNote = `PIN ${activeDelivery.pincode} unverified in courier table`;
-      }
-    }
+  let frozenBlocked = false;
+  if (activeDelivery && isFrozen && !activeDelivery.frozen.eligible) {
+    frozenBlocked = true;
   }
+
+  const canAddToCart =
+    item.pricingStatus === "CONFIGURED" &&
+    item.stockStatus === "IN_STOCK" &&
+    !item.isTemporarilyUnavailable;
+
+  const discountPct =
+    item.promoPricePaise !== null &&
+    item.retailPricePaise !== null &&
+    item.retailPricePaise > 0 &&
+    item.promoPricePaise < item.retailPricePaise
+      ? Math.round(
+          ((item.retailPricePaise - item.promoPricePaise) /
+            item.retailPricePaise) *
+            100,
+        )
+      : null;
 
   const handleWishlistClick = async () => {
     if (!user) {
@@ -88,20 +78,15 @@ export function ProductPreviewCard({
     }
   };
 
-  const canAddToCart =
-    item.pricingStatus === "CONFIGURED" &&
-    item.stockStatus === "IN_STOCK" &&
-    !item.isTemporarilyUnavailable;
-
   const handleAddToCart = async () => {
     setAddingCart(true);
     setAddError(null);
     try {
-      await addToCart(item.id, item.minOrderQty);
+      await addToCart(item.id, item.minOrderQty, true);
       setAddedFeedback(true);
-      window.setTimeout(() => setAddedFeedback(false), 2000);
+      window.setTimeout(() => setAddedFeedback(false), 1800);
     } catch (err) {
-      setAddError(err instanceof Error ? err.message : "Could not add to cart");
+      setAddError(err instanceof Error ? err.message : "Could not add item");
     } finally {
       setAddingCart(false);
     }
@@ -109,13 +94,14 @@ export function ProductPreviewCard({
 
   return (
     <article
-      className={`group flex flex-col overflow-hidden rounded-2xl border bg-white transition hover:shadow-md ${
-        deliveryBlocked
-          ? "border-rose-200 bg-rose-50/20"
-          : "border-slate-200 hover:border-[#E5B842]/80"
+      className={`group flex flex-col overflow-hidden rounded-xl border bg-white transition-all duration-200 hover:shadow-md ${
+        frozenBlocked
+          ? "border-rose-200/80 hover:border-rose-300"
+          : "border-[#EAE9E4] hover:border-[#070A11]/35"
       }`}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+      {/* Square 1:1 Image Frame */}
+      <div className="relative aspect-square w-full overflow-hidden bg-white px-3 pt-9 pb-3 sm:px-4 sm:pt-10 sm:pb-4 border-b border-[#F2F1EC]">
         <Link to={`/products/${item.slug}`} className="block h-full w-full">
           <img
             src={imgSrc}
@@ -124,222 +110,157 @@ export function ProductPreviewCard({
             onError={() => {
               if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
             }}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+            className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.04]"
           />
         </Link>
 
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        {/* Top-left badge */}
+        <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col gap-1">
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide ${
               isFrozen
-                ? "bg-[#070A11]/90 text-[#38BDF8] ring-1 ring-[#38BDF8]/50"
-                : "bg-[#070A11]/90 text-[#E5B842] ring-1 ring-[#E5B842]/50"
+                ? "bg-[#F0F9FF] text-[#0284C7] ring-1 ring-[#38BDF8]/35"
+                : "bg-[#FBF7EB] text-[#8F6B13] ring-1 ring-[#E5B842]/45"
             }`}
           >
             {isFrozen ? (
-              <Snowflake className="h-3 w-3" aria-hidden="true" />
+              <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
             ) : (
-              <Truck className="h-3 w-3" aria-hidden="true" />
+              <Truck className="h-2.5 w-2.5" aria-hidden="true" />
             )}
-            {isFrozen ? "Frozen · 50 km" : "Courier · India"}
+            {isFrozen ? "50 km Frozen" : "Pan-India"}
           </span>
-          {item.isSampleListing && (
-            <span className="inline-flex items-center rounded-full bg-amber-100/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-950">
-              Sample Listing
+          {discountPct !== null && (
+            <span className="inline-flex w-fit rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+              {discountPct}% OFF
             </span>
           )}
         </div>
 
+        {/* Top-right wishlist button */}
         <button
           type="button"
           disabled={savingWish}
-          onClick={handleWishlistClick}
+          onClick={() => void handleWishlistClick()}
           aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
-          className={`absolute right-3 top-3 rounded-full p-2 shadow-sm transition cursor-pointer ${
+          className={`absolute right-2.5 top-2.5 rounded-full p-1.5 transition cursor-pointer ${
             isWishlisted
-              ? "bg-rose-600 text-white"
-              : "bg-white/90 text-slate-700 hover:bg-white hover:text-rose-600"
+              ? "bg-rose-600 text-white shadow-xs"
+              : "bg-[#F7F7F5]/90 text-[#737373] hover:bg-white hover:text-rose-600"
           }`}
         >
           <Heart
-            className={`h-4 w-4 ${isWishlisted ? "fill-current" : ""}`}
+            className={`h-3.5 w-3.5 ${isWishlisted ? "fill-current" : ""}`}
             aria-hidden="true"
           />
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-4">
-        <div>
-          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <Link
-              to={`/categories/${item.categorySlug}`}
-              className="hover:text-[#070A11] hover:underline truncate"
-            >
-              {item.categoryName}
-            </Link>
-            <span className="shrink-0">{item.sku}</span>
+      {/* Product Info */}
+      <div className="flex flex-1 flex-col justify-between p-3 sm:p-4 gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
+            <span className="truncate">
+              {item.brandName || item.categoryName}
+            </span>
+            {item.stockStatus === "IN_STOCK" && (
+              <span className="shrink-0 text-[10px] font-bold text-emerald-700">
+                IN STOCK
+              </span>
+            )}
           </div>
 
           <Link to={`/products/${item.slug}`} className="block">
-            <h3 className="mt-1.5 text-base font-bold leading-snug text-[#070A11] group-hover:text-[#C59824] transition-colors">
+            <h3 className="line-clamp-2 min-h-[2.45rem] text-xs sm:text-sm font-semibold leading-snug text-[#171717] group-hover:text-[#C59824] transition-colors">
               {item.name}
             </h3>
           </Link>
 
-          {item.brandName && (
-            <div className="mt-1 text-[11px] font-medium text-slate-500">
-              Brand: {item.brandName}
-            </div>
-          )}
-
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-600 line-clamp-2">
-            {item.shortDescription}
+          <p className="text-[11px] sm:text-xs text-[#737373] truncate">
+            {item.packSize} · Min {item.minOrderQty} {item.unit}
           </p>
-
-          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-700">
-            <span className="rounded-lg bg-slate-100 px-2.5 py-1">
-              Pack: {item.packSize}
-            </span>
-            <span className="rounded-lg bg-slate-100 px-2.5 py-1">
-              MOQ: {item.minOrderQty} {item.unit}
-            </span>
-          </div>
         </div>
 
-        <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3">
-          {/* Role-gated Wholesale Pricing Display (when approved & present) */}
+        <div className="space-y-2.5 pt-1">
+          {/* Approved Wholesale Tier Box (hidden unless approved B2B) */}
           {item.wholesalePricePaise !== undefined && (
-            <div className="rounded-xl border border-[#E5B842] bg-amber-50/70 px-3 py-2 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 font-bold text-[#070A11]">
-                  <Building2 className="h-3.5 w-3.5 text-[#C59824]" />
-                  Wholesale Rate
-                </span>
-                <span className="font-extrabold text-[#070A11]">
-                  {item.wholesalePricePaise !== null
-                    ? formatPaiseToInr(
-                        item.wholesalePromoPricePaise ?? item.wholesalePricePaise,
-                      )
-                    : "Quote / Admin Pending"}
-                </span>
-              </div>
+            <div className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E5B842]/75 bg-[#FBF7EB] px-2.5 py-1.5 text-[11px]">
+              <span className="inline-flex items-center gap-1 font-bold text-[#070A11]">
+                <Building2 className="h-3 w-3 text-[#C59824]" />
+                B2B Rate
+              </span>
+              <span className="font-extrabold text-[#070A11]">
+                {item.wholesalePricePaise !== null
+                  ? formatPaiseToInr(
+                      item.wholesalePromoPricePaise ?? item.wholesalePricePaise,
+                    )
+                  : "Quote"}
+              </span>
             </div>
           )}
 
-          {item.pricingStatus === "CONFIGURED" &&
-          item.retailPricePaise !== null ? (
-            <div className="flex items-baseline justify-between gap-2">
-              <div>
-                <div className="text-[11px] font-medium text-slate-500">
-                  Retail Price
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-lg font-extrabold text-[#070A11]">
-                    {formatPaiseToInr(
-                      item.promoPricePaise ?? item.retailPricePaise,
-                    )}
-                  </span>
-                  {item.promoPricePaise !== null && (
-                    <span className="text-xs text-slate-400 line-through">
-                      {formatPaiseToInr(item.retailPricePaise)}
-                    </span>
-                  )}
-                </div>
-              </div>
-              {item.wholesalePricePaise === undefined && (
-                <Link
-                  to="/wholesale"
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-amber-50"
-                >
-                  <Lock className="h-3 w-3" aria-hidden="true" />
-                  B2B Tier
-                </Link>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
-              <div className="font-semibold">
-                {item.isSampleListing
-                  ? "Price & stock pending RAIS Admin entry"
-                  : "Ready stock at Rayachoty depot · Price pending Admin"}
-              </div>
-              <div className="mt-0.5 text-[11px] text-amber-900/80">
-                {item.isSampleListing
-                  ? "Placeholder preview — real SKU prices are never invented."
-                  : "Call 9347453135 or apply for B2B wholesale pricing."}
-              </div>
-            </div>
+          {frozenBlocked && (
+            <p className="text-[11px] font-medium text-rose-600">
+              Outside {activeDelivery?.origin.frozenRadiusKm ?? 50} km delivery
+              zone
+            </p>
           )}
-
-          <div
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium ${
-              deliveryBlocked
-                ? "bg-rose-100/80 text-rose-900"
-                : isFrozen
-                  ? "bg-sky-50 text-sky-900"
-                  : "bg-slate-100 text-slate-700"
-            }`}
-          >
-            {deliveryBlocked ? (
-              <XCircle
-                className="h-3.5 w-3.5 shrink-0 text-rose-600"
-                aria-hidden="true"
-              />
-            ) : isFrozen ? (
-              <Snowflake
-                className="h-3.5 w-3.5 shrink-0 text-[#0284C7]"
-                aria-hidden="true"
-              />
-            ) : (
-              <Package
-                className="h-3.5 w-3.5 shrink-0 text-[#C59824]"
-                aria-hidden="true"
-              />
-            )}
-            <span>{deliveryNote}</span>
-          </div>
 
           {addError && (
-            <div className="text-[11px] font-semibold text-rose-700">
-              {addError}
-            </div>
+            <p className="text-[11px] font-medium text-rose-600">{addError}</p>
           )}
 
-          {canAddToCart ? (
-            <div className="flex gap-2">
+          {/* Price + Add Control */}
+          {canAddToCart && item.retailPricePaise !== null ? (
+            <div className="flex items-center justify-between gap-2 border-t border-[#F2F1EC] pt-2.5">
+              <div className="min-w-0">
+                <div className="text-sm sm:text-base font-extrabold text-[#171717]">
+                  {formatPaiseToInr(
+                    item.promoPricePaise ?? item.retailPricePaise,
+                  )}
+                </div>
+                {item.promoPricePaise !== null && (
+                  <div className="text-[11px] text-[#737373] line-through">
+                    {formatPaiseToInr(item.retailPricePaise)}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 disabled={addingCart}
-                onClick={handleAddToCart}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 disabled:opacity-50 transition cursor-pointer"
+                onClick={() => void handleAddToCart()}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#070A11] px-3 py-2 text-xs font-bold text-white hover:bg-[#1b2232] disabled:opacity-50 transition cursor-pointer"
               >
                 {addedFeedback ? (
                   <>
-                    <Check className="h-3.5 w-3.5" />
-                    Added
+                    <Check className="h-3.5 w-3.5 text-[#E5B842]" />
+                    <span>Added</span>
                   </>
                 ) : (
                   <>
-                    <ShoppingCart className="h-3.5 w-3.5" />
-                    {addingCart ? "Adding..." : "Add to Cart"}
+                    <ShoppingBag className="h-3.5 w-3.5 text-[#E5B842]" />
+                    <span>{addingCart ? "..." : "Add"}</span>
                   </>
                 )}
               </button>
-              <Link
-                to={`/products/${item.slug}`}
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-[#070A11] hover:bg-slate-50"
-              >
-                Details
-              </Link>
             </div>
           ) : (
-            <Link
-              to={`/products/${item.slug}`}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3.5 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 transition"
-            >
-              View Specifications &amp; Delivery
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            <div className="flex items-center justify-between gap-2 border-t border-[#F2F1EC] pt-2.5">
+              <span className="text-[11px] font-semibold text-[#737373]">
+                {item.isTemporarilyUnavailable
+                  ? "Temp. Unavailable"
+                  : item.stockStatus === "OUT_OF_STOCK"
+                    ? "Out of Stock"
+                    : "Quote Available"}
+              </span>
+              <Link
+                to={`/products/${item.slug}`}
+                className="shrink-0 rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-3 py-1.5 text-xs font-semibold text-[#171717] hover:border-[#070A11] hover:bg-white transition"
+              >
+                View
+              </Link>
+            </div>
           )}
         </div>
       </div>

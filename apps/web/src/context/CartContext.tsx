@@ -23,8 +23,11 @@ interface CartContextValue {
   couponCode: string;
   loadingCart: boolean;
   cartError: string | null;
+  drawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
   refreshCart: (overrideCoupon?: string) => Promise<void>;
-  addToCart: (productId: string, quantity: number) => Promise<void>;
+  addToCart: (productId: string, quantity: number, openCartDrawer?: boolean) => Promise<void>;
   updateQuantity: (productId: string, quantity: number) => Promise<void>;
   removeItem: (productId: string) => Promise<void>;
   applyCoupon: (code: string) => Promise<void>;
@@ -41,6 +44,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [couponCode, setCouponCode] = useState("");
   const [loadingCart, setLoadingCart] = useState(true);
   const [cartError, setCartError] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const activePin = activeDelivery?.pincode ?? null;
 
@@ -69,7 +73,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [refreshCart, user?.id, user?.wholesaleApproved]);
 
   const addToCart = useCallback(
-    async (productId: string, quantity: number) => {
+    async (productId: string, quantity: number, openCartDrawer = false) => {
       setCartError(null);
       const res = await addToCartRequest({
         productId,
@@ -78,6 +82,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         couponCode: couponCode || undefined,
       });
       setCart(res);
+      if (openCartDrawer) {
+        setDrawerOpen(true);
+      }
     },
     [activePin, couponCode],
   );
@@ -133,6 +140,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         couponCode,
         loadingCart,
         cartError,
+        drawerOpen,
+        openDrawer: () => setDrawerOpen(true),
+        closeDrawer: () => setDrawerOpen(false),
         refreshCart,
         addToCart,
         updateQuantity,

@@ -5,11 +5,11 @@ interface RaisLogoProps {
 
 export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
   const primaryText = tone === "light" ? "text-white" : "text-[#070A11]";
-  const subText = tone === "light" ? "text-slate-300" : "text-slate-600";
+  const subText = tone === "light" ? "text-slate-300" : "text-[#737373]";
 
   return (
-    <div className="inline-flex items-center gap-2 sm:gap-2.5 select-none min-w-0">
-      <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#070A11] ring-1 ring-[#E5B842]/45 shadow-sm">
+    <div className="inline-flex items-center gap-2.5 select-none min-w-0">
+      <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#070A11] ring-1 ring-[#E5B842]/50 shadow-xs">
         <svg
           viewBox="0 0 64 64"
           className="h-5 w-5 sm:h-6 sm:w-6"
@@ -21,12 +21,16 @@ export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
         </svg>
       </div>
       <div className="min-w-0 leading-none">
-        <div className={`font-display text-sm sm:text-lg font-extrabold tracking-tight truncate ${primaryText}`}>
-          RAIS <span className="hidden min-[420px]:inline text-[#C59824]">AGENCIES</span>
+        <div
+          className={`font-display text-lg sm:text-xl font-extrabold tracking-tight truncate ${primaryText}`}
+        >
+          RAIS
         </div>
         {!compact && (
-          <div className={`mt-1 hidden sm:block text-[11px] font-medium tracking-wide uppercase truncate ${subText}`}>
-            Rayachoty · Packaging &amp; Frozen
+          <div
+            className={`mt-0.5 text-[11px] font-semibold tracking-[0.14em] uppercase truncate ${subText}`}
+          >
+            Agencies
           </div>
         )}
       </div>

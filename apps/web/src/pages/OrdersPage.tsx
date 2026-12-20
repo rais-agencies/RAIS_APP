@@ -58,13 +58,15 @@ export function OrdersPage() {
 
   if (loadingAuth || loading) {
     return (
-      <div className="h-64 animate-pulse rounded-3xl bg-white border border-slate-200" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
+        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold">Order History</h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-300">

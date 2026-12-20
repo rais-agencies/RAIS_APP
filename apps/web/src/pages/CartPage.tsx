@@ -250,8 +250,8 @@ export function CartPage() {
     !cart.frozenGroup.eligible;
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold">
             Shopping Cart
@@ -286,30 +286,29 @@ export function CartPage() {
       )}
 
       {loadingCart && !cart ? (
-        <div className="h-64 animate-pulse rounded-3xl bg-white border border-slate-200" />
+        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
       ) : !hasItems || !cart ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-4">
-          <ShoppingBag className="mx-auto h-12 w-12 text-slate-300" />
-          <h2 className="text-xl font-extrabold text-[#070A11]">
+        <div className="rounded-2xl border border-dashed border-[#D4D3CE] bg-white p-10 text-center space-y-4">
+          <ShoppingBag className="mx-auto h-12 w-12 text-[#737373]" />
+          <h2 className="text-xl font-extrabold text-[#171717]">
             Your cart is empty
           </h2>
-          <p className="mx-auto max-w-md text-xs sm:text-sm text-slate-600">
-            Browse the RAIS catalog or use the dedicated Stage 4 QA checkout
-            fixture items to test Packaging, Frozen (50 km), and Mixed-Cart
-            checkout flows.
+          <p className="mx-auto max-w-md text-xs sm:text-sm text-[#737373]">
+            Explore food-service packaging across India and fresh 50 km frozen
+            essentials dispatched from RAIS Agencies, Rayachoty.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
-              to="/catalog"
-              className="rounded-xl bg-[#070A11] px-5 py-3 text-xs font-bold text-[#E5B842]"
+              to="/catalog?fulfilment=NATIONAL_PACKAGING"
+              className="rounded-lg bg-[#070A11] px-5 py-2.5 text-xs font-bold text-[#E5B842]"
             >
-              Browse Catalogue
+              Shop Packaging
             </Link>
             <Link
-              to="/catalog?availability=priced_only"
-              className="rounded-xl border border-slate-300 px-5 py-3 text-xs font-bold text-[#070A11] hover:bg-slate-50"
+              to="/catalog?fulfilment=LOCAL_FROZEN"
+              className="rounded-lg border border-[#E2E1DC] bg-white px-5 py-2.5 text-xs font-bold text-[#171717] hover:border-[#070A11]"
             >
-              View Priced / QA Test Items
+              Shop Frozen Foods
             </Link>
           </div>
         </div>
@@ -319,12 +318,12 @@ export function CartPage() {
           <div className="lg:col-span-8 space-y-6">
             {renderGroup(
               cart.packagingGroup,
-              "Fulfilment Group A · Packaging & Courier (Pan-India)",
+              "PACKAGING — Nationwide Shipping",
               false,
             )}
             {renderGroup(
               cart.frozenGroup,
-              "Fulfilment Group B · Frozen Cold-Chain (50 km Rayachoty)",
+              "FROZEN FOOD — Local Delivery",
               true,
             )}
 
@@ -346,7 +345,7 @@ export function CartPage() {
           </div>
 
           {/* Right: Coupon & Order Summary */}
-          <aside className="lg:col-span-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+          <aside className="lg:col-span-4 rounded-2xl border border-[#EAE9E4] bg-white p-6 shadow-xs space-y-5">
             <h2 className="text-lg font-extrabold text-[#070A11]">
               Order Summary
             </h2>

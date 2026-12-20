@@ -85,7 +85,9 @@ export function AccountPage() {
 
   if (loadingAuth || !user) {
     return (
-      <div className="h-64 animate-pulse rounded-3xl bg-white border border-slate-200" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
+        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
+      </div>
     );
   }
 
@@ -134,9 +136,9 @@ export function AccountPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-8">
       {/* Header Banner */}
-      <div className="rounded-3xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#E5B842]">
@@ -157,7 +159,7 @@ export function AccountPage() {
         <div className="flex flex-wrap gap-2.5">
           {user.role === "ADMIN" && (
             <Link
-              to="/admin/wholesale"
+              to="/admin"
               className="inline-flex items-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-xs font-bold text-[#070A11]"
             >
               <Shield className="h-4 w-4" />
@@ -487,19 +489,19 @@ export function AccountPage() {
       </div>
 
       {/* Saved Wishlist */}
-      <section className="space-y-4">
+      <section id="wishlist" className="scroll-mt-28 space-y-4">
         <div className="flex items-center gap-2">
           <Heart className="h-5 w-5 text-rose-600" />
-          <h2 className="text-xl font-extrabold text-[#070A11]">
+          <h2 className="text-xl font-extrabold text-[#171717]">
             Saved Wishlist ({wishlistItems.length})
           </h2>
         </div>
         {wishlistItems.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-[#D4D3CE] bg-white p-8 text-center text-sm text-[#737373]">
             Tap the heart icon on any product to save it to your wishlist.
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
             {wishlistItems.map((item) => (
               <ProductPreviewCard key={item.id} item={item} />
             ))}

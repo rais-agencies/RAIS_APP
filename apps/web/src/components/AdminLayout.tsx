@@ -59,47 +59,49 @@ export function AdminLayout({
 
   if (loadingAuth) {
     return (
-      <div className="space-y-4">
-        <div className="h-36 animate-pulse rounded-3xl bg-[#070A11]/90" />
-        <div className="h-72 animate-pulse rounded-3xl border border-slate-200 bg-white" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-4">
+        <div className="h-36 animate-pulse rounded-2xl bg-[#070A11]/90" />
+        <div className="h-72 animate-pulse rounded-2xl border border-[#EAE9E4] bg-white" />
       </div>
     );
   }
 
   if (!user || user.role !== "ADMIN") {
     return (
-      <div className="mx-auto max-w-lg space-y-4 rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#070A11] text-[#E5B842]">
-          <Lock className="h-7 w-7" />
-        </div>
-        <h1 className="text-xl font-extrabold text-[#070A11]">
-          Administrator Access Required
-        </h1>
-        <p className="text-sm text-slate-600">
-          {user
-            ? `Signed in as ${user.fullName} (${user.accountType}). An active RAIS administrator role is required to open the operations console.`
-            : "Sign in with an active RAIS administrator account to manage inventory, pricing, fulfilment, and business approvals."}
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Link
-            to={`/login?next=${encodeURIComponent(location.pathname)}`}
-            className="inline-flex items-center gap-2 rounded-2xl bg-[#070A11] px-5 py-2.5 text-sm font-bold text-[#E5B842] transition hover:bg-slate-900"
-          >
-            Sign In as Admin
-          </Link>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Back to Storefront
-          </Link>
+      <div className="mx-auto max-w-lg px-4 pt-10">
+        <div className="space-y-4 rounded-2xl border border-[#EAE9E4] bg-white p-8 text-center shadow-xs">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#070A11] text-[#E5B842]">
+            <Lock className="h-7 w-7" />
+          </div>
+          <h1 className="text-xl font-extrabold text-[#171717]">
+            Administrator Access Required
+          </h1>
+          <p className="text-sm text-[#737373]">
+            {user
+              ? `Signed in as ${user.fullName} (${user.accountType}). An active RAIS administrator role is required to open the operations console.`
+              : "Sign in with an active RAIS administrator account to manage inventory, pricing, fulfilment, and business approvals."}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              to={`/login?next=${encodeURIComponent(location.pathname)}`}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#070A11] px-5 py-2.5 text-sm font-bold text-[#E5B842] transition hover:bg-slate-900"
+            >
+              Sign In as Admin
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#EAE9E4] px-5 py-2.5 text-sm font-semibold text-[#171717] hover:bg-[#F7F7F5]"
+            >
+              Back to Storefront
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
       <section className="overflow-hidden rounded-3xl bg-[#070A11] text-white shadow-sm">
         <div className="flex flex-col gap-4 px-5 pt-6 pb-4 sm:flex-row sm:items-end sm:justify-between sm:px-7">
           <div className="space-y-1.5">

@@ -62,28 +62,32 @@ export function OrderDetailPage() {
 
   if (loadingAuth || loading) {
     return (
-      <div className="h-64 animate-pulse rounded-3xl bg-white border border-slate-200" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
+        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
+      </div>
     );
   }
 
   if (error || !order) {
     return (
-      <div className="rounded-3xl border border-rose-200 bg-rose-50 p-8 text-center space-y-3">
-        <h1 className="text-xl font-bold text-[#070A11]">
-          {error ?? "Order not found"}
-        </h1>
-        <Link
-          to="/orders"
-          className="inline-block rounded-xl bg-[#070A11] px-5 py-2.5 text-xs font-bold text-[#E5B842]"
-        >
-          Back to Order History
-        </Link>
+      <div className="mx-auto max-w-lg px-4 pt-10">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center space-y-3">
+          <h1 className="text-xl font-bold text-[#171717]">
+            {error ?? "Order not found"}
+          </h1>
+          <Link
+            to="/orders"
+            className="inline-block rounded-lg bg-[#070A11] px-5 py-2.5 text-xs font-bold text-[#E5B842]"
+          >
+            Back to Order History
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
       <nav
         aria-label="Breadcrumb"
         className="flex items-center gap-1.5 text-xs text-slate-500"
