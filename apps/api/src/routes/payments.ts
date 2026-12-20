@@ -13,30 +13,27 @@ paymentRoutes.get("/config", (c) => {
       methods: [
         {
           id: "COD",
-          label: "Cash on Delivery (COD)",
-          description: "Pay cash or UPI (9347453135@ybl) on verified delivery handover.",
+          label: "Cash or UPI on Delivery",
+          description: "Pay cash or scan UPI (9347453135@ybl) at verified delivery handover.",
           enabled: true,
           mode: "LIVE",
         },
-        {
-          id: "MANUAL_TEST",
-          label: "Manual / Test Payment Flow",
-          description:
-            "Stage 4 test flow — creates an order marked AWAITING_CONFIRMATION. Customers cannot self-mark payment as PAID.",
-          enabled: appEnv !== "production",
-          mode: "TEST",
-        },
+        ...(appEnv !== "production"
+          ? [
+              {
+                id: "MANUAL_TEST",
+                label: "Pay Later / Depot Confirmation",
+                description:
+                  "Places your order for phone & dispatch verification before payment collection.",
+                enabled: true,
+                mode: "TEST",
+              },
+            ]
+          : []),
         {
           id: "RAZORPAY",
-          label: "Razorpay (UPI / Cards / NetBanking)",
-          description: "Available once merchant gateway keys are configured in Stage 6.",
-          enabled: false,
-          mode: "UNCONFIGURED",
-        },
-        {
-          id: "CASHFREE",
-          label: "Cashfree Payments",
-          description: "Available once merchant gateway keys are configured in Stage 6.",
+          label: "Online UPI, Cards & NetBanking",
+          description: "Online instant checkout is currently unavailable; please pay on delivery or via RAIS depot confirmation.",
           enabled: false,
           mode: "UNCONFIGURED",
         },

@@ -45,15 +45,19 @@ adminOrdersRoutes.get("/orders", async (c) => {
        o.subtotal_paise, o.discount_paise, o.shipping_paise, o.tax_paise, o.total_paise,
        o.coupon_code, o.created_at,
        cp.full_name AS customer_name, u.phone AS customer_phone, u.email AS customer_email,
-       COALESCE(SUM(oi.quantity), 0) AS item_count,
-       GROUP_CONCAT(DISTINCT f.fulfilment_type) AS fulfilment_types_csv
+       COALESCE(
+         (SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.order_id = o.id),
+         0
+       ) AS item_count,
+       (
+         SELECT GROUP_CONCAT(DISTINCT f.fulfilment_type)
+         FROM fulfilments f
+         WHERE f.order_id = o.id
+       ) AS fulfilment_types_csv
      FROM orders o
      INNER JOIN users u ON u.id = o.user_id
      LEFT JOIN customer_profiles cp ON cp.user_id = u.id
-     LEFT JOIN order_items oi ON oi.order_id = o.id
-     LEFT JOIN fulfilments f ON f.order_id = o.id
      ${where}
-     GROUP BY o.id
      ORDER BY o.created_at DESC
      LIMIT 100`,
   )

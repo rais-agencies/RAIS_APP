@@ -4,6 +4,7 @@ import { INDIAN_PINCODE_REGEX, type CustomerAddress } from "@rais/shared";
 import { getClientIpHash, recordAuditLog } from "../lib/audit";
 import { generateId } from "../lib/crypto";
 import { requireAuth } from "../middleware/auth";
+import { queryCatalogItemsByIds } from "../services/catalog";
 import type { AppEnv } from "../types";
 
 export const accountRoutes = new Hono<AppEnv>();
@@ -220,6 +221,28 @@ accountRoutes.post("/addresses", async (c) => {
   );
 });
 
+accountRoutes.post("/addresses/:id/default", async (c) => {
+  const auth = c.get("auth")!;
+  const id = c.req.param("id");
+  const existing = await c.env.DB.prepare(
+    `SELECT id FROM addresses WHERE id = ? AND user_id = ? LIMIT 1`,
+  )
+    .bind(id, auth.user.id)
+    .first<{ id: string }>();
+  if (!existing) {
+    return c.json({ ok: false, error: "Address not found" }, 404);
+  }
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE addresses SET is_default = 0 WHERE user_id = ?`).bind(
+      auth.user.id,
+    ),
+    c.env.DB.prepare(
+      `UPDATE addresses SET is_default = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND user_id = ?`,
+    ).bind(id, auth.user.id),
+  ]);
+  return c.json({ ok: true, data: { updated: true } });
+});
+
 accountRoutes.delete("/addresses/:id", async (c) => {
   const auth = c.get("auth")!;
   const id = c.req.param("id");
@@ -227,6 +250,23 @@ accountRoutes.delete("/addresses/:id", async (c) => {
     .bind(id, auth.user.id)
     .run();
   return c.json({ ok: true, data: { deleted: true } });
+});
+
+accountRoutes.get("/wishlist", async (c) => {
+  const auth = c.get("auth")!;
+  const { results } = await c.env.DB.prepare(
+    `SELECT product_id FROM wishlists WHERE user_id = ? ORDER BY created_at DESC`,
+  )
+    .bind(auth.user.id)
+    .all<{ product_id: string }>();
+
+  const ids = results.map((r) => r.product_id);
+  const items = await queryCatalogItemsByIds(c.env.DB, ids, {
+    wholesaleApproved: auth.user.wholesaleApproved,
+    userId: auth.user.id,
+  });
+
+  return c.json({ ok: true, data: { items } });
 });
 
 accountRoutes.post("/wishlist/:productId", async (c) => {

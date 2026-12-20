@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  Edit3,
   MapPin,
   Percent,
   Power,
@@ -8,7 +9,14 @@ import {
   Snowflake,
   Truck,
 } from "lucide-react";
-import type { AdminCouponRecord, AdminDeliveryConfig } from "@rais/shared";
+import {
+  formatAuditAction,
+  formatCustomerTier,
+  formatIstDateTime,
+  formatShippingZone,
+  type AdminCouponRecord,
+  type AdminDeliveryConfig,
+} from "@rais/shared";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -456,7 +464,9 @@ export function AdminSettingsPage() {
                     <p className="font-mono text-sm font-extrabold text-[#070A11]">
                       {cpn.code}{" "}
                       <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] font-bold text-slate-700">
-                        {cpn.eligibleTier}
+                        {cpn.eligibleTier === "ALL"
+                          ? "All Customers"
+                          : formatCustomerTier(cpn.eligibleTier)}
                       </span>
                     </p>
                     <p className="text-slate-600">
@@ -598,7 +608,7 @@ export function AdminSettingsPage() {
                       >
                         <div className="flex items-center justify-between font-bold text-[#070A11]">
                           <span>
-                            {r.name} ({r.zoneCode})
+                            {r.name} ({formatShippingZone(r.zoneCode)})
                           </span>
                           <label className="inline-flex items-center gap-1 text-[11px]">
                             <input
@@ -777,9 +787,9 @@ export function AdminSettingsPage() {
                   }
                   className="rounded-xl border border-slate-300 bg-white px-3 py-2"
                 >
-                  <option value="LOCAL_AP_TG">LOCAL_AP_TG</option>
-                  <option value="SOUTH_INDIA">SOUTH_INDIA</option>
-                  <option value="REST_OF_INDIA">REST_OF_INDIA</option>
+                  <option value="LOCAL_AP_TG">Local AP &amp; Telangana</option>
+                  <option value="SOUTH_INDIA">South India</option>
+                  <option value="REST_OF_INDIA">Rest of India</option>
                 </select>
                 <input
                   required
@@ -828,7 +838,7 @@ export function AdminSettingsPage() {
                 </div>
               </form>
 
-              <div className="max-h-56 overflow-y-auto overflow-x-auto">
+              <div className="max-h-64 overflow-y-auto overflow-x-auto">
                 <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
                   <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 uppercase">
                     <tr>
@@ -837,11 +847,12 @@ export function AdminSettingsPage() {
                       <th className="px-3 py-2">Zone</th>
                       <th className="px-3 py-2">Coordinates</th>
                       <th className="px-3 py-2">Serviceability</th>
+                      <th className="px-3 py-2 text-right">Edit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {delivery.pincodes.map((pin) => (
-                      <tr key={pin.pincode}>
+                      <tr key={pin.pincode} className="hover:bg-slate-50">
                         <td className="px-3 py-2 font-mono font-bold text-[#070A11]">
                           {pin.pincode}
                         </td>
@@ -849,7 +860,7 @@ export function AdminSettingsPage() {
                           {pin.city}, {pin.district} ({pin.state})
                         </td>
                         <td className="px-3 py-2 font-semibold">
-                          {pin.zoneCode}
+                          {formatShippingZone(pin.zoneCode)}
                         </td>
                         <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
                           {pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)}
@@ -857,6 +868,26 @@ export function AdminSettingsPage() {
                         <td className="px-3 py-2">
                           {pin.packagingServiceable ? "Packaging OK" : "Blocked"}{" "}
                           · {pin.codAvailable ? "COD OK" : "Prepaid"}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPinCode(pin.pincode);
+                              setPinCity(pin.city);
+                              setPinDistrict(pin.district);
+                              setPinState(pin.state);
+                              setPinZone(pin.zoneCode);
+                              setPinLat(String(pin.latitude));
+                              setPinLng(String(pin.longitude));
+                              setPinPkgOk(pin.packagingServiceable);
+                              setPinCodOk(pin.codAvailable);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                            Edit
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -884,26 +915,45 @@ export function AdminSettingsPage() {
             </div>
 
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 text-xs">
-              {auditLogs.map((log) => (
-                <div key={log.id} className="py-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-[#070A11]">
-                      {log.action}{" "}
-                      <span className="font-normal text-slate-500">
-                        ({log.entity_type}: {log.entity_id})
+              {auditLogs.map((log) => {
+                let prettyPayload = log.after_json;
+                if (log.after_json) {
+                  try {
+                    prettyPayload = JSON.stringify(
+                      JSON.parse(log.after_json),
+                      null,
+                      2,
+                    );
+                  } catch {
+                    prettyPayload = log.after_json;
+                  }
+                }
+                return (
+                  <div key={log.id} className="py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-[#070A11]">
+                        {formatAuditAction(log.action)}{" "}
+                        <span className="font-normal text-slate-500">
+                          ({log.entity_type}: {log.entity_id})
+                        </span>
                       </span>
-                    </span>
-                    <span className="text-[11px] text-slate-500">
-                      {new Date(log.created_at).toLocaleString("en-IN")}
-                    </span>
+                      <span className="text-[11px] text-slate-500">
+                        {formatIstDateTime(log.created_at)}
+                      </span>
+                    </div>
+                    {prettyPayload && (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-[11px] font-semibold text-slate-500 hover:text-[#070A11]">
+                          View change details
+                        </summary>
+                        <pre className="mt-1.5 overflow-x-auto rounded-lg bg-slate-50 p-2.5 font-mono text-[11px] text-slate-700 border border-slate-200">
+                          {prettyPayload}
+                        </pre>
+                      </details>
+                    )}
                   </div>
-                  {log.after_json && (
-                    <p className="mt-1 truncate font-mono text-[11px] text-slate-600">
-                      {log.after_json}
-                    </p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         </div>

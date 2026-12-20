@@ -14,7 +14,7 @@ adminRoutes.use("*", requireAdmin);
 
 // Dashboard KPIs & Low-stock Alerts
 adminRoutes.get("/dashboard", async (c) => {
-  const [orderAgg, fulAgg, pendingWholesale, activeProd, lowStockRes] =
+  const [orderAgg, fulAgg, pendingWholesale, activeProd, lowStockCountRes, lowStockRes] =
     await Promise.all([
       c.env.DB.prepare(
         `SELECT
@@ -35,14 +35,27 @@ adminRoutes.get("/dashboard", async (c) => {
         `SELECT COUNT(*) AS cnt FROM business_applications WHERE status = 'PENDING'`,
       ).first<{ cnt: number }>(),
       c.env.DB.prepare(
-        `SELECT COUNT(*) AS cnt FROM products WHERE is_active = 1`,
+        `SELECT COUNT(*) AS cnt FROM products WHERE is_active = 1 AND is_sample_placeholder = 0`,
       ).first<{ cnt: number }>(),
       c.env.DB.prepare(
-        `SELECT p.id, p.sku, p.name, inv.stock_qty, inv.reserved_qty, inv.low_stock_threshold
-         FROM inventory inv
-         INNER JOIN products p ON p.id = inv.product_id
-         WHERE p.is_active = 1 AND (inv.stock_qty - inv.reserved_qty) <= inv.low_stock_threshold
-         ORDER BY (inv.stock_qty - inv.reserved_qty) ASC
+        `SELECT COUNT(*) AS cnt
+         FROM products p
+         LEFT JOIN inventory inv ON inv.product_id = p.id
+         WHERE p.is_active = 1
+           AND p.is_sample_placeholder = 0
+           AND COALESCE(inv.stock_qty - COALESCE(inv.reserved_qty, 0), 0) <= COALESCE(inv.low_stock_threshold, 10)`,
+      ).first<{ cnt: number }>(),
+      c.env.DB.prepare(
+        `SELECT p.id, p.sku, p.name,
+                COALESCE(inv.stock_qty, 0) AS stock_qty,
+                COALESCE(inv.reserved_qty, 0) AS reserved_qty,
+                COALESCE(inv.low_stock_threshold, 10) AS low_stock_threshold
+         FROM products p
+         LEFT JOIN inventory inv ON inv.product_id = p.id
+         WHERE p.is_active = 1
+           AND p.is_sample_placeholder = 0
+           AND COALESCE(inv.stock_qty - COALESCE(inv.reserved_qty, 0), 0) <= COALESCE(inv.low_stock_threshold, 10)
+         ORDER BY COALESCE(inv.stock_qty - COALESCE(inv.reserved_qty, 0), 0) ASC, p.name ASC
          LIMIT 20`,
       ).all<any>(),
     ]);
@@ -55,7 +68,10 @@ adminRoutes.get("/dashboard", async (c) => {
     packagingOrders: Number(fulAgg?.packaging_orders ?? 0),
     frozenOrders: Number(fulAgg?.frozen_orders ?? 0),
     pendingOrders: Number(orderAgg?.pending_orders ?? 0),
-    lowStockProductsCount: lowStockRes.results.length,
+    lowStockProductsCount:
+      lowStockCountRes?.cnt !== undefined
+        ? Number(lowStockCountRes.cnt)
+        : lowStockRes.results.length,
     pendingWholesaleCount: Number(pendingWholesale?.cnt ?? 0),
     activeProductsCount: Number(activeProd?.cnt ?? 0),
     lowStockItems: lowStockRes.results.map((r) => ({

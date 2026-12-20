@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   ArrowRight,
   Building2,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   RefreshCw,
   RotateCcw,
@@ -33,7 +35,7 @@ export function HomePage() {
     pinError,
     checkPincode,
   } = useDelivery();
-  const { user } = useAuth();
+  const { user, loadingAuth } = useAuth();
 
   const [storeData, setStoreData] = useState<StorefrontHomeResponse | null>(
     null,
@@ -45,6 +47,8 @@ export function HomePage() {
   const [nativeUrlDraft, setNativeUrlDraft] = useState(() =>
     getConfiguredApiBase(),
   );
+  const [showAdvancedEndpoint, setShowAdvancedEndpoint] = useState(false);
+  const brandsRailRef = useRef<HTMLDivElement>(null);
 
   const loadInitialData = useCallback(async () => {
     setLoadingHome(true);
@@ -56,7 +60,7 @@ export function HomePage() {
       setHomeError(
         error instanceof Error
           ? error.message
-          : "Could not connect to the RAIS Store API",
+          : "Could not connect to the RAIS Store server",
       );
     } finally {
       setLoadingHome(false);
@@ -64,8 +68,9 @@ export function HomePage() {
   }, []);
 
   useEffect(() => {
+    if (loadingAuth) return;
     void loadInitialData();
-  }, [loadInitialData, user?.wholesaleApproved]);
+  }, [loadInitialData, loadingAuth, user?.wholesaleApproved]);
 
   const highlightItems = useMemo(() => {
     if (!storeData) return [];
@@ -230,48 +235,44 @@ export function HomePage() {
 
             {isNativeApp() && (
               <div className="border-t border-rose-200/80 pt-3 space-y-2 text-xs">
-                <div className="font-bold text-rose-950">
-                  Android App API Endpoint ({getConfiguredApiBase() || "Not Set"})
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { label: "Wi-Fi LAN (192.168.1.3)", url: "http://192.168.1.3:8787" },
-                    { label: "USB ADB (127.0.0.1)", url: "http://127.0.0.1:8787" },
-                    { label: "Emulator (10.0.2.2)", url: "http://10.0.2.2:8787" },
-                  ].map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() => {
-                        setNativeUrlDraft(preset.url);
-                        setNativeApiBase(preset.url);
-                        window.location.reload();
-                      }}
-                      className="rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 font-semibold text-[#171717]"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="url"
-                    value={nativeUrlDraft}
-                    onChange={(e) => setNativeUrlDraft(e.target.value)}
-                    placeholder="http://192.168.1.3:8787 or https://api..."
-                    className="flex-1 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs text-[#171717]"
-                  />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-rose-800">
+                    Check your Wi-Fi / mobile data or contact RAIS support on{" "}
+                    <a href="tel:9347453135" className="font-bold underline">
+                      9347453135
+                    </a>
+                    .
+                  </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setNativeApiBase(nativeUrlDraft);
-                      window.location.reload();
-                    }}
-                    className="rounded-lg bg-[#070A11] px-3 py-1.5 font-bold text-[#E5B842]"
+                    onClick={() => setShowAdvancedEndpoint((v) => !v)}
+                    className="shrink-0 font-semibold text-rose-900 underline"
                   >
-                    Connect
+                    {showAdvancedEndpoint ? "Hide Settings" : "Server Settings"}
                   </button>
                 </div>
+
+                {showAdvancedEndpoint && (
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      type="url"
+                      value={nativeUrlDraft}
+                      onChange={(e) => setNativeUrlDraft(e.target.value)}
+                      placeholder="https://api.yourdomain.com"
+                      className="flex-1 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs text-[#171717]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNativeApiBase(nativeUrlDraft);
+                        window.location.reload();
+                      }}
+                      className="rounded-lg bg-[#070A11] px-3.5 py-2 font-bold text-[#E5B842]"
+                    >
+                      Save &amp; Retry
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -289,15 +290,48 @@ export function HomePage() {
                   Authorized food-service and frozen supply partners
                 </p>
               </div>
-              <Link
-                to="/catalog"
-                className="text-xs font-bold text-[#171717] hover:text-[#C59824] transition"
-              >
-                View All Brands →
-              </Link>
+              <div className="flex shrink-0 items-center gap-2">
+                <div className="hidden sm:flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      brandsRailRef.current?.scrollBy({
+                        left: -260,
+                        behavior: "smooth",
+                      })
+                    }
+                    aria-label="Scroll brands left"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E5E1] bg-white text-[#171717] hover:border-[#070A11] cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      brandsRailRef.current?.scrollBy({
+                        left: 260,
+                        behavior: "smooth",
+                      })
+                    }
+                    aria-label="Scroll brands right"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E5E1] bg-white text-[#171717] hover:border-[#070A11] cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+                <Link
+                  to="/catalog"
+                  className="shrink-0 whitespace-nowrap text-xs font-bold text-[#171717] hover:text-[#C59824] transition"
+                >
+                  View All Brands →
+                </Link>
+              </div>
             </div>
 
-            <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+            <div
+              ref={brandsRailRef}
+              className="no-scrollbar flex gap-3 overflow-x-auto pb-1 scroll-smooth"
+            >
               {featuredBrands.map((brand) => (
                 <Link
                   key={brand.id}
@@ -329,12 +363,13 @@ export function HomePage() {
                 Explore Categories
               </h2>
               <p className="text-xs sm:text-sm text-[#737373]">
-                8 dedicated packaging &amp; cold-chain frozen departments
+                {storeData?.stats.totalCategories ?? 8} dedicated packaging &amp;
+                cold-chain frozen departments
               </p>
             </div>
             <Link
               to="/catalog"
-              className="text-xs font-bold text-[#171717] hover:text-[#C59824] transition"
+              className="shrink-0 whitespace-nowrap text-xs font-bold text-[#171717] hover:text-[#C59824] transition"
             >
               Browse All →
             </Link>
@@ -477,7 +512,9 @@ export function HomePage() {
                   [
                     { key: "best_sellers", label: "Best Sellers" },
                     { key: "new_arrivals", label: "New Arrivals" },
-                    { key: "offers", label: "Offers" },
+                    ...(storeData.specialOffers.length > 0
+                      ? [{ key: "offers" as const, label: "Offers" }]
+                      : []),
                   ] as const
                 ).map((tab) => (
                   <button

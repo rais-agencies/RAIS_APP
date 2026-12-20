@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   CheckCircle2,
   Download,
@@ -7,7 +8,17 @@ import {
   Snowflake,
   Truck,
 } from "lucide-react";
-import type { OrderDetail, OrderFulfilmentView } from "@rais/shared";
+import {
+  formatCustomerTier,
+  formatDedupedAddressLine,
+  formatFulfilmentStatus,
+  formatIstDateTime,
+  formatOrderStatus,
+  formatPaymentMethod,
+  formatPaymentStatus,
+  type OrderDetail,
+  type OrderFulfilmentView,
+} from "@rais/shared";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -34,13 +45,18 @@ interface FulfilmentDraft {
 
 export function AdminOrdersPage() {
   const { user, loadingAuth } = useAuth();
+  const [searchParams] = useSearchParams();
+  const requestedOrderId = searchParams.get("orderId");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [paymentFilter, setPaymentFilter] = useState("ALL");
   const [tierFilter, setTierFilter] = useState("ALL");
+  const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
 
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    requestedOrderId,
+  );
   const [detail, setDetail] = useState<OrderDetail | null>(null);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -111,10 +127,20 @@ export function AdminOrdersPage() {
         q: q.trim() || undefined,
       });
       setOrders(res.orders);
-      if (res.orders.length > 0 && !selectedId) {
-        const firstId = res.orders[0]!.id;
-        setSelectedId(firstId);
-        void loadOrderDetail(firstId);
+      const preferredId = requestedOrderId ?? selectedId;
+      const matched =
+        preferredId && res.orders.some((o) => o.id === preferredId)
+          ? preferredId
+          : null;
+      if (res.orders.length > 0) {
+        const nextId = matched ?? res.orders[0]!.id;
+        if (nextId !== selectedId || !detail) {
+          setSelectedId(nextId);
+          void loadOrderDetail(nextId);
+        }
+      } else {
+        setSelectedId(null);
+        setDetail(null);
       }
     } catch (err) {
       setBanner({
@@ -124,7 +150,14 @@ export function AdminOrdersPage() {
     } finally {
       setLoadingList(false);
     }
-  }, [user, statusFilter, paymentFilter, tierFilter, q, selectedId, loadOrderDetail]);
+  }, [user, statusFilter, paymentFilter, tierFilter, q, selectedId, requestedOrderId, detail, loadOrderDetail]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setQ(qInput);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [qInput]);
 
   useEffect(() => {
     if (!loadingAuth) {
@@ -150,7 +183,7 @@ export function AdminOrdersPage() {
       });
       setBanner({
         type: "ok",
-        text: `Updated order ${detail.orderNumber} status to ${orderStatusDraft}.`,
+        text: `Updated order ${detail.orderNumber} status to ${formatOrderStatus(orderStatusDraft)}.`,
       });
       await Promise.all([loadOrders(), loadOrderDetail(detail.id)]);
     } catch (err) {
@@ -174,7 +207,7 @@ export function AdminOrdersPage() {
       });
       setBanner({
         type: "ok",
-        text: `Updated payment status for ${detail.orderNumber} to ${paymentStatusDraft}.`,
+        text: `Updated payment status for ${detail.orderNumber} to ${formatPaymentStatus(paymentStatusDraft)}.`,
       });
       await Promise.all([loadOrders(), loadOrderDetail(detail.id)]);
     } catch (err) {
@@ -215,7 +248,7 @@ export function AdminOrdersPage() {
           f.fulfilmentType === "NATIONAL_PACKAGING"
             ? "Packaging Courier"
             : "Local 50 km Frozen"
-        } fulfilment to ${draft.status}.`,
+        } fulfilment to ${formatFulfilmentStatus(draft.status)}.`,
       });
       await Promise.all([loadOrders(), loadOrderDetail(detail.id)]);
     } catch (err) {
@@ -266,8 +299,8 @@ export function AdminOrdersPage() {
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
+            value={qInput}
+            onChange={(e) => setQInput(e.target.value)}
             placeholder="Order #, customer name, phone..."
             className="w-full rounded-xl border border-slate-300 py-2 pr-3 pl-9 text-xs"
           />
@@ -279,13 +312,13 @@ export function AdminOrdersPage() {
           className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
         >
           <option value="ALL">All Order Statuses</option>
-          <option value="PENDING">PENDING</option>
-          <option value="CONFIRMED">CONFIRMED</option>
-          <option value="PROCESSING">PROCESSING</option>
-          <option value="PARTIALLY_DISPATCHED">PARTIALLY_DISPATCHED</option>
-          <option value="COMPLETED">COMPLETED</option>
-          <option value="CANCELLED">CANCELLED</option>
-          <option value="REFUNDED">REFUNDED</option>
+          <option value="PENDING">Pending</option>
+          <option value="CONFIRMED">Confirmed</option>
+          <option value="PROCESSING">Processing</option>
+          <option value="PARTIALLY_DISPATCHED">Partially Dispatched</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="CANCELLED">Cancelled</option>
+          <option value="REFUNDED">Refunded</option>
         </select>
         <select
           aria-label="Filter by payment status"
@@ -294,11 +327,11 @@ export function AdminOrdersPage() {
           className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
         >
           <option value="ALL">All Payment Statuses</option>
-          <option value="PENDING">PENDING</option>
-          <option value="AWAITING_CONFIRMATION">AWAITING_CONFIRMATION</option>
-          <option value="PAID">PAID</option>
-          <option value="FAILED">FAILED</option>
-          <option value="REFUNDED">REFUNDED</option>
+          <option value="PENDING">Pending</option>
+          <option value="AWAITING_CONFIRMATION">Awaiting Confirmation</option>
+          <option value="PAID">Paid</option>
+          <option value="FAILED">Failed</option>
+          <option value="REFUNDED">Refunded</option>
         </select>
         <select
           aria-label="Filter by customer tier"
@@ -354,7 +387,8 @@ export function AdminOrdersPage() {
                           active ? "text-slate-300" : "text-slate-500"
                         }`}
                       >
-                        {ord.customerName} · {ord.customerTier}
+                        {ord.customerName} ·{" "}
+                        {formatCustomerTier(ord.customerTier)}
                       </p>
                     </div>
                     <p className="text-sm font-extrabold">
@@ -370,7 +404,7 @@ export function AdminOrdersPage() {
                           : "bg-slate-100 text-slate-700"
                       }`}
                     >
-                      {ord.status}
+                      {formatOrderStatus(ord.status)}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 ${
@@ -379,7 +413,8 @@ export function AdminOrdersPage() {
                           : "bg-amber-100 text-amber-800"
                       }`}
                     >
-                      {ord.paymentMethod}: {ord.paymentStatus}
+                      {formatPaymentMethod(ord.paymentMethod)}:{" "}
+                      {formatPaymentStatus(ord.paymentStatus)}
                     </span>
                     {ord.fulfilmentTypes.map((ft) => (
                       <span
@@ -422,8 +457,8 @@ export function AdminOrdersPage() {
                       {detail.orderNumber}
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Placed {new Date(detail.createdAt).toLocaleString("en-IN")}{" "}
-                      · Tier: {detail.customerTier}
+                      Placed {formatIstDateTime(detail.createdAt)} ·{" "}
+                      {formatCustomerTier(detail.customerTier)}
                     </p>
                   </div>
                   <div className="text-right">
@@ -449,13 +484,14 @@ export function AdminOrdersPage() {
                       {detail.shippingAddress.phone}
                     </p>
                     <p className="mt-0.5">
-                      {detail.shippingAddress.line1}
-                      {detail.shippingAddress.line2
-                        ? `, ${detail.shippingAddress.line2}`
-                        : ""}
-                      , {detail.shippingAddress.city},{" "}
-                      {detail.shippingAddress.district},{" "}
-                      {detail.shippingAddress.state} –{" "}
+                      {formatDedupedAddressLine([
+                        detail.shippingAddress.line1,
+                        detail.shippingAddress.line2,
+                        detail.shippingAddress.city,
+                        detail.shippingAddress.district,
+                        detail.shippingAddress.state,
+                      ])}{" "}
+                      –{" "}
                       <span className="font-bold">
                         {detail.shippingAddress.pincode}
                       </span>
@@ -475,15 +511,15 @@ export function AdminOrdersPage() {
                       onChange={(e) => setOrderStatusDraft(e.target.value)}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"
                     >
-                      <option value="PENDING">PENDING</option>
-                      <option value="CONFIRMED">CONFIRMED</option>
-                      <option value="PROCESSING">PROCESSING</option>
+                      <option value="PENDING">Pending</option>
+                      <option value="CONFIRMED">Confirmed</option>
+                      <option value="PROCESSING">Processing</option>
                       <option value="PARTIALLY_DISPATCHED">
-                        PARTIALLY_DISPATCHED
+                        Partially Dispatched
                       </option>
-                      <option value="COMPLETED">COMPLETED</option>
-                      <option value="CANCELLED">CANCELLED</option>
-                      <option value="REFUNDED">REFUNDED</option>
+                      <option value="COMPLETED">Completed</option>
+                      <option value="CANCELLED">Cancelled</option>
+                      <option value="REFUNDED">Refunded</option>
                     </select>
                     <input
                       type="text"
@@ -527,15 +563,15 @@ export function AdminOrdersPage() {
                       onChange={(e) => setPaymentStatusDraft(e.target.value)}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"
                     >
-                      <option value="PENDING">PENDING</option>
+                      <option value="PENDING">Pending</option>
                       <option value="AWAITING_CONFIRMATION">
-                        AWAITING_CONFIRMATION
+                        Awaiting Confirmation
                       </option>
-                      <option value="PAID">PAID</option>
-                      <option value="FAILED">FAILED</option>
-                      <option value="REFUNDED">REFUNDED</option>
+                      <option value="PAID">Paid</option>
+                      <option value="FAILED">Failed</option>
+                      <option value="REFUNDED">Refunded</option>
                       <option value="PARTIALLY_REFUNDED">
-                        PARTIALLY_REFUNDED
+                        Partially Refunded
                       </option>
                     </select>
                     <input
@@ -600,7 +636,7 @@ export function AdminOrdersPage() {
                         </div>
                       </div>
                       <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-                        {f.status}
+                        {formatFulfilmentStatus(f.status)}
                       </span>
                     </div>
 
@@ -635,12 +671,12 @@ export function AdminOrdersPage() {
                             }
                             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
                           >
-                            <option value="PENDING">PENDING</option>
-                            <option value="PACKED">PACKED</option>
-                            <option value="DISPATCHED">DISPATCHED</option>
-                            <option value="IN_TRANSIT">IN_TRANSIT</option>
-                            <option value="DELIVERED">DELIVERED</option>
-                            <option value="CANCELLED">CANCELLED</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="PACKED">Packed</option>
+                            <option value="DISPATCHED">Dispatched</option>
+                            <option value="IN_TRANSIT">In Transit</option>
+                            <option value="DELIVERED">Delivered</option>
+                            <option value="CANCELLED">Cancelled</option>
                           </select>
                         </label>
                         <label className="text-xs font-semibold text-slate-700">
@@ -700,13 +736,13 @@ export function AdminOrdersPage() {
                             }
                             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
                           >
-                            <option value="PENDING">PENDING</option>
-                            <option value="PACKED">PACKED</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="PACKED">Packed</option>
                             <option value="OUT_FOR_DELIVERY">
-                              OUT_FOR_DELIVERY
+                              Out for Delivery
                             </option>
-                            <option value="DELIVERED">DELIVERED</option>
-                            <option value="CANCELLED">CANCELLED</option>
+                            <option value="DELIVERED">Delivered</option>
+                            <option value="CANCELLED">Cancelled</option>
                           </select>
                         </label>
                         <label className="text-xs font-semibold text-slate-700">

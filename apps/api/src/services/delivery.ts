@@ -102,7 +102,7 @@ export async function checkDeliveryByPincode(
         freeAbovePaise: null,
         estimatedDeliveryText: "Requires PIN directory verification",
         message:
-          "This PIN code is not yet configured in the RAIS courier directory. Contact RAIS on 9347453135 or add it in Admin.",
+          "This PIN code is not yet covered in the standard courier directory. Please verify your PIN or call RAIS Agencies on 9347453135.",
       },
       frozen: {
         eligible: false,

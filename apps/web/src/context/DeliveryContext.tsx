@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -38,12 +39,16 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
 
+  const requestSeqRef = useRef(0);
+
   const checkPincode = useCallback(async (rawPin: string) => {
     const clean = rawPin.trim();
+    const seq = ++requestSeqRef.current;
     setCheckingPin(true);
     setPinError(null);
     try {
       const result = await checkDeliveryPincode(clean);
+      if (seq !== requestSeqRef.current) return;
       setActiveDelivery(result);
       try {
         window.localStorage.setItem(PIN_STORAGE_KEY, result.pincode);
@@ -51,11 +56,14 @@ export function DeliveryProvider({ children }: { children: ReactNode }) {
         // Ignore storage errors in private mode
       }
     } catch (error) {
+      if (seq !== requestSeqRef.current) return;
       setPinError(
         error instanceof Error ? error.message : "Failed to verify PIN code",
       );
     } finally {
-      setCheckingPin(false);
+      if (seq === requestSeqRef.current) {
+        setCheckingPin(false);
+      }
     }
   }, []);
 

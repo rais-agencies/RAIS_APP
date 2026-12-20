@@ -9,7 +9,16 @@ import {
   Snowflake,
   Truck,
 } from "lucide-react";
-import type { OrderDetail } from "@rais/shared";
+import {
+  formatCustomerTier,
+  formatDedupedAddressLine,
+  formatFulfilmentStatus,
+  formatIstDateTime,
+  formatOrderStatus,
+  formatPaymentMethod,
+  formatPaymentStatus,
+  type OrderDetail,
+} from "@rais/shared";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import {
@@ -113,8 +122,8 @@ export function OrderDetailPage() {
               Order Confirmed — {order.orderNumber}
             </h2>
             <p className="mt-1 text-xs text-emerald-900">
-              Your order has been recorded with immutable item price snapshots
-              and separate fulfilment groups.
+              Your order has been confirmed with separate fulfilment tracking for
+              packaging and frozen items.
             </p>
           </div>
         </div>
@@ -123,15 +132,16 @@ export function OrderDetailPage() {
       <div className="rounded-3xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-bold uppercase tracking-wider text-[#E5B842]">
-            {order.customerTier} ORDER · {order.paymentMethod}
+            {formatCustomerTier(order.customerTier)} ·{" "}
+            {formatPaymentMethod(order.paymentMethod)}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold">
             {order.orderNumber}
           </h1>
           <div className="text-xs text-slate-300">
-            Placed on {order.createdAt.slice(0, 19).replace("T", " ")} UTC ·
-            Status: <strong>{order.status}</strong> · Payment:{" "}
-            <strong>{order.paymentStatus}</strong>
+            Placed on {formatIstDateTime(order.createdAt)} · Status:{" "}
+            <strong>{formatOrderStatus(order.status)}</strong> · Payment:{" "}
+            <strong>{formatPaymentStatus(order.paymentStatus)}</strong>
           </div>
         </div>
 
@@ -169,7 +179,7 @@ export function OrderDetailPage() {
                   </span>
                 </div>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-[#070A11]">
-                  Fulfilment Status: {ful.status}
+                  Fulfilment Status: {formatFulfilmentStatus(ful.status)}
                 </span>
               </div>
 
@@ -199,7 +209,9 @@ export function OrderDetailPage() {
                   </span>
                   <span>
                     Local Dispatch Status:{" "}
-                    <strong>{ful.localDelivery.status}</strong>
+                    <strong>
+                      {formatFulfilmentStatus(ful.localDelivery.status)}
+                    </strong>
                   </span>
                   {ful.localDelivery.deliverySlot && (
                     <span>
@@ -246,12 +258,14 @@ export function OrderDetailPage() {
             {order.shippingAddress.recipientName} ({order.shippingAddress.label})
           </div>
           <div className="text-xs text-slate-600 leading-relaxed">
-            {order.shippingAddress.line1}
-            {order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ""}
-            <br />
-            {order.shippingAddress.city}, {order.shippingAddress.district},{" "}
-            {order.shippingAddress.state} –{" "}
-            <strong>{order.shippingAddress.pincode}</strong>
+            {formatDedupedAddressLine([
+              order.shippingAddress.line1,
+              order.shippingAddress.line2,
+              order.shippingAddress.city,
+              order.shippingAddress.district,
+              order.shippingAddress.state,
+            ])}{" "}
+            – <strong>{order.shippingAddress.pincode}</strong>
             <br />
             Phone: {order.shippingAddress.phone}
           </div>

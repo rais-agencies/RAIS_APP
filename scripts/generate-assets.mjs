@@ -50,50 +50,47 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function generateRaisPngIcon(size) {
-  const buf = Buffer.alloc(size * size * 4);
-  const bg = [7, 10, 17, 255]; // #070A11
+function drawRaisCube(buf, canvasWidth, canvasHeight, iconSize) {
+  const cx = canvasWidth / 2;
+  const cy = canvasHeight / 2;
+  const r = iconSize * 0.3;
   const gold = [229, 184, 66, 255]; // #E5B842
   const frost = [56, 189, 248, 255]; // #38BDF8
   const white = [255, 255, 255, 255];
 
   function setPixel(x, y, color) {
-    if (x < 0 || y < 0 || x >= size || y >= size) return;
-    const idx = (y * size + x) * 4;
+    const px = Math.round(x);
+    const py = Math.round(y);
+    if (px < 0 || py < 0 || px >= canvasWidth || py >= canvasHeight) return;
+    const idx = (py * canvasWidth + px) * 4;
     buf[idx] = color[0];
     buf[idx + 1] = color[1];
     buf[idx + 2] = color[2];
     buf[idx + 3] = color[3];
   }
 
-  // Fill background
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      setPixel(x, y, bg);
-    }
-  }
+  const startX = Math.max(0, Math.floor(cx - iconSize * 0.52));
+  const endX = Math.min(canvasWidth - 1, Math.ceil(cx + iconSize * 0.52));
+  const startY = Math.max(0, Math.floor(cy - iconSize * 0.52));
+  const endY = Math.min(canvasHeight - 1, Math.ceil(cy + iconSize * 0.52));
 
-  // Draw isometric cube emblem representing packaging + cold chain
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = size * 0.3;
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
+  for (let y = startY; y <= endY; y++) {
+    for (let x = startX; x <= endX; x++) {
       const dx = x - cx;
       const dy = y - cy;
+      const localX = dx + iconSize / 2;
+      const localY = dy + iconSize / 2;
 
-      // Subtle gold rounded border ring
-      const margin = size * 0.07;
-      const inner = size - margin;
+      const margin = iconSize * 0.07;
+      const inner = iconSize - margin;
       if (
-        (x >= margin && x <= inner && (Math.abs(y - margin) < size * 0.012 || Math.abs(y - inner) < size * 0.012)) ||
-        (y >= margin && y <= inner && (Math.abs(x - margin) < size * 0.012 || Math.abs(x - inner) < size * 0.012))
+        (localX >= margin && localX <= inner && (Math.abs(localY - margin) < iconSize * 0.012 || Math.abs(localY - inner) < iconSize * 0.012)) ||
+        (localY >= margin && localY <= inner && (Math.abs(localX - margin) < iconSize * 0.012 || Math.abs(localX - inner) < iconSize * 0.012))
       ) {
         setPixel(x, y, [229, 184, 66, 160]);
       }
 
-      // Top diamond (Gold): |dx| / (r*0.92) + |dy + r*0.36| / (r*0.48) <= 1
+      // Top diamond (Gold)
       if (Math.abs(dx) / (r * 0.92) + Math.abs(dy + r * 0.36) / (r * 0.48) <= 1) {
         setPixel(x, y, gold);
       }
@@ -101,7 +98,7 @@ function generateRaisPngIcon(size) {
       // Left face (White)
       if (
         dx >= -r * 0.92 &&
-        dx <= -size * 0.015 &&
+        dx <= -iconSize * 0.015 &&
         dy >= (dx + r * 0.92) * 0.52 - r * 0.34 &&
         dy <= (dx + r * 0.92) * 0.52 + r * 0.44
       ) {
@@ -110,7 +107,7 @@ function generateRaisPngIcon(size) {
 
       // Right face (Frost Blue)
       if (
-        dx >= size * 0.015 &&
+        dx >= iconSize * 0.015 &&
         dx <= r * 0.92 &&
         dy >= (r * 0.92 - dx) * 0.52 - r * 0.34 &&
         dy <= (r * 0.92 - dx) * 0.52 + r * 0.44
@@ -119,14 +116,61 @@ function generateRaisPngIcon(size) {
       }
     }
   }
+}
 
+function generateRaisPngIcon(size) {
+  const buf = Buffer.alloc(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const idx = i * 4;
+    buf[idx] = 7;
+    buf[idx + 1] = 10;
+    buf[idx + 2] = 17;
+    buf[idx + 3] = 255;
+  }
+  drawRaisCube(buf, size, size, size);
   return encodePng(size, size, buf);
+}
+
+function generateRaisSplashPng(width, height) {
+  const buf = Buffer.alloc(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const idx = i * 4;
+    buf[idx] = 7;
+    buf[idx + 1] = 10;
+    buf[idx + 2] = 17;
+    buf[idx + 3] = 255;
+  }
+  const emblemSize = Math.round(Math.min(width, height) * 0.34);
+  drawRaisCube(buf, width, height, emblemSize);
+  return encodePng(width, height, buf);
 }
 
 const iconsDir = path.resolve("apps/web/public/icons");
 fs.mkdirSync(iconsDir, { recursive: true });
 fs.writeFileSync(path.join(iconsDir, "icon-192.png"), generateRaisPngIcon(192));
 fs.writeFileSync(path.join(iconsDir, "icon-512.png"), generateRaisPngIcon(512));
+
+const androidResDir = path.resolve("apps/web/android/app/src/main/res");
+if (fs.existsSync(androidResDir)) {
+  const splashTargets = [
+    { dir: "drawable", w: 480, h: 320 },
+    { dir: "drawable-land-mdpi", w: 480, h: 320 },
+    { dir: "drawable-land-hdpi", w: 800, h: 480 },
+    { dir: "drawable-land-xhdpi", w: 1280, h: 720 },
+    { dir: "drawable-land-xxhdpi", w: 1600, h: 960 },
+    { dir: "drawable-land-xxxhdpi", w: 1920, h: 1280 },
+    { dir: "drawable-port-mdpi", w: 320, h: 480 },
+    { dir: "drawable-port-hdpi", w: 480, h: 800 },
+    { dir: "drawable-port-xhdpi", w: 720, h: 1280 },
+    { dir: "drawable-port-xxhdpi", w: 960, h: 1600 },
+    { dir: "drawable-port-xxxhdpi", w: 1280, h: 1920 },
+  ];
+  for (const t of splashTargets) {
+    const outDir = path.join(androidResDir, t.dir);
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, "splash.png"), generateRaisSplashPng(t.w, t.h));
+  }
+}
 
 const placeholdersDir = path.resolve("apps/web/public/assets/placeholders");
 fs.mkdirSync(placeholdersDir, { recursive: true });
@@ -233,7 +277,7 @@ for (const item of items) {
   ${item.glyph}
   <rect x="0" y="254" width="400" height="46" fill="#070A11" fill-opacity="0.88"/>
   <text x="200" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">${safeTitle}</text>
-  <text x="200" y="290" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.7" fill="#E5B842">SAMPLE PLACEHOLDER · REPLACE WITH RAIS PHOTO</text>
+  <text x="200" y="290" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.7" fill="#E5B842">RAIS AGENCIES · RAYACHOTY</text>
 </svg>`;
   fs.writeFileSync(path.join(placeholdersDir, item.file), svg);
 }
@@ -241,17 +285,17 @@ for (const item of items) {
 const extraGalleryViews = [
   {
     file: "packaging-spec-view.svg",
-    zone: "COURIER PACKAGING SPEC",
-    title: "Bulk Carton & Dispatch View",
-    subtitle: "Weight-slab Pan-India courier ready",
+    zone: "PAN-INDIA PACKAGING",
+    title: "Food-Service Packaging",
+    subtitle: "Weight-slab Pan-India courier dispatch",
     accent: "#E5B842",
     bg: "#0F172A",
   },
   {
     file: "frozen-coldchain-view.svg",
-    zone: "-18°C COLD-CHAIN SPEC",
-    title: "Insulated Local Dispatch View",
-    subtitle: "50 km Rayachoty direct temperature control",
+    zone: "-18°C COLD CHAIN",
+    title: "Frozen Food Supply",
+    subtitle: "50 km Rayachoty insulated local dispatch",
     accent: "#38BDF8",
     bg: "#081423",
   },
@@ -263,11 +307,10 @@ for (const view of extraGalleryViews) {
   <rect x="34" y="54" width="332" height="176" rx="16" fill="none" stroke="${view.accent}" stroke-opacity="0.4" stroke-dasharray="6 4" stroke-width="2"/>
   <rect x="20" y="18" width="210" height="26" rx="13" fill="${view.accent}" fill-opacity="0.16" stroke="${view.accent}" stroke-opacity="0.5"/>
   <text x="125" y="35" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="${view.accent}">${escapeXml(view.zone)}</text>
-  <text x="200" y="128" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">${escapeXml(view.title)}</text>
-  <text x="200" y="156" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E1">${escapeXml(view.subtitle)}</text>
-  <text x="200" y="196" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600" fill="${view.accent}">Secondary gallery view · Pack &amp; fulfilment notes</text>
+  <text x="200" y="132" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">${escapeXml(view.title)}</text>
+  <text x="200" y="160" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E1">${escapeXml(view.subtitle)}</text>
   <rect x="0" y="254" width="400" height="46" fill="#070A11" fill-opacity="0.88"/>
-  <text x="200" y="280" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.7" fill="#E5B842">SAMPLE SPEC PLACEHOLDER · REPLACE WITH RAIS GALLERY PHOTO</text>
+  <text x="200" y="280" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.7" fill="#E5B842">RAIS AGENCIES · OFFICIAL CATALOG</text>
 </svg>`;
   fs.writeFileSync(path.join(placeholdersDir, view.file), svg);
 }

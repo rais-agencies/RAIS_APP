@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -26,6 +26,12 @@ export function DeliveryChecker({
   onCheckPincode,
 }: DeliveryCheckerProps) {
   const [inputPin, setInputPin] = useState(result?.pincode ?? "516269");
+
+  useEffect(() => {
+    if (result?.pincode) {
+      setInputPin(result.pincode);
+    }
+  }, [result?.pincode]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

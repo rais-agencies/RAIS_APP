@@ -19,21 +19,103 @@ function getViewer(auth: AppEnv["Variables"]["auth"]) {
   };
 }
 
+async function resolvePersistedCouponCode(
+  db: D1Database,
+  cartId: string | null,
+  explicitCoupon: string | undefined,
+): Promise<string | null> {
+  if (explicitCoupon !== undefined) {
+    const trimmed = explicitCoupon.trim().toUpperCase();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  if (!cartId) return null;
+  const row = await db
+    .prepare(`SELECT coupon_code FROM carts WHERE id = ? LIMIT 1`)
+    .bind(cartId)
+    .first<{ coupon_code: string | null }>()
+    .catch(() => null);
+  return row?.coupon_code?.trim() || null;
+}
+
+async function syncCartCouponColumn(
+  db: D1Database,
+  cartId: string | null,
+  nextCoupon: string | null,
+): Promise<void> {
+  if (!cartId) return;
+  await db
+    .prepare(
+      `UPDATE carts SET coupon_code = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
+    )
+    .bind(nextCoupon, cartId)
+    .run()
+    .catch(() => undefined);
+}
+
 cartRoutes.get("/", async (c) => {
   const auth = c.get("auth");
   const guestToken = extractGuestCartToken(c.req.raw);
   const pincode = c.req.query("pincode") ?? null;
-  const couponCode = c.req.query("coupon") ?? null;
+  const couponParam = c.req.query("coupon");
   const packagingOnly = c.req.query("packagingOnly") === "1";
 
   const { cartId } = await resolveActiveCart(c.env.DB, auth, guestToken, false);
+  const effectiveCoupon = await resolvePersistedCouponCode(
+    c.env.DB,
+    cartId,
+    couponParam,
+  );
   const summary = await evaluateCartSummary(c.env.DB, {
     cartId,
     pincode,
-    couponCode,
+    couponCode: effectiveCoupon,
     viewer: getViewer(auth),
     packagingOnly,
   });
+
+  if (couponParam !== undefined && cartId) {
+    await syncCartCouponColumn(
+      c.env.DB,
+      cartId,
+      summary.appliedCoupon ? summary.appliedCoupon.code : null,
+    );
+  }
+
+  return c.json({ ok: true, data: summary });
+});
+
+const couponBodySchema = z.object({
+  couponCode: z.string().trim().max(40),
+  pincode: z.string().trim().optional(),
+  packagingOnly: z.boolean().optional(),
+});
+
+cartRoutes.put("/coupon", async (c) => {
+  const auth = c.get("auth");
+  const guestToken = extractGuestCartToken(c.req.raw);
+  const body = await c.req.json().catch(() => null);
+  const parsed = couponBodySchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: "Invalid coupon code" }, 400);
+  }
+
+  const { cartId } = await resolveActiveCart(c.env.DB, auth, guestToken, false);
+  const cleanCode = parsed.data.couponCode.trim().toUpperCase();
+  const summary = await evaluateCartSummary(c.env.DB, {
+    cartId,
+    pincode: parsed.data.pincode ?? null,
+    couponCode: cleanCode || null,
+    viewer: getViewer(auth),
+    packagingOnly: Boolean(parsed.data.packagingOnly),
+  });
+
+  if (cartId) {
+    await syncCartCouponColumn(
+      c.env.DB,
+      cartId,
+      summary.appliedCoupon ? summary.appliedCoupon.code : null,
+    );
+  }
 
   return c.json({ ok: true, data: summary });
 });
@@ -166,10 +248,15 @@ cartRoutes.post("/items", async (c) => {
     c.header("X-Cart-Token", newGuestToken);
   }
 
+  const persistedCoupon = await resolvePersistedCouponCode(
+    c.env.DB,
+    cartId,
+    parsed.data.couponCode,
+  );
   const summary = await evaluateCartSummary(c.env.DB, {
     cartId,
     pincode: parsed.data.pincode ?? null,
-    couponCode: parsed.data.couponCode ?? null,
+    couponCode: persistedCoupon,
     viewer,
   });
 
@@ -262,10 +349,15 @@ cartRoutes.patch("/items/:productId", async (c) => {
       .run();
   }
 
+  const persistedCoupon = await resolvePersistedCouponCode(
+    c.env.DB,
+    cartId,
+    parsed.data.couponCode,
+  );
   const summary = await evaluateCartSummary(c.env.DB, {
     cartId,
     pincode: parsed.data.pincode ?? null,
-    couponCode: parsed.data.couponCode ?? null,
+    couponCode: persistedCoupon,
     viewer,
   });
 
@@ -288,10 +380,16 @@ cartRoutes.delete("/items/:productId", async (c) => {
       .run();
   }
 
+  const couponParam = c.req.query("coupon");
+  const persistedCoupon = await resolvePersistedCouponCode(
+    c.env.DB,
+    cartId,
+    couponParam,
+  );
   const summary = await evaluateCartSummary(c.env.DB, {
     cartId,
     pincode,
-    couponCode,
+    couponCode: persistedCoupon,
     viewer: getViewer(auth),
   });
 
@@ -306,6 +404,7 @@ cartRoutes.delete("/", async (c) => {
     await c.env.DB.prepare(`DELETE FROM cart_items WHERE cart_id = ?`)
       .bind(cartId)
       .run();
+    await syncCartCouponColumn(c.env.DB, cartId, null);
   }
   const summary = await evaluateCartSummary(c.env.DB, {
     cartId,

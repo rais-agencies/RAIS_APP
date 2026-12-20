@@ -143,14 +143,14 @@ export function ProductPreviewCard({
           disabled={savingWish}
           onClick={() => void handleWishlistClick()}
           aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
-          className={`absolute right-2.5 top-2.5 rounded-full p-1.5 transition cursor-pointer ${
+          className={`absolute right-2 top-2 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full transition cursor-pointer ${
             isWishlisted
               ? "bg-rose-600 text-white shadow-xs"
-              : "bg-[#F7F7F5]/90 text-[#737373] hover:bg-white hover:text-rose-600"
+              : "bg-[#F7F7F5]/95 text-[#737373] hover:bg-white hover:text-rose-600"
           }`}
         >
           <Heart
-            className={`h-3.5 w-3.5 ${isWishlisted ? "fill-current" : ""}`}
+            className={`h-4 w-4 ${isWishlisted ? "fill-current" : ""}`}
             aria-hidden="true"
           />
         </button>
@@ -171,7 +171,7 @@ export function ProductPreviewCard({
           </div>
 
           <Link to={`/products/${item.slug}`} className="block">
-            <h3 className="line-clamp-2 min-h-[2.45rem] text-xs sm:text-sm font-semibold leading-snug text-[#171717] group-hover:text-[#C59824] transition-colors">
+            <h3 className="line-clamp-2 h-[2.0625rem] sm:h-[2.45rem] overflow-hidden text-xs sm:text-sm font-semibold leading-snug text-[#171717] group-hover:text-[#C59824] transition-colors">
               {item.name}
             </h3>
           </Link>
@@ -230,7 +230,7 @@ export function ProductPreviewCard({
                 type="button"
                 disabled={addingCart}
                 onClick={() => void handleAddToCart()}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#070A11] px-3 py-2 text-xs font-bold text-white hover:bg-[#1b2232] disabled:opacity-50 transition cursor-pointer"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#070A11] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1b2232] disabled:opacity-50 transition cursor-pointer"
               >
                 {addedFeedback ? (
                   <>
@@ -249,14 +249,14 @@ export function ProductPreviewCard({
             <div className="flex items-center justify-between gap-2 border-t border-[#F2F1EC] pt-2.5">
               <span className="text-[11px] font-semibold text-[#737373]">
                 {item.isTemporarilyUnavailable
-                  ? "Temp. Unavailable"
+                  ? "Unavailable"
                   : item.stockStatus === "OUT_OF_STOCK"
                     ? "Out of Stock"
-                    : "Quote Available"}
+                    : "Trade Quote"}
               </span>
               <Link
                 to={`/products/${item.slug}`}
-                className="shrink-0 rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-3 py-1.5 text-xs font-semibold text-[#171717] hover:border-[#070A11] hover:bg-white transition"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-3.5 py-2 text-xs font-semibold text-[#171717] hover:border-[#070A11] hover:bg-white transition"
               >
                 View
               </Link>

@@ -118,6 +118,25 @@ export function ProductDetailPage() {
     product.stockStatus === "IN_STOCK" &&
     !product.isTemporarilyUnavailable;
 
+  const retailEffectivePaise =
+    product.promoPricePaise ?? product.retailPricePaise;
+  const wholesaleEffectivePaise =
+    product.wholesaleAccess.visible &&
+    product.wholesaleAccess.unitPricePaise !== null &&
+    product.wholesaleAccess.unitPricePaise !== undefined
+      ? (product.wholesaleAccess.promoPricePaise ??
+        product.wholesaleAccess.unitPricePaise)
+      : null;
+  const matchingSlab =
+    product.wholesaleAccess.visible && product.wholesaleAccess.slabs
+      ? ([...product.wholesaleAccess.slabs]
+          .sort((a, b) => b.minQty - a.minQty)
+          .find((slab) => quantity >= slab.minQty) ?? null)
+      : null;
+  const activeUnitPrice = matchingSlab
+    ? (matchingSlab.promoPricePaise ?? matchingSlab.unitPricePaise)
+    : (wholesaleEffectivePaise ?? retailEffectivePaise);
+
   const discountPct =
     product.promoPricePaise !== null &&
     product.retailPricePaise !== null &&
@@ -334,7 +353,7 @@ export function ProductDetailPage() {
               ) : (
                 <div className="rounded-xl border border-[#EAE9E4] bg-[#F7F7F5] p-4 text-xs text-[#737373]">
                   <strong className="text-[#171717]">
-                    Depot Quote Available:
+                    Trade Quote Available:
                   </strong>{" "}
                   Call{" "}
                   <a
@@ -360,7 +379,7 @@ export function ProductDetailPage() {
                             product.wholesaleAccess.promoPricePaise ??
                               product.wholesaleAccess.unitPricePaise,
                           )
-                        : "Quote Pending"}
+                        : "Contact Trade Desk"}
                     </span>
                   </div>
                   {product.wholesaleAccess.slabs &&
@@ -405,43 +424,45 @@ export function ProductDetailPage() {
 
             {/* Quantity + Add to Cart */}
             <div className="space-y-3 border-t border-[#F2F1EC] pt-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-bold text-[#171717]">
-                    Quantity
+              {purchasable && (
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-bold text-[#171717]">
+                      Quantity
+                    </div>
+                    <div className="text-[11px] text-[#737373]">
+                      Min {product.minOrderQty} {product.unit}
+                      {product.cartonQuantity
+                        ? ` · Carton ${product.cartonQuantity}`
+                        : ""}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-[#737373]">
-                    Min {product.minOrderQty} {product.unit}
-                    {product.cartonQuantity
-                      ? ` · Carton ${product.cartonQuantity}`
-                      : ""}
-                  </div>
-                </div>
 
-                <div className="inline-flex items-center rounded-lg border border-[#E2E1DC] bg-[#F7F7F5]">
-                  <button
-                    type="button"
-                    aria-label="Decrease quantity"
-                    onClick={() =>
-                      setQuantity((q) => Math.max(product.minOrderQty, q - 1))
-                    }
-                    className="p-2.5 text-[#171717] hover:bg-white rounded-l-lg cursor-pointer"
-                  >
-                    <Minus className="h-4 w-4" />
-                  </button>
-                  <span className="min-w-[3rem] text-center text-sm font-bold text-[#171717]">
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Increase quantity"
-                    onClick={() => setQuantity((q) => q + 1)}
-                    className="p-2.5 text-[#171717] hover:bg-white rounded-r-lg cursor-pointer"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </button>
+                  <div className="inline-flex items-center rounded-lg border border-[#E2E1DC] bg-[#F7F7F5]">
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      onClick={() =>
+                        setQuantity((q) => Math.max(product.minOrderQty, q - 1))
+                      }
+                      className="flex h-10 w-10 items-center justify-center rounded-l-lg text-[#171717] hover:bg-white cursor-pointer"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="min-w-[3rem] text-center text-sm font-bold text-[#171717]">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      onClick={() => setQuantity((q) => q + 1)}
+                      className="flex h-10 w-10 items-center justify-center rounded-r-lg text-[#171717] hover:bg-white cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {addError && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
@@ -454,7 +475,7 @@ export function ProductDetailPage() {
                   type="button"
                   disabled={addingCart}
                   onClick={() => void handleAddToCartClick()}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#070A11] px-6 py-3.5 text-sm font-bold text-[#E5B842] hover:bg-slate-900 disabled:opacity-50 transition cursor-pointer"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#070A11] px-6 py-3.5 text-sm font-bold text-[#E5B842] hover:bg-slate-900 disabled:opacity-50 transition cursor-pointer"
                 >
                   {addedSuccess ? (
                     <>
@@ -471,9 +492,9 @@ export function ProductDetailPage() {
               ) : (
                 <a
                   href="tel:9347453135"
-                  className="flex w-full items-center justify-center rounded-xl border border-[#E2E1DC] bg-[#F7F7F5] px-6 py-3 text-xs font-bold text-[#171717] hover:border-[#070A11]"
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#E2E1DC] bg-[#F7F7F5] px-6 py-3 text-xs font-bold text-[#171717] hover:border-[#070A11]"
                 >
-                  Call 9347453135 to Enquire
+                  Call 9347453135 for Quote &amp; Availability
                 </a>
               )}
             </div>
@@ -556,14 +577,16 @@ export function ProductDetailPage() {
                 {product.packSize} ({product.unit}) · {weightKg} kg
               </dd>
             </div>
-            {Object.entries(product.specifications).map(([key, value]) => (
-              <div key={key} className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
-                <dt className="font-semibold text-[#737373]">{key}</dt>
-                <dd className="sm:col-span-2 font-medium text-[#171717]">
-                  {value}
-                </dd>
-              </div>
-            ))}
+            {Object.entries(product.specifications)
+              .filter(([key]) => key.toLowerCase() !== "fulfilment group")
+              .map(([key, value]) => (
+                <div key={key} className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
+                  <dt className="font-semibold text-[#737373]">{key}</dt>
+                  <dd className="sm:col-span-2 font-medium text-[#171717]">
+                    {value}
+                  </dd>
+                </div>
+              ))}
           </dl>
         </section>
 
@@ -576,12 +599,12 @@ export function ProductDetailPage() {
                   Related {isFrozen ? "Frozen Essentials" : "Packaging & Supplies"}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#737373]">
-                  Explore similar items sharing the same fulfilment policy
+                  More items available in this delivery zone
                 </p>
               </div>
               <Link
                 to={`/catalog?fulfilment=${product.fulfilmentType}`}
-                className="text-xs font-bold text-[#171717] hover:text-[#C59824]"
+                className="shrink-0 whitespace-nowrap text-xs font-bold text-[#171717] hover:text-[#C59824]"
               >
                 View All →
               </Link>
@@ -597,14 +620,14 @@ export function ProductDetailPage() {
 
       {/* NYORK-Inspired Mobile Sticky Checkout Bar */}
       {purchasable && product.retailPricePaise !== null && (
-        <div className="fixed inset-x-0 bottom-[56px] z-30 flex items-center justify-between gap-3 border-t border-[#E6E5E1] bg-[#070A11] px-4 py-2.5 text-white md:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(3.375rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-[#E6E5E1] bg-[#070A11] px-4 py-2.5 text-white md:hidden">
           <div className="min-w-0">
             <div className="truncate text-xs font-semibold text-slate-200">
               {product.name}
             </div>
             <div className="text-sm font-extrabold text-[#E5B842]">
               {formatPaiseToInr(
-                (product.promoPricePaise ?? product.retailPricePaise) * quantity,
+                (activeUnitPrice ?? product.retailPricePaise) * quantity,
               )}
             </div>
           </div>
@@ -612,7 +635,7 @@ export function ProductDetailPage() {
             type="button"
             disabled={addingCart}
             onClick={() => void handleAddToCartClick()}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#E5B842] px-4 py-2 text-xs font-extrabold text-[#070A11]"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg bg-[#E5B842] px-4 py-2 text-xs font-extrabold text-[#070A11]"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             {addingCart ? "Adding..." : "Add to Cart"}

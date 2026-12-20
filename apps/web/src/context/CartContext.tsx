@@ -12,6 +12,7 @@ import {
   clearCartRequest,
   fetchCart,
   removeCartItem,
+  saveCartCouponRequest,
   updateCartItemQuantity,
 } from "../lib/api";
 import { useAuth } from "./AuthContext";
@@ -50,22 +51,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const refreshCart = useCallback(
     async (overrideCoupon?: string) => {
-      const code = overrideCoupon !== undefined ? overrideCoupon : couponCode;
       setLoadingCart(true);
       setCartError(null);
       try {
         const res = await fetchCart({
           pincode: activePin,
-          coupon: code || undefined,
+          coupon: overrideCoupon !== undefined ? overrideCoupon : undefined,
         });
         setCart(res);
+        setCouponCode(res.appliedCoupon?.code ?? "");
       } catch (err) {
         setCartError(err instanceof Error ? err.message : "Failed to load cart");
       } finally {
         setLoadingCart(false);
       }
     },
-    [activePin, couponCode],
+    [activePin],
   );
 
   useEffect(() => {
@@ -82,6 +83,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         couponCode: couponCode || undefined,
       });
       setCart(res);
+      setCouponCode(res.appliedCoupon?.code ?? couponCode);
       if (openCartDrawer) {
         setDrawerOpen(true);
       }
@@ -99,6 +101,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         couponCode: couponCode || undefined,
       });
       setCart(res);
+      setCouponCode(res.appliedCoupon?.code ?? "");
     },
     [activePin, couponCode],
   );
@@ -112,6 +115,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         couponCode: couponCode || undefined,
       });
       setCart(res);
+      setCouponCode(res.appliedCoupon?.code ?? "");
     },
     [activePin, couponCode],
   );
@@ -119,10 +123,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const applyCoupon = useCallback(
     async (code: string) => {
       const clean = code.trim().toUpperCase();
-      setCouponCode(clean);
-      await refreshCart(clean);
+      setCartError(null);
+      const res = await saveCartCouponRequest({
+        couponCode: clean,
+        pincode: activePin,
+      });
+      setCart(res);
+      setCouponCode(res.appliedCoupon?.code ?? "");
     },
-    [refreshCart],
+    [activePin],
   );
 
   const clearCart = useCallback(async () => {

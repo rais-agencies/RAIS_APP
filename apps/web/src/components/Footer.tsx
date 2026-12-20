@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { MapPin, Phone, ShieldCheck } from "lucide-react";
 import { RAIS_BUSINESS_INFO } from "@rais/shared";
-import type { HealthResponse } from "../lib/api";
+import { isNativeApp, type HealthResponse } from "../lib/api";
 import { RaisLogo } from "./RaisLogo";
 
 interface FooterProps {
@@ -10,7 +10,7 @@ interface FooterProps {
 
 export function Footer({ health }: FooterProps) {
   return (
-    <footer className="border-t border-slate-800 bg-[#070A11] text-slate-300 pb-20 md:pb-0">
+    <footer className="border-t border-slate-800 bg-[#070A11] text-slate-300">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4 space-y-4">
@@ -25,13 +25,13 @@ export function Footer({ health }: FooterProps) {
                 className={`h-2 w-2 rounded-full ${
                   health?.ok && health.database.connected
                     ? "bg-emerald-400"
-                    : "bg-amber-400"
+                    : "bg-[#E5B842]"
                 }`}
               />
               <span>
                 {health?.ok && health.database.connected
                   ? "Live Store & Delivery Engine Ready"
-                  : "Connecting to RAIS Store API..."}
+                  : "Rayachoty Dispatch & Order Desk Open"}
               </span>
             </div>
           </div>
@@ -58,8 +58,8 @@ export function Footer({ health }: FooterProps) {
                 </Link>
               </li>
               <li>
-                <Link to="/catalog?tag=offers" className="hover:text-white transition">
-                  Special Offers &amp; Deals
+                <Link to="/catalog?tag=best_seller" className="hover:text-white transition">
+                  Best Sellers &amp; Top Picks
                 </Link>
               </li>
               <li>
@@ -115,7 +115,7 @@ export function Footer({ health }: FooterProps) {
                 <span>Server-verified pricing &amp; stock</span>
               </li>
               <li>Split mixed-cart shipping</li>
-              <li>Installable mobile PWA</li>
+              {!isNativeApp() && <li>Installable mobile PWA</li>}
             </ul>
           </div>
         </div>

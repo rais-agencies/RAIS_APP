@@ -237,7 +237,7 @@ function buildCatalogFilterSql(filters: CatalogQueryParams): {
   whereClause: string;
   bindings: (string | number)[];
 } {
-  const conditions: string[] = ["p.is_active = 1"];
+  const conditions: string[] = ["p.is_active = 1", "p.is_sample_placeholder = 0"];
   const bindings: (string | number)[] = [];
 
   if (filters.fulfilment && filters.fulfilment !== "ALL") {
@@ -327,7 +327,7 @@ async function listActiveCategoriesWithCounts(
       `SELECT c.id, c.name, c.slug, c.fulfilment_type, c.description, c.image_url,
               COUNT(p.id) AS product_count
        FROM categories c
-       LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
+       LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.is_sample_placeholder = 0
        WHERE c.is_active = 1
        GROUP BY c.id
        ORDER BY c.sort_order ASC, c.name ASC`,
@@ -353,7 +353,7 @@ async function listActiveBrandsWithCounts(
       `SELECT b.id, b.name, b.slug, b.description, b.is_featured,
               COUNT(p.id) AS product_count
        FROM brands b
-       LEFT JOIN products p ON p.brand_id = b.id AND p.is_active = 1
+       INNER JOIN products p ON p.brand_id = b.id AND p.is_active = 1 AND p.is_sample_placeholder = 0
        WHERE b.is_active = 1
        GROUP BY b.id
        ORDER BY b.is_featured DESC, product_count DESC, b.name ASC`,
@@ -368,6 +368,34 @@ async function listActiveBrandsWithCounts(
     isFeatured: b.is_featured === 1,
     productCount: Number(b.product_count ?? 0),
   }));
+}
+
+export async function queryCatalogItemsByIds(
+  db: D1Database,
+  productIds: string[],
+  viewer: ViewerPricingContext = PUBLIC_RETAIL_VIEWER,
+): Promise<CatalogPreviewItem[]> {
+  const uniqueIds = [...new Set(productIds.filter((id) => id.trim().length > 0))];
+  if (uniqueIds.length === 0) return [];
+
+  const { selectCols, joinsSql, joinBindings } = getProductSelectAndJoins(viewer);
+  const placeholders = uniqueIds.map(() => "?").join(", ");
+  const { results } = await db
+    .prepare(
+      `SELECT ${selectCols}
+       ${joinsSql}
+       WHERE p.is_active = 1 AND p.id IN (${placeholders})`,
+    )
+    .bind(...joinBindings, ...uniqueIds)
+    .all<ProductRow>();
+
+  const byId = new Map<string, CatalogPreviewItem>();
+  for (const row of results) {
+    byId.set(row.id, mapProductRow(row, viewer));
+  }
+  return uniqueIds
+    .map((id) => byId.get(id))
+    .filter((item): item is CatalogPreviewItem => Boolean(item));
 }
 
 export async function queryCatalogPreview(
@@ -442,7 +470,7 @@ export async function queryCatalogPage(
             SUM(CASE WHEN fulfilment_type = 'NATIONAL_PACKAGING' THEN 1 ELSE 0 END) AS packaging_count,
             SUM(CASE WHEN fulfilment_type = 'LOCAL_FROZEN' THEN 1 ELSE 0 END) AS frozen_count
            FROM products
-           WHERE is_active = 1`,
+           WHERE is_active = 1 AND is_sample_placeholder = 0`,
         )
         .first<{
           all_count: number;
@@ -529,6 +557,7 @@ export async function getProductDetailBySlug(
       `SELECT ${selectCols}
        ${joinsSql}
        WHERE p.is_active = 1
+         AND p.is_sample_placeholder = 0
          AND p.id != ?
          AND (p.category_id = ? OR p.fulfilment_type = ?)
        ORDER BY CASE WHEN p.category_id = ? THEN 0 ELSE 1 END ASC, p.is_featured DESC
@@ -589,7 +618,7 @@ export async function getProductDetailBySlug(
             mapped.wholesalePricePaise !== null &&
             mapped.wholesalePricePaise !== undefined
               ? "Approved wholesale trade pricing unlocked for your business account."
-              : "Your business account is approved. Wholesale price slab for this SKU is pending Admin entry (Stage 5) — call 9347453135 for an instant quote.",
+              : "Your business account is approved. Trade rates for this item can be confirmed directly with our Rayachoty desk on 9347453135.",
         }
       : {
           visible: false,
@@ -635,7 +664,7 @@ export async function getCategoryBySlug(
       `SELECT c.id, c.name, c.slug, c.fulfilment_type, c.description, c.image_url,
               COUNT(p.id) AS product_count
        FROM categories c
-       LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
+       LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.is_sample_placeholder = 0
        WHERE c.slug = ? AND c.is_active = 1
        GROUP BY c.id
        LIMIT 1`,
@@ -670,23 +699,28 @@ export async function getSearchSuggestions(
   const [catRows, brandRows, products] = await Promise.all([
     db
       .prepare(
-        `SELECT c.id, c.name, c.slug, c.fulfilment_type, c.description, c.image_url,
-                COUNT(p.id) AS product_count
-         FROM categories c
-         LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
-         WHERE c.is_active = 1 AND (c.name LIKE ? OR c.description LIKE ?)
-         GROUP BY c.id
-         ORDER BY c.sort_order ASC
-         LIMIT 4`,
+      `SELECT c.id, c.name, c.slug, c.fulfilment_type, c.description, c.image_url,
+              COUNT(p.id) AS product_count
+       FROM categories c
+       LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.is_sample_placeholder = 0
+       WHERE c.is_active = 1 AND (c.name LIKE ? OR c.description LIKE ?)
+       GROUP BY c.id
+       ORDER BY c.sort_order ASC
+       LIMIT 4`,
       )
       .bind(pattern, pattern)
       .all<CategoryRow>(),
     db
       .prepare(
-        `SELECT id, name, slug, description, is_featured
-         FROM brands
-         WHERE is_active = 1 AND name LIKE ?
-         ORDER BY is_featured DESC, name ASC
+        `SELECT b.id, b.name, b.slug, b.description, b.is_featured
+         FROM brands b
+         WHERE b.is_active = 1
+           AND b.name LIKE ?
+           AND EXISTS (
+             SELECT 1 FROM products p
+             WHERE p.brand_id = b.id AND p.is_active = 1 AND p.is_sample_placeholder = 0
+           )
+         ORDER BY b.is_featured DESC, b.name ASC
          LIMIT 3`,
       )
       .bind(pattern)

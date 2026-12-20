@@ -12,11 +12,13 @@ import {
   CatalogExplorer,
   type CatalogUiState,
 } from "../components/CatalogExplorer";
+import { useAuth } from "../context/AuthContext";
 import { fetchCatalogProducts } from "../lib/api";
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [draftQuery, setDraftQuery] = useState(searchParams.get("q") ?? "");
+  const { user, loadingAuth } = useAuth();
 
   const state: CatalogUiState = useMemo(
     () => ({
@@ -45,6 +47,7 @@ export function SearchPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (loadingAuth) return;
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -81,6 +84,8 @@ export function SearchPage() {
 
     return () => controller.abort();
   }, [
+    loadingAuth,
+    user?.wholesaleApproved,
     state.q,
     state.fulfilment,
     state.category,

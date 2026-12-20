@@ -33,7 +33,7 @@ const POPULAR_BRANDS = [
   { name: "Milky Mist", slug: "milky-mist" },
   { name: "Amul", slug: "amul" },
   { name: "ITC Master Chef", slug: "itc-master-chef" },
-  { name: "MANAMA", slug: "manama" },
+  { name: "Manama", slug: "manama" },
 ];
 
 export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
@@ -54,8 +54,16 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
+    const handleBackOverlay = (e: Event) => {
+      e.preventDefault();
+      onClose();
+    };
     window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
+    window.addEventListener("rais:close-overlay", handleBackOverlay);
+    return () => {
+      window.removeEventListener("keydown", handleEsc);
+      window.removeEventListener("rais:close-overlay", handleBackOverlay);
+    };
   }, [open, onClose]);
 
   useEffect(() => {
@@ -109,7 +117,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#070A11]/55 p-3 pt-10 sm:p-6 sm:pt-16 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#070A11]/55 p-3 pt-[calc(1rem+env(safe-area-inset-top))] sm:p-6 sm:pt-16 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Search RAIS storefront"
@@ -121,29 +129,34 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
         {/* Search Input Row */}
         <form
           onSubmit={handleSubmit}
-          className="flex items-center gap-2 border-b border-[#EAE9E4] px-4 py-3"
+          className="flex items-center gap-1.5 border-b border-[#EAE9E4] px-3 py-2.5 sm:gap-2 sm:px-4 sm:py-3"
         >
           <Search className="h-5 w-5 shrink-0 text-[#737373]" />
           <input
             ref={inputRef}
-            type="search"
+            type="text"
+            inputMode="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search pizza boxes, fries, chicken momos, Del Monte, McCain..."
-            className="w-full bg-transparent py-1.5 text-sm sm:text-base text-[#171717] placeholder:text-[#737373] focus:outline-none"
+            placeholder="Search products & brands..."
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-sm sm:text-base text-[#171717] placeholder:text-[#737373] focus:outline-none"
           />
           {query && (
             <button
               type="button"
-              onClick={() => setQuery("")}
-              className="rounded-md px-2 py-1 text-xs font-semibold text-[#737373] hover:bg-[#F7F7F5]"
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear search query"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
             >
-              Clear
+              <X className="h-4 w-4" />
             </button>
           )}
           <button
             type="submit"
-            className="shrink-0 rounded-lg bg-[#070A11] px-3.5 py-2 text-xs font-bold text-[#E5B842]"
+            className="min-h-[40px] shrink-0 rounded-lg bg-[#070A11] px-3.5 py-2 text-xs font-bold text-[#E5B842]"
           >
             Search
           </button>
@@ -151,7 +164,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             type="button"
             onClick={onClose}
             aria-label="Close search overlay"
-            className="rounded-lg p-1.5 text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
           >
             <X className="h-5 w-5" />
           </button>

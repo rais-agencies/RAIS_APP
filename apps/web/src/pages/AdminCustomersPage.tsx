@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
 import {
+  ArrowUpRight,
   Ban,
   Building2,
   CheckCircle2,
@@ -10,10 +12,15 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import type {
-  AdminCustomerRecord,
-  OrderSummary,
-  WholesaleApplicationSummary,
+import {
+  formatCustomerTier,
+  formatIstDateTime,
+  formatOrderStatus,
+  formatPaymentStatus,
+  formatWholesaleStatus,
+  type AdminCustomerRecord,
+  type OrderSummary,
+  type WholesaleApplicationSummary,
 } from "@rais/shared";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAuth } from "../context/AuthContext";
@@ -83,6 +90,23 @@ export function AdminCustomersPage({
       void loadData();
     }
   }, [loadingAuth, loadData]);
+
+  useEffect(() => {
+    if (!historyTarget) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHistoryTarget(null);
+    };
+    const onCloseOverlay = (event: Event) => {
+      event.preventDefault();
+      setHistoryTarget(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("rais:close-overlay", onCloseOverlay);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("rais:close-overlay", onCloseOverlay);
+    };
+  }, [historyTarget]);
 
   const handleWholesaleDecision = async (
     id: string,
@@ -240,7 +264,8 @@ export function AdminCustomersPage({
                       </td>
                       <td className="px-3 py-3">
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                          {c.role} · {c.accountType}
+                          {c.role === "ADMIN" ? "Admin" : "Customer"} ·{" "}
+                          {formatCustomerTier(c.accountType)}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-slate-600">
@@ -249,7 +274,11 @@ export function AdminCustomersPage({
                             <p className="font-semibold text-[#070A11]">
                               {c.businessName}
                             </p>
-                            <p className="text-[11px]">{c.wholesaleStatus}</p>
+                            <p className="text-[11px]">
+                              {c.wholesaleStatus
+                                ? formatWholesaleStatus(c.wholesaleStatus)
+                                : "—"}
+                            </p>
                           </div>
                         ) : (
                           "—"
@@ -269,7 +298,11 @@ export function AdminCustomersPage({
                               : "bg-rose-100 text-rose-800"
                           }`}
                         >
-                          {c.status}
+                          {c.status === "ACTIVE"
+                            ? "Active"
+                            : c.status === "SUSPENDED"
+                              ? "Suspended"
+                              : c.status}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -353,7 +386,7 @@ export function AdminCustomersPage({
                           {app.businessName}
                         </h3>
                         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-                          {app.businessType}
+                          {app.businessType.replace(/_/g, " ")}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-600">
@@ -380,7 +413,7 @@ export function AdminCustomersPage({
                             : "bg-rose-100 text-rose-800"
                       }`}
                     >
-                      {app.status}
+                      {formatWholesaleStatus(app.status)}
                     </span>
                   </div>
 
@@ -399,33 +432,33 @@ export function AdminCustomersPage({
                     />
                     <button
                       type="button"
-                      disabled={busyId === app.id}
+                      disabled={busyId === app.id || app.status === "APPROVED"}
                       onClick={() =>
                         void handleWholesaleDecision(app.id, "APPROVE")
                       }
-                      className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Approve
+                      {app.status === "APPROVED" ? "Approved" : "Approve"}
                     </button>
                     <button
                       type="button"
-                      disabled={busyId === app.id}
+                      disabled={busyId === app.id || app.status === "REJECTED"}
                       onClick={() =>
                         void handleWholesaleDecision(app.id, "REJECT")
                       }
-                      className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       Reject
                     </button>
                     <button
                       type="button"
-                      disabled={busyId === app.id}
+                      disabled={busyId === app.id || app.status === "SUSPENDED"}
                       onClick={() =>
                         void handleWholesaleDecision(app.id, "SUSPEND")
                       }
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <PauseCircle className="h-3.5 w-3.5" />
                       Suspend
@@ -440,7 +473,15 @@ export function AdminCustomersPage({
 
       {/* Customer Orders Modal */}
       {historyTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Order History for ${historyTarget.fullName}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setHistoryTarget(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
           <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
@@ -454,8 +495,9 @@ export function AdminCustomersPage({
               </div>
               <button
                 type="button"
+                aria-label="Close order history"
                 onClick={() => setHistoryTarget(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -472,27 +514,31 @@ export function AdminCustomersPage({
             ) : (
               <ul className="mt-4 divide-y divide-slate-100 text-xs">
                 {customerOrders.map((o) => (
-                  <li
-                    key={o.id}
-                    className="flex items-center justify-between gap-3 py-3"
-                  >
-                    <div>
-                      <p className="font-bold text-[#070A11]">
-                        {o.orderNumber}
-                      </p>
-                      <p className="text-slate-500">
-                        {new Date(o.createdAt).toLocaleString("en-IN")} ·{" "}
-                        {o.itemCount} item(s) · {o.status}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-extrabold text-[#070A11]">
-                        {formatPaiseToInr(o.totalPaise)}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        {o.paymentStatus}
-                      </p>
-                    </div>
+                  <li key={o.id}>
+                    <Link
+                      to={`/admin/orders?orderId=${encodeURIComponent(o.id)}`}
+                      onClick={() => setHistoryTarget(null)}
+                      className="flex items-center justify-between gap-3 rounded-xl px-2 py-3 hover:bg-slate-50"
+                    >
+                      <div>
+                        <p className="inline-flex items-center gap-1 font-bold text-[#070A11]">
+                          <span>{o.orderNumber}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[#C59824]" />
+                        </p>
+                        <p className="text-slate-500">
+                          {formatIstDateTime(o.createdAt)} · {o.itemCount}{" "}
+                          item(s) · {formatOrderStatus(o.status)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-extrabold text-[#070A11]">
+                          {formatPaiseToInr(o.totalPaise)}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {formatPaymentStatus(o.paymentStatus)}
+                        </p>
+                      </div>
+                    </Link>
                   </li>
                 ))}
               </ul>

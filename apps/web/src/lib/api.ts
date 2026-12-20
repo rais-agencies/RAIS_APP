@@ -122,22 +122,58 @@ async function requestJson<T>(
   url: string,
   options?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(resolveApiUrl(url), {
-    credentials: "include",
-    ...options,
-    headers: {
-      Accept: "application/json",
-      ...getMobileAuthHeaders(),
-      ...(options?.body ? { "Content-Type": "application/json" } : {}),
-      ...(options?.headers ?? {}),
-    },
-  });
+  const timeoutController = new AbortController();
+  const timeoutId = window.setTimeout(() => timeoutController.abort(), 12000);
+  const externalSignal = options?.signal;
+  const onExternalAbort = () => timeoutController.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      timeoutController.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(resolveApiUrl(url), {
+      credentials: "include",
+      ...options,
+      signal: timeoutController.signal,
+      headers: {
+        Accept: "application/json",
+        ...getMobileAuthHeaders(),
+        ...(options?.body ? { "Content-Type": "application/json" } : {}),
+        ...(options?.headers ?? {}),
+      },
+    });
+  } catch (err) {
+    if (externalSignal?.aborted) throw err;
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error(
+        "Request timed out while contacting the RAIS Store server. Please check your connection and try again.",
+      );
+    }
+    throw new Error(
+      "Unable to reach the RAIS Store server. Please check your internet connection and retry.",
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
+  }
 
   if (isCrossOriginNativeMode() && typeof window !== "undefined") {
     const cartHdr = response.headers.get("X-Cart-Token");
     if (cartHdr) {
       window.localStorage.setItem(MOBILE_CART_KEY, cartHdr);
     }
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) {
+    throw new Error(
+      `Unexpected server response (${response.status}). Please confirm the store API connection.`,
+    );
   }
 
   const payload = (await response.json()) as ApiSuccess<T> | ApiFailure;
@@ -345,12 +381,26 @@ export function addCustomerAddress(input: {
   });
 }
 
+export function setDefaultCustomerAddress(
+  id: string,
+): Promise<{ updated: boolean }> {
+  return requestJson(`/api/v1/me/addresses/${encodeURIComponent(id)}/default`, {
+    method: "POST",
+  });
+}
+
 export function deleteCustomerAddress(
   id: string,
 ): Promise<{ deleted: boolean }> {
   return requestJson(`/api/v1/me/addresses/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
+}
+
+export function fetchMyWishlistProducts(): Promise<{
+  items: CatalogPreviewItem[];
+}> {
+  return requestJson("/api/v1/me/wishlist");
 }
 
 export function addWishlistItem(
@@ -513,6 +563,21 @@ export function removeCartItem(input: {
 
 export function clearCartRequest(): Promise<CartSummaryResponse> {
   return requestJson<CartSummaryResponse>("/api/v1/cart", { method: "DELETE" });
+}
+
+export function saveCartCouponRequest(input: {
+  couponCode: string;
+  pincode?: string | null;
+  packagingOnly?: boolean;
+}): Promise<CartSummaryResponse> {
+  return requestJson<CartSummaryResponse>("/api/v1/cart/coupon", {
+    method: "PUT",
+    body: JSON.stringify({
+      couponCode: input.couponCode,
+      pincode: input.pincode ?? undefined,
+      packagingOnly: input.packagingOnly,
+    }),
+  });
 }
 
 export interface PaymentMethodConfig {
@@ -962,6 +1027,23 @@ export async function downloadAdminCsv(
     throw new Error(`Export failed (${response.status})`);
   }
   const blob = await response.blob();
+
+  if (
+    isNativeApp() &&
+    typeof File !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function"
+  ) {
+    const file = new File([blob], fallbackFilename, { type: "text/csv" });
+    if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: fallbackFilename,
+        files: [file],
+      });
+      return;
+    }
+  }
+
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = objectUrl;
@@ -969,7 +1051,7 @@ export async function downloadAdminCsv(
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(objectUrl);
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
 }
 
 export function formatPaiseToInr(paise: number): string {

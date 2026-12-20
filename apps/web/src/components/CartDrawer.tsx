@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   AlertTriangle,
@@ -28,6 +28,23 @@ export function CartDrawer() {
     removeItem,
   } = useCart();
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeDrawer();
+    };
+    const onBackOverlay = (e: Event) => {
+      e.preventDefault();
+      closeDrawer();
+    };
+    window.addEventListener("keydown", onEsc);
+    window.addEventListener("rais:close-overlay", onBackOverlay);
+    return () => {
+      window.removeEventListener("keydown", onEsc);
+      window.removeEventListener("rais:close-overlay", onBackOverlay);
+    };
+  }, [drawerOpen, closeDrawer]);
 
   if (!drawerOpen) return null;
 
@@ -123,9 +140,9 @@ export function CartDrawer() {
                     disabled={busy}
                     onClick={() => void handleRemove(item.productId)}
                     aria-label={`Remove ${item.name}`}
-                    className="text-[#737373] hover:text-rose-600 disabled:opacity-40"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#737373] hover:bg-[#F7F7F5] hover:text-rose-600 disabled:opacity-40"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
                 <p className="mt-0.5 text-[11px] text-[#737373]">
@@ -141,9 +158,9 @@ export function CartDrawer() {
                         void handleQty(item.productId, item.quantity - 1)
                       }
                       aria-label="Decrease quantity"
-                      className="px-2 py-1 text-[#171717] hover:bg-white disabled:opacity-40"
+                      className="inline-flex h-9 w-9 items-center justify-center text-[#171717] hover:bg-white disabled:opacity-40"
                     >
-                      <Minus className="h-3 w-3" />
+                      <Minus className="h-3.5 w-3.5" />
                     </button>
                     <span className="px-2.5 text-xs font-bold text-[#171717]">
                       {item.quantity}
@@ -155,9 +172,9 @@ export function CartDrawer() {
                         void handleQty(item.productId, item.quantity + 1)
                       }
                       aria-label="Increase quantity"
-                      className="px-2 py-1 text-[#171717] hover:bg-white disabled:opacity-40"
+                      className="inline-flex h-9 w-9 items-center justify-center text-[#171717] hover:bg-white disabled:opacity-40"
                     >
-                      <Plus className="h-3 w-3" />
+                      <Plus className="h-3.5 w-3.5" />
                     </button>
                   </div>
                   <span className="text-xs font-bold text-[#171717]">
@@ -182,7 +199,7 @@ export function CartDrawer() {
         if (e.target === e.currentTarget) closeDrawer();
       }}
     >
-      <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
+      <div className="flex h-full w-full max-w-md flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl">
         {/* Drawer Header */}
         <div className="flex items-center justify-between border-b border-[#EAE9E4] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -210,7 +227,7 @@ export function CartDrawer() {
             type="button"
             onClick={closeDrawer}
             aria-label="Close cart drawer"
-            className="rounded-lg p-1.5 text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -288,6 +305,14 @@ export function CartDrawer() {
                   {formatPaiseToInr(cart.totals.subtotalPaise)}
                 </span>
               </div>
+              {cart.totals.discountPaise > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <span>Coupon ({cart.appliedCoupon?.code})</span>
+                  <span className="font-bold">
+                    -{formatPaiseToInr(cart.totals.discountPaise)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>Estimated Delivery</span>
                 <span className="font-semibold text-[#171717]">

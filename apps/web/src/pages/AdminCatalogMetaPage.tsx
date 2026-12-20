@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Edit3, FolderTree, Plus, Star, Tag } from "lucide-react";
+import { formatFulfilmentType } from "@rais/shared";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -210,10 +211,12 @@ export function AdminCatalogMetaPage() {
                   className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
                 >
                   <option value="NATIONAL_PACKAGING">
-                    NATIONAL_PACKAGING
+                    Nationwide Packaging (Pan-India)
                   </option>
-                  <option value="LOCAL_FROZEN">LOCAL_FROZEN</option>
-                  <option value="MIXED">MIXED</option>
+                  <option value="LOCAL_FROZEN">
+                    Local Frozen (50 km Rayachoty)
+                  </option>
+                  <option value="MIXED">Mixed Packaging &amp; Frozen</option>
                 </select>
               </label>
             </div>
@@ -280,8 +283,8 @@ export function AdminCatalogMetaPage() {
                       )}
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      {c.fulfilmentType} · {c.productCount} SKU(s) · Order{" "}
-                      {c.sortOrder}
+                      {formatFulfilmentType(c.fulfilmentType)} · {c.productCount}{" "}
+                      SKU(s) · Order {c.sortOrder}
                     </p>
                   </div>
                   <button

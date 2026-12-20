@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ChevronDown,
   ChevronLeft,
@@ -56,6 +56,28 @@ export function CatalogExplorer({
   const [brandModalOpen, setBrandModalOpen] = useState(false);
   const [minDraft, setMinDraft] = useState(state.minPrice);
   const [maxDraft, setMaxDraft] = useState(state.maxPrice);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (brandModalOpen) setBrandModalOpen(false);
+        if (mobileFiltersOpen) setMobileFiltersOpen(false);
+      }
+    };
+    const onCloseOverlay = (event: Event) => {
+      if (brandModalOpen || mobileFiltersOpen) {
+        event.preventDefault();
+        setBrandModalOpen(false);
+        setMobileFiltersOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("rais:close-overlay", onCloseOverlay);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("rais:close-overlay", onCloseOverlay);
+    };
+  }, [brandModalOpen, mobileFiltersOpen]);
 
   const handlePriceApply = (e: FormEvent) => {
     e.preventDefault();
@@ -141,7 +163,6 @@ export function CatalogExplorer({
               { key: "featured", label: "Featured" },
               { key: "best_seller", label: "Best Sellers" },
               { key: "new_arrival", label: "New Arrivals" },
-              { key: "offers", label: "Offers" },
             ] as const
           ).map((t) => (
             <button
@@ -351,13 +372,13 @@ export function CatalogExplorer({
           {/* Top Bar: Brands Modal Button + Quick Filters + Sort */}
           <div
             id="brands"
-            className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#EAE9E4] bg-white px-4 py-3"
+            className="scroll-mt-36 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#EAE9E4] bg-white px-4 py-3"
           >
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex lg:hidden items-center gap-1.5 rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-3 py-1.5 text-xs font-semibold text-[#171717]"
+                className="inline-flex lg:hidden min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-3 py-2 text-xs font-semibold text-[#171717]"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Filters
@@ -367,7 +388,7 @@ export function CatalogExplorer({
                 <button
                   type="button"
                   onClick={() => setBrandModalOpen(true)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
                     state.brand
                       ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
                       : "border-[#E2E1DC] bg-[#F7F7F5] text-[#171717] hover:border-[#070A11]"
@@ -390,16 +411,16 @@ export function CatalogExplorer({
                 type="button"
                 onClick={() =>
                   onUpdateState({
-                    tag: state.tag === "offers" ? "all" : "offers",
+                    tag: state.tag === "best_seller" ? "all" : "best_seller",
                   })
                 }
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  state.tag === "offers"
+                className={`min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                  state.tag === "best_seller"
                     ? "bg-[#070A11] text-[#E5B842]"
                     : "bg-[#F7F7F5] text-[#737373] hover:text-[#171717]"
                 }`}
               >
-                Offers
+                Best Sellers
               </button>
 
               <span className="hidden sm:inline text-xs text-[#737373]">
@@ -422,7 +443,7 @@ export function CatalogExplorer({
                 onChange={(e) =>
                   onUpdateState({ sort: e.target.value as CatalogSortOption })
                 }
-                className="rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-2.5 py-1.5 text-xs font-semibold text-[#171717] focus:border-[#070A11] focus:outline-none"
+                className="min-h-[40px] rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-2.5 py-2 text-xs font-semibold text-[#171717] focus:border-[#070A11] focus:outline-none"
               >
                 <option value="popular">Recommended</option>
                 <option value="newest">Newest Arrivals</option>
@@ -471,7 +492,7 @@ export function CatalogExplorer({
                     onClick={() =>
                       onUpdateState({ page: data.pagination.page - 1 }, false)
                     }
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E2E1DC] px-3 py-1.5 text-xs font-semibold text-[#171717] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-[#E2E1DC] px-3 py-2 text-xs font-semibold text-[#171717] disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     Previous
@@ -487,7 +508,7 @@ export function CatalogExplorer({
                     onClick={() =>
                       onUpdateState({ page: data.pagination.page + 1 }, false)
                     }
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E2E1DC] px-3 py-1.5 text-xs font-semibold text-[#171717] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-[#E2E1DC] px-3 py-2 text-xs font-semibold text-[#171717] disabled:opacity-40 cursor-pointer"
                   >
                     Next
                     <ChevronRight className="h-4 w-4" />
@@ -526,6 +547,9 @@ export function CatalogExplorer({
       {/* Brands Modal (NYORK-inspired multi-brand picker) */}
       {brandModalOpen && data && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter products by brand"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#070A11]/55 p-4 backdrop-blur-xs"
           onClick={(e) => {
             if (e.target === e.currentTarget) setBrandModalOpen(false);
@@ -538,8 +562,9 @@ export function CatalogExplorer({
               </h3>
               <button
                 type="button"
+                aria-label="Close brand filter"
                 onClick={() => setBrandModalOpen(false)}
-                className="rounded-lg p-1.5 text-[#737373] hover:bg-[#F7F7F5]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#737373] hover:bg-[#F7F7F5]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -590,20 +615,24 @@ export function CatalogExplorer({
       {/* Mobile Filters Slide-Over */}
       {mobileFiltersOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter products"
           className="fixed inset-0 z-50 flex justify-end bg-[#070A11]/55 lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileFiltersOpen(false);
           }}
         >
-          <div className="h-full w-80 max-w-full overflow-y-auto bg-white p-5 shadow-2xl">
+          <div className="h-full w-80 max-w-full overflow-y-auto bg-white p-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
             <div className="mb-4 flex items-center justify-between border-b border-[#EAE9E4] pb-3">
               <span className="text-base font-bold text-[#171717]">
                 Filter Products
               </span>
               <button
                 type="button"
+                aria-label="Close filter drawer"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="rounded-lg border border-[#EAE9E4] p-1.5 text-[#737373]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#EAE9E4] text-[#737373]"
               >
                 <X className="h-4 w-4" />
               </button>

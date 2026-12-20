@@ -53,6 +53,9 @@ function createAdminMockD1(options?: { role?: "ADMIN" | "CUSTOMER" }) {
       if (sql.includes("FROM products WHERE is_active = 1")) {
         return { cnt: 102 } as T;
       }
+      if (sql.includes("SELECT COUNT(*) AS cnt") && sql.includes("LEFT JOIN inventory inv")) {
+        return { cnt: 1 } as T;
+      }
 
       // Quick product lookup
       if (sql.includes("FROM products WHERE id = ?")) {
@@ -103,7 +106,7 @@ function createAdminMockD1(options?: { role?: "ADMIN" | "CUSTOMER" }) {
     },
     async all<T>() {
       executedSqls.push({ sql, args });
-      if (sql.includes("FROM inventory inv")) {
+      if (sql.includes("FROM inventory inv") || sql.includes("LEFT JOIN inventory inv")) {
         return {
           results: [
             {

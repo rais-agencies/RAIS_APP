@@ -10,6 +10,7 @@ import {
   Plus,
   ShieldCheck,
   Snowflake,
+  Tag,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -22,7 +23,26 @@ import {
   placeOrderRequest,
   type PaymentMethodConfig,
 } from "../lib/api";
-import type { CartSummaryResponse } from "@rais/shared";
+import {
+  formatCustomerTier,
+  formatDedupedAddressLine,
+  type CartSummaryResponse,
+} from "@rais/shared";
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const buf = new Uint8Array(16);
+    crypto.getRandomValues(buf);
+    buf[6] = ((buf[6] ?? 0) & 0x0f) | 0x40;
+    buf[8] = ((buf[8] ?? 0) & 0x3f) | 0x80;
+    const hex = Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return `rais-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -30,10 +50,11 @@ export function CheckoutPage() {
   const initialPkgOnly = searchParams.get("mode") === "packaging_only";
 
   const { user, addresses, loadingAuth, refreshAccount } = useAuth();
-  const { cart, couponCode, loadingCart, refreshCart } = useCart();
+  const { cart, couponCode, loadingCart, applyCoupon, refreshCart } = useCart();
   const { checkPincode } = useDelivery();
 
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+  const [couponInput, setCouponInput] = useState(couponCode);
   const [checkoutPackagingOnly, setCheckoutPackagingOnly] =
     useState(initialPkgOnly);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(
@@ -43,7 +64,7 @@ export function CheckoutPage() {
     "COD" | "MANUAL_TEST"
   >("COD");
   const [notes, setNotes] = useState("");
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey] = useState(() => generateIdempotencyKey());
 
   // Inline new address form
   const [showNewAddress, setShowNewAddress] = useState(false);
@@ -66,6 +87,10 @@ export function CheckoutPage() {
     () => addresses.find((a) => a.id === selectedAddressId) ?? null,
     [addresses, selectedAddressId],
   );
+
+  useEffect(() => {
+    setCouponInput(couponCode);
+  }, [couponCode]);
 
   useEffect(() => {
     if (!checkoutPackagingOnly) {
@@ -199,6 +224,9 @@ export function CheckoutPage() {
 
   const hasPkg = cart.packagingGroup.items.length > 0;
   const hasFrz = cart.frozenGroup.items.length > 0;
+  const pinSyncing = Boolean(
+    selectedAddress && cart.pincode && selectedAddress.pincode !== cart.pincode,
+  );
   const frzEligible = cart.frozenGroup.eligible;
   const pkgEligible = cart.packagingGroup.eligible;
 
@@ -211,12 +239,14 @@ export function CheckoutPage() {
     ? effectiveSummary.totals.packagingShippingPaise
     : effectiveSummary.totals.shippingPaise;
   const estimatedDiscount = effectiveSummary.totals.discountPaise;
-  const activeTotal = checkoutPackagingOnly && pkgOnlyPreview
-    ? pkgOnlyPreview.totals.grandTotalPaise
-    : Math.max(0, activeSubtotal - estimatedDiscount + activeShipping);
+  const activeTotal =
+    checkoutPackagingOnly && pkgOnlyPreview
+      ? pkgOnlyPreview.totals.grandTotalPaise
+      : Math.max(0, activeSubtotal - estimatedDiscount + activeShipping);
 
   const canPlaceOrder =
     Boolean(selectedAddress) &&
+    !pinSyncing &&
     (checkoutPackagingOnly
       ? hasPkg && pkgEligible
       : (!hasPkg || pkgEligible) && (!hasFrz || frzEligible));
@@ -253,8 +283,8 @@ export function CheckoutPage() {
       <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white">
         <h1 className="text-2xl sm:text-3xl font-extrabold">Checkout</h1>
         <p className="mt-1 text-xs sm:text-sm text-slate-300">
-          All product prices, discounts, shipping charges, stock checks, and 50
-          km frozen zone boundaries are verified strictly on the server.
+          Review your delivery address, shipping groups, and payment method before
+          confirming your order.
         </p>
       </div>
 
@@ -311,8 +341,14 @@ export function CheckoutPage() {
                         {addr.recipientName} · {addr.phone}
                       </div>
                       <div className="mt-1 text-slate-600">
-                        {addr.line1}, {addr.city}, {addr.state} –{" "}
-                        <strong>{addr.pincode}</strong>
+                        {formatDedupedAddressLine([
+                          addr.line1,
+                          addr.line2,
+                          addr.city,
+                          addr.district,
+                          addr.state,
+                        ])}{" "}
+                        – <strong>{addr.pincode}</strong>
                       </div>
                     </button>
                   );
@@ -422,31 +458,39 @@ export function CheckoutPage() {
               2. Fulfilment &amp; Delivery Rules
             </h2>
 
-            {hasFrz && !frzEligible && (
-              <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 space-y-2">
-                <div className="flex items-center gap-2 font-bold">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>
-                    Frozen products cannot be delivered to PIN{" "}
-                    {selectedAddress?.pincode ?? cart.pincode}
-                  </span>
-                </div>
-                <p>{cart.frozenGroup.eligibilityMessage}</p>
-                {hasPkg && pkgEligible && (
-                  <label className="flex items-center gap-2 pt-1 font-bold text-[#070A11] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={checkoutPackagingOnly}
-                      onChange={(e) =>
-                        setCheckoutPackagingOnly(e.target.checked)
-                      }
-                    />
-                    <span>
-                      Check out Packaging items only (leave Frozen items in cart)
-                    </span>
-                  </label>
-                )}
+            {pinSyncing ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                Verifying delivery eligibility for PIN{" "}
+                <strong>{selectedAddress?.pincode}</strong>...
               </div>
+            ) : (
+              hasFrz &&
+              !frzEligible && (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 space-y-2">
+                  <div className="flex items-center gap-2 font-bold">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>
+                      Frozen products cannot be delivered to PIN {cart.pincode}
+                    </span>
+                  </div>
+                  <p>{cart.frozenGroup.eligibilityMessage}</p>
+                  {hasPkg && pkgEligible && (
+                    <label className="flex items-center gap-2 pt-1 font-bold text-[#070A11] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checkoutPackagingOnly}
+                        onChange={(e) =>
+                          setCheckoutPackagingOnly(e.target.checked)
+                        }
+                      />
+                      <span>
+                        Check out Packaging items only (leave Frozen items in
+                        cart)
+                      </span>
+                    </label>
+                  )}
+                </div>
+              )
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -575,11 +619,68 @@ export function CheckoutPage() {
             Final Order Review
           </h2>
 
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await applyCoupon(couponInput);
+            }}
+            className="space-y-1.5 border-b border-slate-100 pb-4"
+          >
+            <label
+              htmlFor="checkout-coupon"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600"
+            >
+              <Tag className="h-3.5 w-3.5 text-[#C59824]" />
+              Promo Code
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="checkout-coupon"
+                type="text"
+                value={couponInput}
+                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                placeholder="Enter promo code"
+                className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold uppercase focus:border-[#070A11] focus:bg-white focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="min-h-[40px] rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842] cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
+            {effectiveSummary.appliedCoupon && (
+              <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+                <span>
+                  Applied {effectiveSummary.appliedCoupon.code} (-
+                  {formatPaiseToInr(effectiveSummary.appliedCoupon.discountPaise)})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCouponInput("");
+                    void applyCoupon("");
+                  }}
+                  className="underline cursor-pointer"
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+            {effectiveSummary.couponError && (
+              <div className="text-xs font-semibold text-rose-700">
+                {effectiveSummary.couponError}
+              </div>
+            )}
+          </form>
+
           <dl className="space-y-2.5 text-sm">
             <div className="flex justify-between">
               <dt className="text-slate-600">Account Pricing Tier</dt>
               <dd className="font-bold text-[#070A11]">
-                {user.wholesaleApproved ? "WHOLESALE" : "RETAIL"}
+                {formatCustomerTier(
+                  user.wholesaleApproved ? "WHOLESALE" : "RETAIL",
+                )}
               </dd>
             </div>
             <div className="flex justify-between">
@@ -620,8 +721,8 @@ export function CheckoutPage() {
           <div className="flex items-start gap-2 text-[11px] text-slate-500">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
             <span>
-              Protected by server-side price validation, stock checks, and
-              duplicate-order idempotency.
+              Protected by verified live pricing, live stock checks, and
+              duplicate-order safeguard.
             </span>
           </div>
         </aside>

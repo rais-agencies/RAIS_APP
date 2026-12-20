@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   AlertTriangle,
@@ -17,7 +17,8 @@ import {
 import type { CartFulfilmentGroupSummary } from "@rais/shared";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
-import { formatPaiseToInr } from "../lib/api";
+import { fetchCart, formatPaiseToInr } from "../lib/api";
+import type { CartSummaryResponse } from "@rais/shared";
 
 export function CartPage() {
   const navigate = useNavigate();
@@ -36,6 +37,12 @@ export function CartPage() {
   const [couponInput, setCouponInput] = useState(couponCode);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pkgOnlySummary, setPkgOnlySummary] =
+    useState<CartSummaryResponse | null>(null);
+
+  useEffect(() => {
+    setCouponInput(couponCode);
+  }, [couponCode]);
 
   const handleCouponSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -194,7 +201,7 @@ export function CartPage() {
                       onClick={() =>
                         void handleQtyChange(item.productId, item.quantity - 1)
                       }
-                      className="p-2 text-[#070A11] hover:bg-slate-200 disabled:opacity-40 rounded-l-xl cursor-pointer"
+                      className="flex h-10 w-10 items-center justify-center text-[#070A11] hover:bg-slate-200 disabled:opacity-40 rounded-l-xl cursor-pointer"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -211,7 +218,7 @@ export function CartPage() {
                       onClick={() =>
                         void handleQtyChange(item.productId, item.quantity + 1)
                       }
-                      className="p-2 text-[#070A11] hover:bg-slate-200 disabled:opacity-40 rounded-r-xl cursor-pointer"
+                      className="flex h-10 w-10 items-center justify-center text-[#070A11] hover:bg-slate-200 disabled:opacity-40 rounded-r-xl cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -228,7 +235,7 @@ export function CartPage() {
                     disabled={busyId === item.productId}
                     aria-label={`Remove ${item.name}`}
                     onClick={() => void handleRemove(item.productId)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -248,6 +255,36 @@ export function CartPage() {
     cart.packagingGroup.items.length > 0 &&
     cart.frozenGroup.items.length > 0 &&
     !cart.frozenGroup.eligible;
+
+  useEffect(() => {
+    if (!hasMixedBlock || !cart?.totals.checkoutPackagingOnlyAllowed) {
+      setPkgOnlySummary(null);
+      return;
+    }
+    const controller = new AbortController();
+    void fetchCart({
+      pincode: cart.pincode,
+      coupon: couponCode || undefined,
+      packagingOnly: true,
+    })
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setPkgOnlySummary(res);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setPkgOnlySummary(null);
+        }
+      });
+    return () => controller.abort();
+  }, [
+    hasMixedBlock,
+    cart?.totals.checkoutPackagingOnlyAllowed,
+    cart?.pincode,
+    cart?.packagingGroup.subtotalPaise,
+    couponCode,
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
@@ -330,14 +367,14 @@ export function CartPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Link
                 to="/catalog"
-                className="text-xs font-bold text-[#070A11] hover:underline"
+                className="inline-flex min-h-[40px] items-center text-xs font-bold text-[#070A11] hover:underline"
               >
                 ← Continue Shopping
               </Link>
               <button
                 type="button"
                 onClick={() => void clearCart()}
-                className="text-xs font-semibold text-rose-700 hover:underline cursor-pointer"
+                className="inline-flex min-h-[40px] items-center px-2 text-xs font-semibold text-rose-700 hover:underline cursor-pointer"
               >
                 Clear Cart
               </button>
@@ -365,34 +402,43 @@ export function CartPage() {
                   type="text"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                  placeholder="Enter code (e.g. TEST10)"
-                  className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold uppercase focus:border-[#070A11] focus:bg-white focus:outline-none"
+                  placeholder="Enter promo code"
+                  className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold uppercase focus:border-[#070A11] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842] cursor-pointer"
+                  className="min-h-[40px] rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842] cursor-pointer"
                 >
                   Apply
                 </button>
               </div>
-              {cart.appliedCoupon && (
-                <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
-                  <span>
-                    Applied {cart.appliedCoupon.code} (-
-                    {formatPaiseToInr(cart.appliedCoupon.discountPaise)})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCouponInput("");
-                      void applyCoupon("");
-                    }}
-                    className="underline cursor-pointer"
-                  >
-                    Remove
-                  </button>
-                </div>
-              )}
+              {(() => {
+                const shownCoupon =
+                  hasMixedBlock &&
+                  cart.totals.checkoutPackagingOnlyAllowed &&
+                  pkgOnlySummary
+                    ? pkgOnlySummary.appliedCoupon
+                    : cart.appliedCoupon;
+                if (!shownCoupon) return null;
+                return (
+                  <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+                    <span>
+                      Applied {shownCoupon.code} (-
+                      {formatPaiseToInr(shownCoupon.discountPaise)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCouponInput("");
+                        void applyCoupon("");
+                      }}
+                      className="underline cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                );
+              })()}
               {cart.couponError && (
                 <div className="text-xs font-semibold text-rose-700">
                   {cart.couponError}
@@ -400,56 +446,108 @@ export function CartPage() {
               )}
             </form>
 
-            <dl className="space-y-2.5 border-t border-slate-100 pt-4 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-slate-600">
-                  Subtotal ({cart.totals.itemCount} items)
-                </dt>
-                <dd className="font-bold text-[#070A11]">
-                  {formatPaiseToInr(cart.totals.subtotalPaise)}
-                </dd>
-              </div>
-              {cart.totals.discountPaise > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <dt>Coupon Discount</dt>
-                  <dd className="font-bold">
-                    -{formatPaiseToInr(cart.totals.discountPaise)}
-                  </dd>
-                </div>
-              )}
-              {cart.packagingGroup.items.length > 0 && (
-                <div className="flex justify-between">
-                  <dt className="text-slate-600">Packaging Courier</dt>
-                  <dd className="font-bold text-[#070A11]">
-                    {cart.packagingGroup.eligible
-                      ? cart.totals.packagingShippingPaise === 0
-                        ? "Free"
-                        : formatPaiseToInr(cart.totals.packagingShippingPaise)
-                      : "Unavailable"}
-                  </dd>
-                </div>
-              )}
-              {cart.frozenGroup.items.length > 0 && (
-                <div className="flex justify-between">
-                  <dt className="text-slate-600">Frozen Local Delivery</dt>
-                  <dd className="font-bold text-[#070A11]">
-                    {cart.frozenGroup.eligible
-                      ? cart.totals.frozenDeliveryPaise === 0
-                        ? "Free"
-                        : formatPaiseToInr(cart.totals.frozenDeliveryPaise)
-                      : "Outside 50 km"}
-                  </dd>
-                </div>
-              )}
-              <div className="flex justify-between text-xs text-slate-500">
-                <dt>Taxes (GST)</dt>
-                <dd>Inclusive per HSN</dd>
-              </div>
-              <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-[#070A11]">
-                <dt>Estimated Total</dt>
-                <dd>{formatPaiseToInr(cart.totals.grandTotalPaise)}</dd>
-              </div>
-            </dl>
+            {(() => {
+              const isPkgOnlyMode =
+                hasMixedBlock && cart.totals.checkoutPackagingOnlyAllowed;
+              const summaryTotals =
+                isPkgOnlyMode && pkgOnlySummary
+                  ? pkgOnlySummary.totals
+                  : isPkgOnlyMode
+                    ? {
+                        ...cart.totals,
+                        itemCount: cart.packagingGroup.itemCount,
+                        subtotalPaise: cart.packagingGroup.subtotalPaise,
+                        discountPaise: 0,
+                        frozenDeliveryPaise: 0,
+                        grandTotalPaise:
+                          cart.packagingGroup.subtotalPaise +
+                          cart.totals.packagingShippingPaise,
+                      }
+                    : cart.totals;
+              const activeCoupon =
+                isPkgOnlyMode && pkgOnlySummary
+                  ? pkgOnlySummary.appliedCoupon
+                  : cart.appliedCoupon;
+
+              return (
+                <>
+                  <dl className="space-y-2.5 border-t border-slate-100 pt-4 text-sm">
+                    <div className="flex justify-between">
+                      <dt className="text-slate-600">
+                        {isPkgOnlyMode
+                          ? `Packaging Subtotal (${cart.packagingGroup.itemCount} items)`
+                          : `Subtotal (${summaryTotals.itemCount} items)`}
+                      </dt>
+                      <dd className="font-bold text-[#070A11]">
+                        {formatPaiseToInr(summaryTotals.subtotalPaise)}
+                      </dd>
+                    </div>
+                    {isPkgOnlyMode && (
+                      <div className="flex justify-between text-xs text-rose-700">
+                        <dt>
+                          Frozen items excluded ({cart.frozenGroup.itemCount}{" "}
+                          items)
+                        </dt>
+                        <dd className="line-through">
+                          {formatPaiseToInr(cart.frozenGroup.subtotalPaise)}
+                        </dd>
+                      </div>
+                    )}
+                    {summaryTotals.discountPaise > 0 && (
+                      <div className="flex justify-between text-emerald-700">
+                        <dt>
+                          Coupon Discount
+                          {activeCoupon ? ` (${activeCoupon.code})` : ""}
+                        </dt>
+                        <dd className="font-bold">
+                          -{formatPaiseToInr(summaryTotals.discountPaise)}
+                        </dd>
+                      </div>
+                    )}
+                    {cart.packagingGroup.items.length > 0 && (
+                      <div className="flex justify-between">
+                        <dt className="text-slate-600">Packaging Courier</dt>
+                        <dd className="font-bold text-[#070A11]">
+                          {cart.packagingGroup.eligible
+                            ? summaryTotals.packagingShippingPaise === 0
+                              ? "Free"
+                              : formatPaiseToInr(
+                                  summaryTotals.packagingShippingPaise,
+                                )
+                            : "Unavailable"}
+                        </dd>
+                      </div>
+                    )}
+                    {cart.frozenGroup.items.length > 0 && (
+                      <div className="flex justify-between">
+                        <dt className="text-slate-600">Frozen Local Delivery</dt>
+                        <dd className="font-bold text-[#070A11]">
+                          {cart.frozenGroup.eligible
+                            ? summaryTotals.frozenDeliveryPaise === 0
+                              ? "Free"
+                              : formatPaiseToInr(
+                                  summaryTotals.frozenDeliveryPaise,
+                                )
+                            : "Outside 50 km"}
+                        </dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-xs text-slate-500">
+                      <dt>Taxes (GST)</dt>
+                      <dd>Inclusive per HSN</dd>
+                    </div>
+                    <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-[#070A11]">
+                      <dt>
+                        {isPkgOnlyMode
+                          ? "Payable Total (Packaging)"
+                          : "Estimated Total"}
+                      </dt>
+                      <dd>{formatPaiseToInr(summaryTotals.grandTotalPaise)}</dd>
+                    </div>
+                  </dl>
+                </>
+              );
+            })()}
 
             {hasMixedBlock && (
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2">

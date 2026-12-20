@@ -1,5 +1,7 @@
-import { Suspense, lazy } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { Suspense, lazy, useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
+import { App as CapApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
 import { AuthProvider } from "./context/AuthContext";
@@ -75,6 +77,36 @@ function RouteLoadingFallback() {
   );
 }
 
+function NativeBackButtonBridge() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const listenerPromise = CapApp.addListener("backButton", ({ canGoBack }) => {
+      const closeEvent = new CustomEvent("rais:close-overlay", { cancelable: true });
+      const unhandled = window.dispatchEvent(closeEvent);
+      if (!unhandled) {
+        return;
+      }
+      if (canGoBack && location.pathname !== "/") {
+        navigate(-1);
+        return;
+      }
+      if (location.pathname !== "/") {
+        navigate("/", { replace: true });
+        return;
+      }
+      void CapApp.exitApp();
+    });
+    return () => {
+      void listenerPromise.then((handle) => handle.remove());
+    };
+  }, [navigate, location.pathname]);
+
+  return null;
+}
+
 export function App() {
   return (
     <ErrorBoundary>
@@ -82,6 +114,7 @@ export function App() {
         <AuthProvider>
           <CartProvider>
             <BrowserRouter>
+              <NativeBackButtonBridge />
               <Layout>
                 <Suspense fallback={<RouteLoadingFallback />}>
                   <Routes>

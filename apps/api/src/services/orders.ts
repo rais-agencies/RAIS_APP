@@ -184,12 +184,23 @@ export async function createOrderFromCart(
     userId: auth.user.id,
   };
 
+  let effectiveCouponCode = params.couponCode?.trim() || "";
+  if (!effectiveCouponCode) {
+    const cartMeta = await db
+      .prepare(`SELECT coupon_code FROM carts WHERE id = ? LIMIT 1`)
+      .bind(cartId)
+      .first<{ coupon_code: string | null }>()
+      .catch(() => null);
+    effectiveCouponCode = cartMeta?.coupon_code?.trim() || "";
+  }
+
   const summary = await evaluateCartSummary(db, {
     cartId,
     pincode: resolvedAddress.pincode,
-    couponCode: params.couponCode,
+    couponCode: effectiveCouponCode || undefined,
     viewer,
     overrideCoords,
+    packagingOnly: params.checkoutPackagingOnly,
   });
 
   const pkgItems = summary.packagingGroup.items;
@@ -243,10 +254,10 @@ export async function createOrderFromCart(
   let couponCodeApplied: string | null = null;
   let discountPaise = 0;
 
-  if (params.couponCode && params.couponCode.trim()) {
+  if (effectiveCouponCode) {
     const couponCheck = await validateAndCalculateCoupon(
       db,
-      params.couponCode,
+      effectiveCouponCode,
       subtotalPaise,
       customerTier,
     );
@@ -480,11 +491,20 @@ export async function createOrderFromCart(
   if (Number(remaining?.cnt ?? 0) === 0) {
     await db
       .prepare(
-        `UPDATE carts SET status = 'CONVERTED', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        `UPDATE carts SET status = 'CONVERTED', coupon_code = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
          WHERE id = ?`,
       )
       .bind(cartId)
-      .run();
+      .run()
+      .catch(async () => {
+        await db
+          .prepare(
+            `UPDATE carts SET status = 'CONVERTED', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             WHERE id = ?`,
+          )
+          .bind(cartId)
+          .run();
+      });
   }
 
   await recordAuditLog(db, {
@@ -521,13 +541,17 @@ export async function listUserOrders(
       `SELECT o.id, o.order_number, o.customer_tier, o.status, o.payment_status,
               o.payment_method, o.subtotal_paise, o.discount_paise, o.shipping_paise,
               o.tax_paise, o.total_paise, o.coupon_code, o.created_at,
-              COALESCE(SUM(oi.quantity), 0) AS item_count,
-              GROUP_CONCAT(DISTINCT f.fulfilment_type) AS fulfilment_types_csv
+              COALESCE(
+                (SELECT SUM(oi.quantity) FROM order_items oi WHERE oi.order_id = o.id),
+                0
+              ) AS item_count,
+              (
+                SELECT GROUP_CONCAT(DISTINCT f.fulfilment_type)
+                FROM fulfilments f
+                WHERE f.order_id = o.id
+              ) AS fulfilment_types_csv
        FROM orders o
-       LEFT JOIN order_items oi ON oi.order_id = o.id
-       LEFT JOIN fulfilments f ON f.order_id = o.id
        WHERE o.user_id = ?
-       GROUP BY o.id
        ORDER BY o.created_at DESC
        LIMIT 50`,
     )

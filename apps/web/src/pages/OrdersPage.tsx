@@ -7,7 +7,12 @@ import {
   RotateCcw,
   Snowflake,
 } from "lucide-react";
-import type { OrderSummary } from "@rais/shared";
+import {
+  formatIstDateTime,
+  formatOrderStatus,
+  formatPaymentStatus,
+  type OrderSummary,
+} from "@rais/shared";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import {
@@ -51,6 +56,10 @@ export function OrdersPage() {
         );
       }
       navigate("/cart");
+    } catch (err) {
+      setNotice(
+        err instanceof Error ? err.message : "Could not add items to cart",
+      );
     } finally {
       setReorderingId(null);
     }
@@ -121,17 +130,21 @@ export function OrdersPage() {
                     {order.orderNumber}
                   </Link>
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
-                    {order.status}
+                    {formatOrderStatus(order.status)}
                   </span>
                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-950">
-                    Payment: {order.paymentStatus}
+                    Payment: {formatPaymentStatus(order.paymentStatus)}
                   </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                  <span>Placed: {order.createdAt.slice(0, 10)}</span>
+                  <span>
+                    Placed: {formatIstDateTime(order.createdAt, { dateOnly: true })}
+                  </span>
                   <span>·</span>
-                  <span>{order.itemCount} unit(s)</span>
+                  <span>
+                    {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
+                  </span>
                   <span>·</span>
                   <span className="font-bold text-[#070A11]">
                     {formatPaiseToInr(order.totalPaise)}
@@ -159,7 +172,7 @@ export function OrdersPage() {
                   type="button"
                   disabled={reorderingId === order.id}
                   onClick={() => void handleReorder(order.id)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-[#070A11] hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-[#070A11] hover:bg-slate-50 cursor-pointer"
                 >
                   {reorderingId === order.id ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -170,7 +183,7 @@ export function OrdersPage() {
                 </button>
                 <Link
                   to={`/orders/${order.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842]"
                 >
                   Details
                   <ArrowRight className="h-3.5 w-3.5" />

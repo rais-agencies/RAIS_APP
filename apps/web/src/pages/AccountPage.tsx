@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import {
   Building2,
   CheckCircle2,
@@ -12,19 +12,25 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import type { CatalogPreviewItem } from "@rais/shared";
+import {
+  formatDedupedAddressLine,
+  formatWholesaleStatus,
+  type CatalogPreviewItem,
+} from "@rais/shared";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
 import { useAuth } from "../context/AuthContext";
 import {
   addCustomerAddress,
   deleteCustomerAddress,
-  fetchCatalogProducts,
+  fetchMyWishlistProducts,
+  setDefaultCustomerAddress,
   submitAccountDeletionRequest,
   updateMyProfile,
 } from "../lib/api";
 
 export function AccountPage() {
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const {
     user,
     wholesaleApplication,
@@ -75,13 +81,26 @@ export function AccountPage() {
       setWishlistItems([]);
       return;
     }
-    fetchCatalogProducts({ limit: 48 })
+    const controller = new AbortController();
+    fetchMyWishlistProducts()
       .then((res) => {
-        const set = new Set(wishlistIds);
-        setWishlistItems(res.items.filter((i) => set.has(i.id)));
+        if (!controller.signal.aborted) {
+          setWishlistItems(res.items);
+        }
       })
       .catch(() => {});
+    return () => controller.abort();
   }, [user, wishlistIds]);
+
+  useEffect(() => {
+    if (!loadingAuth && user && hash === "#wishlist") {
+      requestAnimationFrame(() => {
+        document
+          .getElementById("wishlist")
+          ?.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+  }, [loadingAuth, user, hash, wishlistItems.length]);
 
   if (loadingAuth || !user) {
     return (
@@ -189,7 +208,7 @@ export function AccountPage() {
               {user.wholesaleApproved
                 ? "Wholesale B2B Access Approved"
                 : wholesaleApplication
-                  ? `Wholesale Application: ${wholesaleApplication.status}`
+                  ? `Wholesale Application: ${formatWholesaleStatus(wholesaleApplication.status)}`
                   : "Upgrade to a Wholesale Business Account"}
             </div>
             <p className="text-xs text-slate-600 mt-0.5">
@@ -249,7 +268,7 @@ export function AccountPage() {
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm"
               >
                 <option value="en">English</option>
-                <option value="te">Telugu (Translation support planned)</option>
+                <option value="te">Telugu (Coming Soon)</option>
               </select>
             </div>
 
@@ -321,7 +340,7 @@ export function AccountPage() {
             <button
               type="button"
               onClick={() => setShowAddrForm((p) => !p)}
-              className="inline-flex items-center gap-1 rounded-xl bg-[#070A11] px-3 py-2 text-xs font-bold text-[#E5B842] cursor-pointer"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-[#070A11] px-3.5 py-2 text-xs font-bold text-[#E5B842] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Address
@@ -424,14 +443,14 @@ export function AccountPage() {
           {addresses.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
               No saved addresses yet. Add your delivery address for faster
-              checkout in Stage 4.
+              checkout.
             </div>
           ) : (
             <div className="space-y-3">
               {addresses.map((addr) => (
                 <div
                   key={addr.id}
-                  className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 p-4 text-xs"
+                  className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 rounded-2xl border border-slate-200 p-4 text-xs"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 font-bold text-[#070A11]">
@@ -447,21 +466,41 @@ export function AccountPage() {
                       {addr.recipientName} · {addr.phone}
                     </div>
                     <div className="text-slate-600">
-                      {addr.line1}, {addr.city}, {addr.district}, {addr.state} –{" "}
-                      <strong>{addr.pincode}</strong>
+                      {formatDedupedAddressLine([
+                        addr.line1,
+                        addr.line2,
+                        addr.city,
+                        addr.district,
+                        addr.state,
+                      ])}{" "}
+                      – <strong>{addr.pincode}</strong>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await deleteCustomerAddress(addr.id);
-                      await refreshAccount();
-                    }}
-                    aria-label="Delete address"
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!addr.isDefault && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await setDefaultCustomerAddress(addr.id);
+                          await refreshAccount();
+                        }}
+                        className="min-h-[40px] rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-[#070A11] hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                      >
+                        Set Default
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await deleteCustomerAddress(addr.id);
+                        await refreshAccount();
+                      }}
+                      aria-label={`Delete ${addr.label} address`}
+                      className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

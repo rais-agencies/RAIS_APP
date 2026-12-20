@@ -19,8 +19,16 @@ export function PinCheckModal() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPinModalOpen(false);
     };
+    const onBackOverlay = (e: Event) => {
+      e.preventDefault();
+      setPinModalOpen(false);
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("rais:close-overlay", onBackOverlay);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("rais:close-overlay", onBackOverlay);
+    };
   }, [pinModalOpen, setPinModalOpen]);
 
   if (!pinModalOpen) return null;

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
   AlertCircle,
@@ -8,7 +8,11 @@ import {
   Lock,
   ShieldAlert,
 } from "lucide-react";
-import { BUSINESS_TYPES, type BusinessType } from "@rais/shared";
+import {
+  BUSINESS_TYPES,
+  formatWholesaleStatus,
+  type BusinessType,
+} from "@rais/shared";
 import { useAuth } from "../context/AuthContext";
 import { submitWholesaleApplication } from "../lib/api";
 
@@ -38,6 +42,13 @@ export function WholesalePage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [reapplyMode, setReapplyMode] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setContactPerson((prev) => prev || user.fullName);
+    setMobile((prev) => prev || user.phone || "");
+    setEmail((prev) => prev || user.email || "");
+  }, [user]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -140,7 +151,8 @@ export function WholesalePage() {
                     <ShieldAlert className="h-5 w-5 text-rose-600" />
                   )}
                   <span>
-                    Application Status: {wholesaleApplication.status}
+                    Application Status:{" "}
+                    {formatWholesaleStatus(wholesaleApplication.status)}
                   </span>
                 </div>
                 <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-700 border border-slate-200">

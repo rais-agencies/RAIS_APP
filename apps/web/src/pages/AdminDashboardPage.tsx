@@ -13,7 +13,15 @@ import {
   Truck,
   UserCheck,
 } from "lucide-react";
-import type { AdminDashboardSummary } from "@rais/shared";
+import {
+  formatAuditAction,
+  formatCustomerTier,
+  formatFulfilmentType,
+  formatIstDateTime,
+  formatOrderStatus,
+  formatPaymentStatus,
+  type AdminDashboardSummary,
+} from "@rais/shared";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -353,12 +361,14 @@ export function AdminDashboardPage() {
                         <p className="font-bold text-[#070A11]">
                           {ord.orderNumber}{" "}
                           <span className="ml-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
-                            {ord.customerTier}
+                            {formatCustomerTier(ord.customerTier)}
                           </span>
                         </p>
                         <p className="text-xs text-slate-500">
                           {ord.customerName} · {ord.itemCount} item(s) ·{" "}
-                          {ord.fulfilmentTypes.join(" + ")}
+                          {ord.fulfilmentTypes
+                            .map((t) => formatFulfilmentType(t))
+                            .join(" + ")}
                         </p>
                       </div>
                       <div className="text-right">
@@ -366,7 +376,8 @@ export function AdminDashboardPage() {
                           {formatPaiseToInr(ord.totalPaise)}
                         </p>
                         <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                          {ord.status} / {ord.paymentStatus}
+                          {formatOrderStatus(ord.status)} ·{" "}
+                          {formatPaymentStatus(ord.paymentStatus)}
                         </span>
                       </div>
                     </div>
@@ -406,9 +417,9 @@ export function AdminDashboardPage() {
                     className="rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2 font-bold text-[#070A11]">
-                      <span>{log.action}</span>
+                      <span>{formatAuditAction(log.action)}</span>
                       <span className="text-[11px] font-normal text-slate-500">
-                        {new Date(log.created_at).toLocaleString("en-IN")}
+                        {formatIstDateTime(log.created_at)}
                       </span>
                     </div>
                     <p className="mt-1 truncate text-slate-600">

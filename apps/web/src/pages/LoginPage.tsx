@@ -1,18 +1,30 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { AlertCircle, ArrowRight, Lock, UserPlus } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  UserPlus,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { login, register } = useAuth();
+  const { user, loadingAuth, login, register } = useAuth();
 
   const initialMode =
-    searchParams.get("mode") === "register" ? "register" : "login";
+    location.pathname === "/register" || searchParams.get("mode") === "register"
+      ? "register"
+      : "login";
   const nextPath = searchParams.get("next") || "/account";
 
   const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showRecoveryHelp, setShowRecoveryHelp] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -22,6 +34,24 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setMode(
+      location.pathname === "/register" || searchParams.get("mode") === "register"
+        ? "register"
+        : "login",
+    );
+  }, [location.pathname, searchParams]);
+
+  useEffect(() => {
+    if (!loadingAuth && user) {
+      if (user.role === "ADMIN" && nextPath === "/account") {
+        navigate("/admin", { replace: true });
+      } else {
+        navigate(nextPath, { replace: true });
+      }
+    }
+  }, [loadingAuth, user, nextPath, navigate]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -30,7 +60,7 @@ export function LoginPage() {
       if (mode === "login") {
         const loggedUser = await login(identifier, password);
         if (loggedUser.role === "ADMIN" && nextPath === "/account") {
-          navigate("/admin/wholesale");
+          navigate("/admin");
         } else {
           navigate(nextPath);
         }
@@ -189,24 +219,61 @@ export function LoginPage() {
             )}
 
             <div>
-              <label
-                htmlFor="auth-password"
-                className="block text-xs font-bold text-[#070A11]"
-              >
-                Password *
-              </label>
-              <input
-                id="auth-password"
-                type="password"
-                required
-                minLength={mode === "register" ? 8 : 1}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={
-                  mode === "register" ? "Minimum 8 characters" : "Enter password"
-                }
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-[#070A11] focus:bg-white focus:outline-none"
-              />
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="auth-password"
+                  className="block text-xs font-bold text-[#070A11]"
+                >
+                  Password *
+                </label>
+                {mode === "login" && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRecoveryHelp((v) => !v)}
+                    className="text-xs font-semibold text-slate-600 hover:text-[#070A11] underline"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <div className="relative mt-1">
+                <input
+                  id="auth-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={mode === "register" ? 8 : 1}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    mode === "register"
+                      ? "Minimum 8 characters"
+                      : "Enter password"
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-3.5 pr-11 text-sm focus:border-[#070A11] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-[#070A11]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+              {showRecoveryHelp && mode === "login" && (
+                <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                  Need help resetting your password? Call or WhatsApp RAIS
+                  support on{" "}
+                  <a href="tel:9347453135" className="font-bold underline">
+                    9347453135
+                  </a>{" "}
+                  with your registered phone number or email.
+                </p>
+              )}
             </div>
 
             <button
@@ -234,9 +301,9 @@ export function LoginPage() {
             Want wholesale B2B pricing?{" "}
             <Link
               to="/wholesale"
-              className="font-bold text-[#070A11] underline decoration-[#E5B842]"
+              className="whitespace-nowrap font-bold text-[#070A11] underline decoration-[#E5B842]"
             >
-              Learn about Wholesale Registration
+              Wholesale Registration
             </Link>
           </div>
         </div>
