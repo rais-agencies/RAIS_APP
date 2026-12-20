@@ -61,19 +61,85 @@ export interface CatalogFilterInput {
   limit?: number;
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+const MOBILE_SESSION_KEY = "rais_mobile_session_token";
+const MOBILE_CART_KEY = "rais_mobile_cart_token";
+const NATIVE_API_BASE_KEY = "rais_native_api_base";
+
+export function isNativeApp(): boolean {
+  if (typeof window === "undefined") return false;
+  const cap = (
+    window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean };
+    }
+  ).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
+export function getConfiguredApiBase(): string {
+  if (typeof window !== "undefined" && isNativeApp()) {
+    const saved = window.localStorage.getItem(NATIVE_API_BASE_KEY)?.trim();
+    if (saved) return saved.replace(/\/+$/, "");
+  }
+  return API_BASE;
+}
+
+export function setNativeApiBase(url: string): void {
+  if (typeof window === "undefined") return;
+  const cleaned = url.trim().replace(/\/+$/, "");
+  if (cleaned) {
+    window.localStorage.setItem(NATIVE_API_BASE_KEY, cleaned);
+  } else {
+    window.localStorage.removeItem(NATIVE_API_BASE_KEY);
+  }
+}
+
+function isCrossOriginNativeMode(): boolean {
+  return getConfiguredApiBase().length > 0 || isNativeApp();
+}
+
+export function resolveApiUrl(url: string): string {
+  const base = getConfiguredApiBase();
+  if (base && url.startsWith("/")) {
+    return `${base}${url}`;
+  }
+  return url;
+}
+
+function getMobileAuthHeaders(): Record<string, string> {
+  if (!isCrossOriginNativeMode() || typeof window === "undefined") {
+    return {};
+  }
+  const headers: Record<string, string> = {};
+  const ses = window.localStorage.getItem(MOBILE_SESSION_KEY);
+  const cart = window.localStorage.getItem(MOBILE_CART_KEY);
+  if (ses) headers.Authorization = `Bearer ${ses}`;
+  if (cart) headers["X-Cart-Token"] = cart;
+  return headers;
+}
+
 async function requestJson<T>(
   url: string,
   options?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(url, {
+  const response = await fetch(resolveApiUrl(url), {
     credentials: "include",
     ...options,
     headers: {
       Accept: "application/json",
+      ...getMobileAuthHeaders(),
       ...(options?.body ? { "Content-Type": "application/json" } : {}),
       ...(options?.headers ?? {}),
     },
   });
+
+  if (isCrossOriginNativeMode() && typeof window !== "undefined") {
+    const cartHdr = response.headers.get("X-Cart-Token");
+    if (cartHdr) {
+      window.localStorage.setItem(MOBILE_CART_KEY, cartHdr);
+    }
+  }
+
   const payload = (await response.json()) as ApiSuccess<T> | ApiFailure;
   if (!response.ok || !payload.ok) {
     const message =
@@ -186,7 +252,7 @@ export function fetchVerifiedPincodes(): Promise<{
 }
 
 export async function fetchApiHealth(): Promise<HealthResponse> {
-  const response = await fetch("/api/v1/health", {
+  const response = await fetch(resolveApiUrl("/api/v1/health"), {
     headers: { Accept: "application/json" },
   });
   return (await response.json()) as HealthResponse;
@@ -200,33 +266,50 @@ export interface AuthSessionPayload {
   sessionToken: string;
 }
 
-export function registerUser(input: {
+function storeMobileSessionToken(token: string | null) {
+  if (!isCrossOriginNativeMode() || typeof window === "undefined") return;
+  if (token) {
+    window.localStorage.setItem(MOBILE_SESSION_KEY, token);
+  } else {
+    window.localStorage.removeItem(MOBILE_SESSION_KEY);
+  }
+}
+
+export async function registerUser(input: {
   fullName: string;
   email?: string;
   phone?: string;
   password: string;
   preferredLanguage?: "en" | "te";
 }): Promise<AuthSessionPayload> {
-  return requestJson<AuthSessionPayload>("/api/v1/auth/register", {
+  const res = await requestJson<AuthSessionPayload>("/api/v1/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
   });
+  storeMobileSessionToken(res.sessionToken);
+  return res;
 }
 
-export function loginUser(input: {
+export async function loginUser(input: {
   identifier: string;
   password: string;
 }): Promise<AuthSessionPayload> {
-  return requestJson<AuthSessionPayload>("/api/v1/auth/login", {
+  const res = await requestJson<AuthSessionPayload>("/api/v1/auth/login", {
     method: "POST",
     body: JSON.stringify(input),
   });
+  storeMobileSessionToken(res.sessionToken);
+  return res;
 }
 
-export function logoutUser(): Promise<{ loggedOut: boolean }> {
-  return requestJson<{ loggedOut: boolean }>("/api/v1/auth/logout", {
-    method: "POST",
-  });
+export async function logoutUser(): Promise<{ loggedOut: boolean }> {
+  try {
+    return await requestJson<{ loggedOut: boolean }>("/api/v1/auth/logout", {
+      method: "POST",
+    });
+  } finally {
+    storeMobileSessionToken(null);
+  }
 }
 
 export function fetchMyAccount(): Promise<AccountProfileResponse> {
@@ -871,7 +954,10 @@ export async function downloadAdminCsv(
   url: string,
   fallbackFilename: string,
 ): Promise<void> {
-  const response = await fetch(url, { credentials: "include" });
+  const response = await fetch(resolveApiUrl(url), {
+    credentials: "include",
+    headers: getMobileAuthHeaders(),
+  });
   if (!response.ok) {
     throw new Error(`Export failed (${response.status})`);
   }

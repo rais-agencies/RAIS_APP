@@ -16,7 +16,12 @@ import { ProductPreviewCard } from "../components/ProductPreviewCard";
 import { WholesaleCta } from "../components/WholesaleCta";
 import { useAuth } from "../context/AuthContext";
 import { useDelivery } from "../context/DeliveryContext";
-import { fetchStorefrontHome } from "../lib/api";
+import {
+  fetchStorefrontHome,
+  getConfiguredApiBase,
+  isNativeApp,
+  setNativeApiBase,
+} from "../lib/api";
 
 type HighlightTab = "best_sellers" | "new_arrivals" | "offers";
 
@@ -37,6 +42,9 @@ export function HomePage() {
   const [homeError, setHomeError] = useState<string | null>(null);
   const [highlightTab, setHighlightTab] =
     useState<HighlightTab>("best_sellers");
+  const [nativeUrlDraft, setNativeUrlDraft] = useState(() =>
+    getConfiguredApiBase(),
+  );
 
   const loadInitialData = useCallback(async () => {
     setLoadingHome(true);
@@ -206,17 +214,66 @@ export function HomePage() {
         {homeError && (
           <div
             role="alert"
-            className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+            className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
           >
-            <span>{homeError}</span>
-            <button
-              type="button"
-              onClick={() => void loadInitialData()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-bold text-white"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Retry
-            </button>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <span>{homeError}</span>
+              <button
+                type="button"
+                onClick={() => void loadInitialData()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-bold text-white"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </button>
+            </div>
+
+            {isNativeApp() && (
+              <div className="border-t border-rose-200/80 pt-3 space-y-2 text-xs">
+                <div className="font-bold text-rose-950">
+                  Android App API Endpoint ({getConfiguredApiBase() || "Not Set"})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: "Wi-Fi LAN (192.168.1.3)", url: "http://192.168.1.3:8787" },
+                    { label: "USB ADB (127.0.0.1)", url: "http://127.0.0.1:8787" },
+                    { label: "Emulator (10.0.2.2)", url: "http://10.0.2.2:8787" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.url}
+                      type="button"
+                      onClick={() => {
+                        setNativeUrlDraft(preset.url);
+                        setNativeApiBase(preset.url);
+                        window.location.reload();
+                      }}
+                      className="rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 font-semibold text-[#171717]"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    value={nativeUrlDraft}
+                    onChange={(e) => setNativeUrlDraft(e.target.value)}
+                    placeholder="http://192.168.1.3:8787 or https://api..."
+                    className="flex-1 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs text-[#171717]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNativeApiBase(nativeUrlDraft);
+                      window.location.reload();
+                    }}
+                    className="rounded-lg bg-[#070A11] px-3 py-1.5 font-bold text-[#E5B842]"
+                  >
+                    Connect
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

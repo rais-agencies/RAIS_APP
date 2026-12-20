@@ -7,9 +7,13 @@
     "dev": "vite --port 5173 --host",
     "build": "vite build",
     "preview": "vite preview --port 4173 --host",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "android:sync": "vite build && npx cap sync android",
+    "android:apk": "node ../../scripts/build-android-apk.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "@rais/shared": "*",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
@@ -17,6 +21,7 @@
     "react-router": "^8.5.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

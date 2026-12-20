@@ -11,7 +11,7 @@ Mobile-first PWA and full-stack ecommerce platform for **RAIS Agencies, Rayachot
 
 | Layer | Technology | Credit Card Required? | Notes |
 | :--- | :--- | :--- | :--- |
-| Frontend + PWA | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, `vite-plugin-pwa` | **No** (Cloudflare Pages Free) | Deployable directly to Cloudflare Pages; installable Android PWA. |
+| Frontend + PWA + Android | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, `vite-plugin-pwa`, Capacitor 9 Android | **No** (Cloudflare Pages Free / Local APK) | Deployable to Cloudflare Pages (PWA) and compiled into a real native Android `.apk` (`com.raisagencies.store`). |
 | Backend API | Cloudflare Workers + Hono + Zod | **No** (Workers Free: 100k req/day) | Stateless REST API reusable by Web PWA and future Android/iOS apps. |
 | Relational DB | Cloudflare D1 (SQLite) | **No** (D1 Free on Workers Free plan) | Local SQLite emulation via `wrangler dev --local` requires no login. |
 | Product Images | Static local assets (`apps/web/public/assets`) | **No** | **Note on Cloudflare R2:** R2 offers a 10 GB free allowance, *but Cloudflare requires a payment method on file for KYC/anti-abuse activation*. Therefore, initial builds store images as static assets and keep the `image_url` layer modular so R2 can be enabled later if desired. |
@@ -29,12 +29,14 @@ Rais_App/
 │   │   ├── seeds/           # Clearly labeled Stage 1 sample dev seed
 │   │   ├── src/             # Hono routes & delivery/catalog services
 │   │   └── test/            # Vitest API service tests
-│   └── web/                 # React + Vite + Tailwind + PWA storefront
-│       ├── public/          # PWA icons, offline.html, clearly labeled placeholder SVGs
+│   └── web/                 # React + Vite + Tailwind + PWA storefront + Capacitor Android
+│       ├── android/         # Native Android Studio / Gradle wrapper project (com.raisagencies.store)
+│       ├── public/          # PWA icons, offline.html, official RAIS assets & editorial photos
 │       └── src/             # Components, pages, typed API client
 ├── packages/
 │   └── shared/              # Shared constants, Haversine geo logic, TypeScript DTOs
 ├── scripts/
+│   ├── build-android-apk.mjs # Auto-detects JDK 21, syncs Capacitor, compiles app-debug.apk
 │   ├── dev.mjs              # Runs Worker API (:8787) and Vite Web (:5173) together
 │   └── generate-assets.mjs  # Generates PWA PNG icons and placeholder SVG artwork
 ├── API_DOCUMENTATION.md
@@ -85,6 +87,21 @@ npm run typecheck
 npm run test
 npm run build
 ```
+
+### 5. Build & Install Native Android App (`.apk`)
+Requires JDK 21+ and Android SDK (no Google Play billing account needed for debug builds).
+```powershell
+# Bake your LAN IP (or production Worker HTTPS URL) into the APK:
+$env:VITE_API_BASE_URL="http://<YOUR-PC-LAN-IP>:8787"
+npm run android:apk
+
+# Restore relative /api web bundle for Cloudflare Pages PWA afterwards:
+Remove-Item Env:VITE_API_BASE_URL
+npm run build
+```
+Output APK: `apps/web/android/app/build/outputs/apk/debug/app-debug.apk`
+- **USB phone connection:** run `adb install apps/web/android/app/build/outputs/apk/debug/app-debug.apk` and `adb reverse tcp:8787 tcp:8787`, then tap **USB ADB (127.0.0.1)** inside the app if switching endpoints.
+- **Same-Wi-Fi phone testing:** copy `app-debug.apk` to your phone and start the LAN-bound API server with `npm --workspace @rais/api run dev:lan`.
 
 ---
 

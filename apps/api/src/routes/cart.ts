@@ -163,6 +163,7 @@ cartRoutes.post("/items", async (c) => {
 
   if (newGuestToken) {
     c.header("Set-Cookie", buildCartCookie(newGuestToken, c.req.url));
+    c.header("X-Cart-Token", newGuestToken);
   }
 
   const summary = await evaluateCartSummary(c.env.DB, {

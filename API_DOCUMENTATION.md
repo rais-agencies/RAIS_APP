@@ -10,6 +10,7 @@ All JSON responses follow a uniform envelope:
 
 ## Security & Rate Limiting (Stage 6)
 - Security headers applied to all API responses (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`).
+- CORS permits Capacitor Android origins (`http://localhost`, `https://localhost`, `capacitor://localhost`) alongside `localhost:5173`/`4173`, exposing `X-Cart-Token` and accepting `Authorization: Bearer <token>` and `X-Cart-Token` headers for cross-origin mobile sessions.
 - Private routes (`/api/v1/auth/*`, `/api/v1/me/*`, `/api/v1/admin/*`, `/api/v1/orders/*`, `/api/v1/cart/*`, `/api/v1/wholesale/*`, `/api/v1/payments/*`) and authenticated requests send `Cache-Control: private, no-store, max-age=0`; catalog & storefront responses emit `Vary: Cookie, Authorization`.
 - Per-IP sliding-window rate limiting returns HTTP `429` + `Retry-After` on `POST /api/v1/auth/login` (`15/min`), `POST /api/v1/auth/register` (`10/min`), `POST /api/v1/orders` (`15/min`), `/api/v1/wholesale/apply` (`10/min`), and `/api/v1/payments/verify` (`15/min`).
 

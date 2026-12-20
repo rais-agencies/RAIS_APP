@@ -12,6 +12,7 @@
     "dev:api": "npm --workspace @rais/api run dev",
     "dev:web": "npm --workspace @rais/web run dev",
     "build": "npm --workspace @rais/web run build && npm --workspace @rais/api run typecheck",
+    "android:apk": "node scripts/build-android-apk.mjs",
     "typecheck": "npm --workspace @rais/shared run typecheck && npm --workspace @rais/api run typecheck && npm --workspace @rais/web run typecheck",
     "test": "npm --workspace @rais/shared run test && npm --workspace @rais/api run test",
     "db:migrate:local": "npm --workspace @rais/api run db:migrate:local",

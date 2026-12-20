@@ -56,7 +56,13 @@ app.use("*", async (c, next) => {
 app.use("/api/*", async (c, next) => {
   const origin = c.env.CORS_ORIGIN ?? "http://localhost:5173";
   const corsMiddleware = cors({
-    origin: [origin, "http://127.0.0.1:5173"],
+    origin: [
+      origin,
+      "http://127.0.0.1:5173",
+      "http://localhost",
+      "https://localhost",
+      "capacitor://localhost",
+    ],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: [
       "Content-Type",
@@ -64,6 +70,7 @@ app.use("/api/*", async (c, next) => {
       "Idempotency-Key",
       "X-Cart-Token",
     ],
+    exposeHeaders: ["X-Cart-Token"],
     credentials: true,
   });
   return corsMiddleware(c, next);
