@@ -25,8 +25,8 @@ Mobile-first PWA and full-stack ecommerce platform for **RAIS Agencies, Rayachot
 Rais_App/
 ├── apps/
 │   ├── api/                 # Cloudflare Worker + Hono API + D1 migrations & seeds
-│   │   ├── migrations/      # SQLite/D1 schema migrations (0001_initial_schema.sql)
-│   │   ├── seeds/           # Clearly labeled Stage 1 sample dev seed
+│   │   ├── migrations/      # SQLite/D1 schema migrations (0001_initial_schema.sql, 0002_cart_coupon.sql)
+│   │   ├── seeds/           # Dev fixtures + official 100-SKU RAIS catalog & retail prices (0002_rais_official_catalog.sql)
 │   │   ├── src/             # Hono routes & delivery/catalog services
 │   │   └── test/            # Vitest API service tests
 │   └── web/                 # React + Vite + Tailwind + PWA storefront + Capacitor Android
@@ -34,7 +34,7 @@ Rais_App/
 │       ├── public/          # PWA icons, offline.html, official RAIS assets & editorial photos
 │       └── src/             # Components, pages, typed API client
 ├── packages/
-│   └── shared/              # Shared constants, Haversine geo logic, TypeScript DTOs
+│   ├── shared/              # Shared constants, Haversine geo logic, formatters & TypeScript DTOs
 ├── scripts/
 │   ├── build-android-apk.mjs # Auto-detects JDK 21, syncs Capacitor, compiles app-debug.apk
 │   ├── dev.mjs              # Runs Worker API (:8787) and Vite Web (:5173) together
@@ -100,8 +100,8 @@ Remove-Item Env:VITE_API_BASE_URL
 npm run build
 ```
 Output APK: `apps/web/android/app/build/outputs/apk/debug/app-debug.apk`
-- **USB phone connection:** run `adb install apps/web/android/app/build/outputs/apk/debug/app-debug.apk` and `adb reverse tcp:8787 tcp:8787`, then tap **USB ADB (127.0.0.1)** inside the app if switching endpoints.
 - **Same-Wi-Fi phone testing:** copy `app-debug.apk` to your phone and start the LAN-bound API server with `npm --workspace @rais/api run dev:lan`.
+- **USB phone connection / custom server:** run `adb install -r apps/web/android/app/build/outputs/apk/debug/app-debug.apk` and `adb reverse tcp:8787 tcp:8787`; if the app cannot reach the baked LAN URL, tap **Server Settings** on the connection notice to point it to `http://127.0.0.1:8787` or your production Worker URL.
 
 ---
 

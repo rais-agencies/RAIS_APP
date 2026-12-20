@@ -1,6 +1,8 @@
 # Database Schema — Cloudflare D1 (SQLite)
 
-Migration file: [`apps/api/migrations/0001_initial_schema.sql`](apps/api/migrations/0001_initial_schema.sql)
+Migration files:
+- [`apps/api/migrations/0001_initial_schema.sql`](apps/api/migrations/0001_initial_schema.sql)
+- [`apps/api/migrations/0002_cart_coupon.sql`](apps/api/migrations/0002_cart_coupon.sql) (adds persisted `coupon_code` on `carts`)
 
 ## Design Principles
 
@@ -37,7 +39,7 @@ Migration file: [`apps/api/migrations/0001_initial_schema.sql`](apps/api/migrati
 17. `pincode_directory` — Verified Indian PIN codes with city, district, state, zone, coordinates, `packaging_serviceable`, and `cod_available`.
 
 ### Carts, Orders, Fulfilments & Payments
-18. `carts` — Active customer or guest carts.
+18. `carts` — Active customer or guest carts (including persisted `coupon_code` carried through checkout).
 19. `cart_items` — Line quantities per cart (`UNIQUE(cart_id, product_id)`).
 20. `coupons` — Discount rules (`PERCENT` or `FLAT_PAISE`, tier eligibility, usage limits).
 21. `orders` — Order header (`order_number` unique, `idempotency_key` unique to block duplicate orders, totals in paise, status, payment status).

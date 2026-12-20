@@ -39,8 +39,8 @@ All JSON responses follow a uniform envelope:
 
 ### Customer Account (`/api/v1/me/*`, Auth Required)
 - `GET / PATCH /api/v1/me`
-- `POST / DELETE /api/v1/me/addresses`
-- `POST / DELETE /api/v1/me/wishlist/:productId`
+- `POST /api/v1/me/addresses`, `POST /api/v1/me/addresses/:id/default`, `DELETE /api/v1/me/addresses/:id`
+- `GET /api/v1/me/wishlist`, `POST / DELETE /api/v1/me/wishlist/:productId`
 - `POST /api/v1/me/deletion-request`
 
 ### Wholesale & Admin (`/api/v1/wholesale/*`, `/api/v1/admin/*`)
@@ -51,6 +51,7 @@ All JSON responses follow a uniform envelope:
 - `GET /api/v1/cart?pincode=...&coupon=...` — Returns separated `packagingGroup` & `frozenGroup`, weight-based courier shipping, 50 km frozen eligibility, coupon calculation, and server-verified totals. Supports guest `rais_cart` cookie / `X-Cart-Token` header.
 - `POST /api/v1/cart/items` — Validates active product, configured tier pricing, `min_order_qty`, and stock before adding.
 - `PATCH /api/v1/cart/items/:productId` — Updates quantity (0 removes) with stock/MOQ checks.
+- `PUT /api/v1/cart/coupon` — Persists or clears the cart's active coupon code across reloads and checkout.
 - `DELETE /api/v1/cart/items/:productId`, `DELETE /api/v1/cart`
 - `GET /api/v1/payments/config` — Returns enabled payment options (`COD`, `MANUAL_TEST`, unconfigured gateways).
 - `POST /api/v1/payments/verify` — Strictly blocks customers from self-marking `COD` / `MANUAL_TEST` as `PAID` (`403 Forbidden`).

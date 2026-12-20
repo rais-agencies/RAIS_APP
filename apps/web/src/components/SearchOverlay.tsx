@@ -138,7 +138,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             inputMode="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search products & brands..."
+            placeholder="Search products & brands"
             className="min-w-0 flex-1 bg-transparent py-1.5 text-sm sm:text-base text-[#171717] placeholder:text-[#737373] focus:outline-none"
           />
           {query && (
