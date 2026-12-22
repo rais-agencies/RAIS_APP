@@ -2,8 +2,24 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "rais-agencies-api",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-19",
+  "compatibility_date": "2026-12-22",
   "compatibility_flags": ["nodejs_compat"],
+  "placement": {
+    "mode": "smart"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.25,
+      "persist": true
+    }
+  },
   "vars": {
     "APP_ENV": "development",
     "CORS_ORIGIN": "http://localhost:5173"
@@ -12,8 +28,41 @@
     {
       "binding": "DB",
       "database_name": "rais-store-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "69288c31-a2bc-41ad-aba9-c105b1972a6f",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "env": {
+    "production": {
+      "name": "rais-agencies-api",
+      "placement": {
+        "mode": "smart"
+      },
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "logs": {
+          "enabled": true,
+          "persist": true
+        },
+        "traces": {
+          "enabled": true,
+          "head_sampling_rate": 0.25,
+          "persist": true
+        }
+      },
+      "vars": {
+        "APP_ENV": "production",
+        "CORS_ORIGIN": "https://rais-store.pages.dev"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "rais-store-db",
+          "database_id": "69288c31-a2bc-41ad-aba9-c105b1972a6f",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
 }

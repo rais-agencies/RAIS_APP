@@ -88,20 +88,42 @@ npm run test
 npm run build
 ```
 
-### 5. Build & Install Native Android App (`.apk`)
+### 5. Live Cloudflare Production Deployment (Free Plan)
+- **Storefront PWA (Cloudflare Pages):** `https://rais-store.pages.dev`
+- **Backend Worker API (Cloudflare Workers):** `https://rais-agencies-api.rais-api.workers.dev`
+- **Remote Database (Cloudflare D1, `apac`):** `rais-store-db`
+
+```powershell
+# Apply remote D1 migrations & catalog seed (first deploy or after schema/seed updates)
+npm --workspace @rais/api run db:migrate:remote
+npm --workspace @rais/api run db:seed:remote
+
+# Create or rotate the production Admin user securely (prompted via env var)
+$env:ADMIN_PASSWORD="ChooseAStrongProductionPassword!"
+npm --workspace @rais/api run admin:bootstrap:remote
+
+# Deploy Worker API & Pages storefront
+npm --workspace @rais/api run deploy
+$env:VITE_API_BASE_URL="https://rais-agencies-api.rais-api.workers.dev"
+npm --workspace @rais/web run build
+Remove-Item Env:VITE_API_BASE_URL
+npm --workspace @rais/web run deploy
+```
+
+### 6. Build & Install Native Android App (`.apk`)
 Requires JDK 21+ and Android SDK (no Google Play billing account needed for debug builds).
 ```powershell
-# Bake your LAN IP (or production Worker HTTPS URL) into the APK:
-$env:VITE_API_BASE_URL="http://<YOUR-PC-LAN-IP>:8787"
+# Bake your live HTTPS Worker URL (or local LAN IP for offline dev) into the APK:
+$env:VITE_API_BASE_URL="https://rais-agencies-api.rais-api.workers.dev"
 npm run android:apk
 
-# Restore relative /api web bundle for Cloudflare Pages PWA afterwards:
+# Restore relative /api web bundle for local dev afterwards:
 Remove-Item Env:VITE_API_BASE_URL
 npm run build
 ```
 Output APK: `apps/web/android/app/build/outputs/apk/debug/app-debug.apk`
-- **Same-Wi-Fi phone testing:** copy `app-debug.apk` to your phone and start the LAN-bound API server with `npm --workspace @rais/api run dev:lan`.
-- **USB phone connection / custom server:** run `adb install -r apps/web/android/app/build/outputs/apk/debug/app-debug.apk` and `adb reverse tcp:8787 tcp:8787`; if the app cannot reach the baked LAN URL, tap **Server Settings** on the connection notice to point it to `http://127.0.0.1:8787` or your production Worker URL.
+- **Phone testing (anywhere via live API):** Copy `app-debug.apk` to your Android phone and install directly.
+- **Same-Wi-Fi local testing / USB:** Build with `http://<YOUR-PC-LAN-IP>:8787` and run `npm --workspace @rais/api run dev:lan` (or tap **Server Settings** on a connection notice to point it to another Worker URL).
 
 ---
 

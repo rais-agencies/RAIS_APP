@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --port 4173 --host",
     "typecheck": "tsc --noEmit",
+    "deploy": "wrangler pages deploy dist --project-name rais-store --branch main",
     "android:sync": "vite build && npx cap sync android",
     "android:apk": "node ../../scripts/build-android-apk.mjs"
   },

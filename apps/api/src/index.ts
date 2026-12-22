@@ -53,16 +53,35 @@ app.use("*", async (c, next) => {
   }
 });
 
+const ALLOWED_STATIC_ORIGINS = new Set([
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "https://rais-store.pages.dev",
+  "http://localhost",
+  "https://localhost",
+  "capacitor://localhost",
+]);
+
+const PAGES_PREVIEW_ORIGIN_REGEX = /^https:\/\/[a-z0-9-]+\.rais-store\.pages\.dev$/;
+
 app.use("/api/*", async (c, next) => {
-  const origin = c.env.CORS_ORIGIN ?? "http://localhost:5173";
+  const configuredOrigins = (c.env.CORS_ORIGIN ?? "http://localhost:5173")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
   const corsMiddleware = cors({
-    origin: [
-      origin,
-      "http://127.0.0.1:5173",
-      "http://localhost",
-      "https://localhost",
-      "capacitor://localhost",
-    ],
+    origin: (requestOrigin) => {
+      if (!requestOrigin) return undefined;
+      if (
+        configuredOrigins.includes(requestOrigin) ||
+        ALLOWED_STATIC_ORIGINS.has(requestOrigin) ||
+        PAGES_PREVIEW_ORIGIN_REGEX.test(requestOrigin)
+      ) {
+        return requestOrigin;
+      }
+      return undefined;
+    },
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: [
       "Content-Type",

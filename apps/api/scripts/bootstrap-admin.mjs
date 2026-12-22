@@ -10,10 +10,13 @@ const phone = (process.env.ADMIN_PHONE || "9347453135").trim();
 const password = process.env.ADMIN_PASSWORD;
 const fullName = process.env.ADMIN_NAME || "RAIS Store Administrator";
 
+const isRemote = process.argv.includes("--remote");
+const targetLabel = isRemote ? "remote" : "local";
+
 if (!password || password.length < 8) {
   console.error(
     "Set ADMIN_PASSWORD (>= 8 characters) before running bootstrap-admin.mjs.\n" +
-      'Example (PowerShell): $env:ADMIN_PASSWORD="YourStrongPassword!"; npm --workspace @rais/api run admin:bootstrap:local',
+      `Example (PowerShell): $env:ADMIN_PASSWORD="YourStrongPassword!"; npm --workspace @rais/api run admin:bootstrap:${targetLabel}`,
   );
   process.exit(1);
 }
@@ -40,7 +43,7 @@ fs.writeFileSync(tmpSqlPath, sql);
 try {
   const res = spawnSync(
     process.platform === "win32" ? "npx.cmd" : "npx",
-    ["wrangler", "d1", "execute", "rais-store-db", "--local", "--file", tmpSqlPath],
+    ["wrangler", "d1", "execute", "rais-store-db", isRemote ? "--remote" : "--local", ...(isRemote ? ["--yes"] : []), "--file", tmpSqlPath],
     { stdio: "inherit", shell: process.platform === "win32" },
   );
 
@@ -53,4 +56,4 @@ try {
   }
 }
 
-console.log(`Bootstrapped local admin user (${email} / ${phone}).`);
+console.log(`Bootstrapped ${targetLabel} admin user (${email} / ${phone}).`);
