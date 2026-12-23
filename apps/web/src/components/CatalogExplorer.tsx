@@ -162,6 +162,7 @@ export function CatalogExplorer({
               { key: "all", label: "All" },
               { key: "featured", label: "Featured" },
               { key: "best_seller", label: "Best Sellers" },
+              { key: "offers", label: "Pack Deals" },
               { key: "new_arrival", label: "New Arrivals" },
             ] as const
           ).map((t) => (
@@ -248,7 +249,7 @@ export function CatalogExplorer({
   return (
     <div className="space-y-5">
       {/* Mobile Scrollable Category Tabs (Inspired by NYORK mobile UX) */}
-      {!lockCategory && visibleCategories.length > 0 && (
+      {visibleCategories.length > 0 && (
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:hidden">
           <button
             type="button"
@@ -270,13 +271,23 @@ export function CatalogExplorer({
                   category: state.category === cat.slug ? "" : cat.slug,
                 })
               }
-              className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+              className={`tap-spring inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 state.category === cat.slug
-                  ? "bg-[#070A11] text-[#E5B842]"
-                  : "border border-[#EAE9E4] bg-white text-[#171717]"
+                  ? "bg-[#070A11] text-[#E5B842] shadow-xs"
+                  : "border border-[#EAE9E4] bg-white text-[#171717] hover:border-[#070A11]/40"
               }`}
             >
-              {cat.name}
+              <img
+                src={
+                  cat.imageUrl ||
+                  (cat.fulfilmentType === "LOCAL_FROZEN"
+                    ? "/assets/placeholders/frozen-coldchain-view.svg"
+                    : "/assets/placeholders/packaging-spec-view.svg")
+                }
+                alt=""
+                className="h-5 w-5 shrink-0 rounded-md object-cover bg-white"
+              />
+              <span>{cat.name}</span>
             </button>
           ))}
         </div>
@@ -285,7 +296,7 @@ export function CatalogExplorer({
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         {/* Desktop NYORK-style Left Category Rail + Filters */}
         <aside className="hidden lg:block lg:col-span-3 space-y-4 sticky top-28">
-          {!lockCategory && visibleCategories.length > 0 && (
+          {visibleCategories.length > 0 && (
             <div className="overflow-hidden rounded-xl border border-[#EAE9E4] bg-white">
               <div className="border-b border-[#F2F1EC] px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#737373]">
                 Categories
@@ -322,15 +333,25 @@ export function CatalogExplorer({
                           : "font-medium text-[#171717] hover:bg-[#F7F7F5]"
                       }`}
                     >
-                      <span className="flex items-center gap-2 min-w-0">
-                        {cat.fulfilmentType === "LOCAL_FROZEN" ? (
-                          <Snowflake className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" />
-                        ) : (
-                          <Truck className="h-3.5 w-3.5 shrink-0 text-[#C59824]" />
-                        )}
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={
+                            cat.imageUrl ||
+                            (cat.fulfilmentType === "LOCAL_FROZEN"
+                              ? "/assets/placeholders/frozen-coldchain-view.svg"
+                              : "/assets/placeholders/packaging-spec-view.svg")
+                          }
+                          alt=""
+                          className="h-7 w-7 shrink-0 rounded-lg border border-[#EAE9E4] object-cover bg-white"
+                        />
                         <span className="truncate">{cat.name}</span>
                       </span>
-                      <span className="shrink-0 text-[11px] text-[#737373]">
+                      <span className="inline-flex items-center gap-1 shrink-0 text-[11px] text-[#737373]">
+                        {cat.fulfilmentType === "LOCAL_FROZEN" ? (
+                          <Snowflake className="h-3 w-3 text-[#0284C7]" />
+                        ) : (
+                          <Truck className="h-3 w-3 text-[#C59824]" />
+                        )}
                         {cat.productCount}
                       </span>
                       {active && (

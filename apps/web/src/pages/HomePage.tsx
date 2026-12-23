@@ -5,10 +5,12 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  Flame,
   MapPin,
   RefreshCw,
   RotateCcw,
   Snowflake,
+  Sparkles,
   Truck,
 } from "lucide-react";
 import type { StorefrontHomeResponse } from "@rais/shared";
@@ -25,7 +27,7 @@ import {
   setNativeApiBase,
 } from "../lib/api";
 
-type HighlightTab = "best_sellers" | "new_arrivals" | "offers";
+type HighlightTab = "best_sellers" | "offers" | "new_arrivals";
 
 export function HomePage() {
   const {
@@ -34,6 +36,7 @@ export function HomePage() {
     checkingPin,
     pinError,
     checkPincode,
+    setPinModalOpen,
   } = useDelivery();
   const { user, loadingAuth } = useAuth();
 
@@ -86,128 +89,230 @@ export function HomePage() {
   }, [storeData]);
 
   return (
-    <div className="space-y-12 sm:space-y-16">
-      {/* Editorial Full-Width Hero */}
-      <section className="relative overflow-hidden bg-[#070A11] text-white">
-        <div className="relative mx-auto max-w-7xl">
-          <div className="grid lg:grid-cols-12 lg:items-center min-h-[420px] sm:min-h-[480px]">
-            {/* Editorial Copy Left */}
-            <div className="relative z-10 lg:col-span-6 px-4 py-12 sm:px-6 lg:py-16 space-y-6">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#E5B842]">
-                RAIS Agencies · Rayachoty
-              </p>
+    <div className="space-y-10 sm:space-y-14">
+      {/* Mobile-First Quick Department Story Strip (Instant App Navigation) */}
+      {storeData && storeData.categories.length > 0 && (
+        <section
+          aria-label="Quick category stories"
+          className="border-b border-[#EAE9E4] bg-white/90 py-3"
+        >
+          <div className="mx-auto max-w-7xl px-3.5 sm:px-6">
+            <div className="no-scrollbar flex items-start gap-3.5 overflow-x-auto pb-1 scroll-smooth">
+              {storeData.categories.map((cat) => {
+                const isFrozen = cat.fulfilmentType === "LOCAL_FROZEN";
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/categories/${cat.slug}`}
+                    className="tap-spring group flex w-[68px] sm:w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
+                  >
+                    <div
+                      className={`relative h-14 w-14 sm:h-16 sm:w-16 rounded-2xl p-[2px] shadow-xs transition-transform duration-300 group-hover:-translate-y-0.5 ${
+                        isFrozen ? "story-ring-frozen" : "story-ring-pkg"
+                      }`}
+                    >
+                      <div className="h-full w-full overflow-hidden rounded-[14px] bg-white p-0.5">
+                        <img
+                          src={
+                            cat.imageUrl ||
+                            (isFrozen
+                              ? "/assets/placeholders/frozen-coldchain-view.svg"
+                              : "/assets/placeholders/packaging-spec-view.svg")
+                          }
+                          alt={cat.name}
+                          loading="lazy"
+                          className="h-full w-full rounded-[12px] object-cover transition duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                    </div>
+                    <span className="line-clamp-2 text-[10.5px] sm:text-[11px] font-bold leading-tight text-[#171717] group-hover:text-[#B98916]">
+                      {cat.name}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-white">
+      {/* 2026 3D Interactive Hero Stage */}
+      <section className="relative overflow-hidden bg-[#070A11] text-white -mt-10 sm:-mt-14">
+        {/* Ambient Luxury Glow Orbs */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#E5B842]/18 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-12 h-80 w-80 rounded-full bg-[#38BDF8]/15 blur-3xl"
+        />
+
+        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+          <div className="grid lg:grid-cols-12 lg:items-center gap-8">
+            {/* Hero Editorial Copy */}
+            <div className="relative z-10 lg:col-span-6 space-y-5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#E5B842]/35 bg-[#E5B842]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#E5B842] backdrop-blur-sm">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  RAIS Agencies · Rayachoty
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPinModalOpen(true)}
+                  className="tap-spring inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:border-[#38BDF8]/60 cursor-pointer"
+                >
+                  <MapPin className="h-3 w-3 text-[#38BDF8]" />
+                  {activeDelivery?.pincode
+                    ? `PIN ${activeDelivery.pincode}`
+                    : "Verify 50 km PIN"}
+                </button>
+              </div>
+
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.06] text-white">
                 Everything Your Food Business Needs.
               </h1>
 
               <p className="max-w-lg text-sm sm:text-base leading-relaxed text-slate-300">
-                Quality packaging and frozen food products. Delivered with
-                convenience.
+                Pan-India corrugated food packaging paired with -18°C cold-chain
+                frozen snacks, fries, momos &amp; dairy delivered within 50 km of
+                Rayachoty.
               </p>
 
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <Link
                   to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                  className="inline-flex items-center justify-between gap-4 rounded-xl bg-[#E5B842] px-5 py-3.5 text-left text-[#070A11] hover:bg-[#f0c75a] transition shadow-sm"
+                  className="tap-spring group inline-flex items-center justify-between gap-3 rounded-2xl bg-[#E5B842] px-4 py-3.5 text-left text-[#070A11] hover:bg-[#f0c75a] shadow-lg shadow-[#E5B842]/10"
                 >
                   <div>
                     <div className="text-xs sm:text-sm font-extrabold tracking-wide uppercase">
-                      SHOP PACKAGING
+                      Shop Packaging
                     </div>
-                    <div className="text-[11px] font-semibold text-[#070A11]/80">
-                      Nationwide delivery
+                    <div className="text-[11px] font-bold text-[#070A11]/75">
+                      Pan-India courier dispatch
                     </div>
                   </div>
-                  <ArrowRight className="h-4 w-4 shrink-0" />
+                  <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
                 </Link>
 
                 <Link
                   to="/catalog?fulfilment=LOCAL_FROZEN"
-                  className="inline-flex items-center justify-between gap-4 rounded-xl border border-[#38BDF8]/55 bg-[#0C1524]/85 px-5 py-3.5 text-left text-white hover:border-[#38BDF8] hover:bg-[#111e33] transition"
+                  className="tap-spring group inline-flex items-center justify-between gap-3 rounded-2xl border border-[#38BDF8]/55 bg-[#0D1A2B]/90 px-4 py-3.5 text-left text-white hover:border-[#38BDF8] hover:bg-[#132640]"
                 >
                   <div>
                     <div className="text-xs sm:text-sm font-extrabold tracking-wide uppercase text-[#38BDF8]">
-                      SHOP FROZEN FOODS
+                      Shop Frozen Foods
                     </div>
                     <div className="text-[11px] text-slate-300">
-                      Local delivery within 50 km
+                      50 km Rayachoty cold chain
                     </div>
                   </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[#38BDF8]" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#38BDF8] transition-transform group-hover:translate-x-1" />
                 </Link>
               </div>
             </div>
 
-            {/* Studio Editorial Photograph Right */}
-            <div className="lg:col-span-6 h-64 sm:h-80 lg:h-[480px] relative overflow-hidden">
-              <img
-                src="/assets/editorial/hero-editorial.jpg"
-                alt="Food-service packaging boxes paired with golden fries and steamed momos"
-                className="h-full w-full object-cover object-center"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070A11] via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#070A11] lg:via-[#070A11]/25 lg:to-transparent" />
+            {/* 3D Perspective Studio Stack Right */}
+            <div className="lg:col-span-6 hero-3d-stage relative">
+              <div className="hero-3d-card relative overflow-hidden rounded-3xl border border-white/15 bg-[#0D1322] shadow-2xl">
+                <img
+                  src="/assets/editorial/hero-editorial.jpg"
+                  alt="Food-service packaging boxes paired with golden fries and steamed momos"
+                  className="h-60 sm:h-80 lg:h-[380px] w-full object-cover object-center"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070A11]/90 via-[#070A11]/20 to-transparent" />
+
+                {/* Floating 3D Dual-Zone Callout Cards */}
+                <div className="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4 grid grid-cols-2 gap-2.5">
+                  <Link
+                    to="/categories/pizza-boxes-liners"
+                    className="animate-rais-float rounded-2xl border border-[#E5B842]/45 bg-[#070A11]/85 p-2.5 sm:p-3 backdrop-blur-md hover:border-[#E5B842] transition"
+                  >
+                    <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#E5B842]">
+                      <Truck className="h-3 w-3" />
+                      Pan-India
+                    </div>
+                    <div className="mt-0.5 text-xs sm:text-sm font-extrabold text-white">
+                      Boxes &amp; Pantry
+                    </div>
+                  </Link>
+
+                  <Link
+                    to="/categories/french-fries"
+                    className="animate-rais-float rounded-2xl border border-[#38BDF8]/45 bg-[#070A11]/85 p-2.5 sm:p-3 backdrop-blur-md hover:border-[#38BDF8] transition"
+                    style={{ animationDelay: "1.1s" }}
+                  >
+                    <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
+                      <Snowflake className="h-3 w-3" />
+                      -18°C Local
+                    </div>
+                    <div className="mt-0.5 text-xs sm:text-sm font-extrabold text-white">
+                      Fries &amp; Momos
+                    </div>
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Service-Benefit Strip */}
-      <section className="-mt-12 sm:-mt-16 border-b border-[#EAE9E4] bg-white">
+      <section className="-mt-10 sm:-mt-14 border-b border-[#EAE9E4] bg-white">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FBF7EB] text-[#C59824]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBF7EB] text-[#C59824]">
                 <Truck className="h-4 w-4" />
               </div>
               <div>
                 <div className="text-xs font-bold text-[#171717]">
-                  Nationwide Packaging Delivery
+                  Pan-India Packaging
                 </div>
                 <div className="text-[11px] text-[#737373]">
-                  Courier shipping across India
+                  Nationwide courier shipping
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F0F9FF] text-[#0284C7]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F0F9FF] text-[#0284C7]">
                 <Snowflake className="h-4 w-4" />
               </div>
               <div>
                 <div className="text-xs font-bold text-[#171717]">
-                  Local Frozen Food Delivery
+                  50 km Cold Chain
                 </div>
                 <div className="text-[11px] text-[#737373]">
-                  50 km cold-chain around Rayachoty
+                  Frozen delivery around Rayachoty
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F7F7F5] text-[#070A11]">
-                <Building2 className="h-4 w-4" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF8F6] text-[#C83E2B]">
+                <Flame className="h-4 w-4" />
               </div>
               <div>
                 <div className="text-xs font-bold text-[#171717]">
-                  Retail &amp; Wholesale Pricing
+                  Multi-Pack Slab Rates
                 </div>
                 <div className="text-[11px] text-[#737373]">
-                  Dedicated carton &amp; B2B rates
+                  Instant savings on 5+ packs
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F7F7F5] text-[#070A11]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F7F7F5] text-[#070A11]">
                 <RotateCcw className="h-4 w-4" />
               </div>
               <div>
                 <div className="text-xs font-bold text-[#171717]">
-                  Easy Repeat Ordering
+                  Retail &amp; B2B Reorders
                 </div>
                 <div className="text-[11px] text-[#737373]">
-                  Instant reorder from order history
+                  One-tap repeat kitchen orders
                 </div>
               </div>
             </div>
@@ -215,18 +320,18 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-14 px-4 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-12 sm:space-y-14 px-3.5 sm:px-6">
         {homeError && (
           <div
             role="alert"
-            className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+            className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
           >
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <span>{homeError}</span>
               <button
                 type="button"
                 onClick={() => void loadInitialData()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-bold text-white"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-rose-900 px-3.5 py-2 text-xs font-bold text-white"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Retry
@@ -237,7 +342,7 @@ export function HomePage() {
               <div className="border-t border-rose-200/80 pt-3 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-rose-800">
-                    Check your Wi-Fi / mobile data or contact RAIS support on{" "}
+                    Check internet access or call RAIS support on{" "}
                     <a href="tel:9347453135" className="font-bold underline">
                       9347453135
                     </a>
@@ -258,8 +363,8 @@ export function HomePage() {
                       type="url"
                       value={nativeUrlDraft}
                       onChange={(e) => setNativeUrlDraft(e.target.value)}
-                      placeholder="https://api.yourdomain.com"
-                      className="flex-1 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs text-[#171717]"
+                      placeholder="https://rais-agencies-api.rais-api.workers.dev"
+                      className="flex-1 rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs text-[#171717]"
                     />
                     <button
                       type="button"
@@ -267,7 +372,7 @@ export function HomePage() {
                         setNativeApiBase(nativeUrlDraft);
                         window.location.reload();
                       }}
-                      className="rounded-lg bg-[#070A11] px-3.5 py-2 font-bold text-[#E5B842]"
+                      className="rounded-xl bg-[#070A11] px-3.5 py-2 font-bold text-[#E5B842]"
                     >
                       Save &amp; Retry
                     </button>
@@ -278,16 +383,111 @@ export function HomePage() {
           </div>
         )}
 
-        {/* Brands You Trust Carousel Strip */}
-        {featuredBrands.length > 0 && (
+        {/* Featured Highlights / Best Sellers / Pack Deals (Moved Higher for 2026 Mobile Conversion) */}
+        {storeData && (
           <section className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
+                  Top Movers &amp; Pack Deals
+                </h2>
+                <p className="text-xs sm:text-sm text-[#737373]">
+                  Tap Add 1 or save automatically with 5+ pack slab pricing
+                </p>
+              </div>
+
+              <div className="inline-flex rounded-2xl border border-[#EAE9E4] bg-white p-1 self-start shadow-2xs">
+                {(
+                  [
+                    { key: "best_sellers", label: "Best Sellers" },
+                    { key: "offers", label: "Pack Deals" },
+                    { key: "new_arrivals", label: "New Arrivals" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setHighlightTab(tab.key)}
+                    className={`tap-spring rounded-xl px-3.5 py-2 text-xs font-extrabold cursor-pointer ${
+                      highlightTab === tab.key
+                        ? "bg-[#070A11] text-[#E5B842] shadow-xs"
+                        : "text-[#737373] hover:text-[#171717]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {highlightItems.length === 0 ? (
+              <div className="rounded-2xl border border-[#EAE9E4] bg-white p-8 text-center text-sm text-[#737373]">
+                No specials matching this filter right now.{" "}
+                <Link
+                  to="/catalog"
+                  className="font-bold text-[#171717] underline"
+                >
+                  Browse full catalogue
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+                {highlightItems.map((item) => (
+                  <ProductPreviewCard key={item.id} item={item} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Explore All 15 Granular Categories */}
+        <section className="space-y-4">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
+                Shop by Department
+              </h2>
+              <p className="text-xs sm:text-sm text-[#737373]">
+                {storeData?.stats.totalCategories ?? 15} specialized frozen &amp;
+                packaging categories
+              </p>
+            </div>
+            <Link
+              to="/catalog"
+              className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#171717] hover:text-[#B98916] transition"
+            >
+              Browse All →
+            </Link>
+          </div>
+
+          {loadingHome ? (
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-56 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]"
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+              {storeData?.categories.map((cat) => (
+                <CategoryCard key={cat.id} category={cat} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Brands You Trust Carousel */}
+        {featuredBrands.length > 0 && (
+          <section className="space-y-3.5">
             <div className="flex items-end justify-between gap-4">
               <div>
                 <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
                   Brands You Trust
                 </h2>
                 <p className="text-xs sm:text-sm text-[#737373]">
-                  Authorized food-service and frozen supply partners
+                  McCain, Amul, TRIKEN, ITC Master Chef, Milky Mist, Del Monte &amp; more
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -321,31 +521,31 @@ export function HomePage() {
                 </div>
                 <Link
                   to="/catalog"
-                  className="shrink-0 whitespace-nowrap text-xs font-bold text-[#171717] hover:text-[#C59824] transition"
+                  className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#171717] hover:text-[#B98916] transition"
                 >
-                  View All Brands →
+                  All Brands →
                 </Link>
               </div>
             </div>
 
             <div
               ref={brandsRailRef}
-              className="no-scrollbar flex gap-3 overflow-x-auto pb-1 scroll-smooth"
+              className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 scroll-smooth"
             >
               {featuredBrands.map((brand) => (
                 <Link
                   key={brand.id}
                   to={`/catalog?brand=${encodeURIComponent(brand.slug)}`}
-                  className="flex shrink-0 items-center gap-3 rounded-xl border border-[#EAE9E4] bg-white px-4 py-3 hover:border-[#070A11] hover:shadow-xs transition"
+                  className="card-3d flex shrink-0 items-center gap-3 rounded-2xl border border-[#EAE9E4] bg-white px-3.5 py-2.5 hover:border-[#070A11]"
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F7F7F5] text-xs font-extrabold text-[#070A11]">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#070A11] text-[11px] font-extrabold text-[#E5B842]">
                     {brand.name.slice(0, 2).toUpperCase()}
                   </span>
                   <div>
-                    <div className="text-xs font-bold text-[#171717]">
+                    <div className="text-xs font-extrabold text-[#171717]">
                       {brand.name}
                     </div>
-                    <div className="text-[11px] text-[#737373]">
+                    <div className="text-[10.5px] text-[#737373]">
                       {brand.productCount ?? 0} SKUs
                     </div>
                   </div>
@@ -355,73 +555,35 @@ export function HomePage() {
           </section>
         )}
 
-        {/* Shop by Category */}
-        <section className="space-y-5">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                Explore Categories
-              </h2>
-              <p className="text-xs sm:text-sm text-[#737373]">
-                {storeData?.stats.totalCategories ?? 8} dedicated packaging &amp;
-                cold-chain frozen departments
-              </p>
-            </div>
-            <Link
-              to="/catalog"
-              className="shrink-0 whitespace-nowrap text-xs font-bold text-[#171717] hover:text-[#C59824] transition"
-            >
-              Browse All →
-            </Link>
-          </div>
-
-          {loadingHome ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-60 animate-pulse rounded-xl bg-white border border-[#EAE9E4]"
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-5">
-              {storeData?.categories.map((cat) => (
-                <CategoryCard key={cat.id} category={cat} />
-              ))}
-            </div>
-          )}
-        </section>
-
         {/* Distinct Experience 1: PACKAGING */}
         {storeData && (
-          <section id="packaging-section" className="scroll-mt-24 space-y-6">
-            <div className="overflow-hidden rounded-2xl border border-[#EAE9E4] bg-white">
+          <section id="packaging-section" className="scroll-mt-24 space-y-5">
+            <div className="card-3d overflow-hidden rounded-3xl border border-[#EAE9E4] bg-white">
               <div className="grid lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-6 p-6 sm:p-10 space-y-4">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF7EB] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#8F6B13]">
+                <div className="lg:col-span-6 p-5 sm:p-10 space-y-3.5">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF7EB] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#8F6B13]">
                     <Truck className="h-3.5 w-3.5" />
                     Nationwide Shipping Across India
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#171717]">
                     Packaging That Represents Your Business.
                   </h2>
-                  <p className="text-sm leading-relaxed text-[#737373]">
-                    Corrugated pizza boxes, burger boxes, food containers, paper
-                    cups, butter paper, sauces, syrups, and kitchen seasonings
-                    delivered reliably across India.
+                  <p className="text-xs sm:text-sm leading-relaxed text-[#737373]">
+                    Corrugated pizza boxes, burger boxes, food containers, ripple
+                    paper cups, butter paper, dips, ketchups, syrups, and kitchen
+                    spices dispatched nationwide.
                   </p>
                   <div className="pt-1">
                     <Link
                       to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#070A11] px-5 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 transition"
+                      className="tap-spring inline-flex items-center gap-2 rounded-xl bg-[#070A11] px-5 py-2.5 text-xs font-extrabold text-[#E5B842] hover:bg-slate-900"
                     >
                       Explore All Packaging
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </div>
-                <div className="lg:col-span-6 h-56 sm:h-72 lg:h-80 overflow-hidden bg-[#F7F7F5]">
+                <div className="lg:col-span-6 h-52 sm:h-72 lg:h-80 overflow-hidden bg-[#F7F7F5]">
                   <img
                     src="/assets/editorial/packaging-editorial.jpg"
                     alt="Pizza boxes, burger boxes, containers, paper cups, and butter wrapping paper"
@@ -431,7 +593,7 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {storeData.packagingPreviews.map((item) => (
                 <ProductPreviewCard key={item.id} item={item} />
               ))}
@@ -441,18 +603,18 @@ export function HomePage() {
 
         {/* Distinct Experience 2: FROZEN FOODS */}
         {storeData && (
-          <section id="frozen-section" className="scroll-mt-24 space-y-6">
-            <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#070A11] text-white">
+          <section id="frozen-section" className="scroll-mt-24 space-y-5">
+            <div className="card-3d overflow-hidden rounded-3xl border border-slate-800 bg-[#070A11] text-white">
               <div className="grid lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-6 h-56 sm:h-72 lg:h-80 overflow-hidden order-2 lg:order-1">
+                <div className="lg:col-span-6 h-52 sm:h-72 lg:h-80 overflow-hidden order-2 lg:order-1">
                   <img
                     src="/assets/editorial/frozen-editorial.jpg"
                     alt="Crispy French fries, nuggets, steamed momos, melted mozzarella pizza, and sweet corn"
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <div className="lg:col-span-6 p-6 sm:p-10 space-y-4 order-1 lg:order-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#38BDF8]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                <div className="lg:col-span-6 p-5 sm:p-10 space-y-3.5 order-1 lg:order-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#38BDF8]/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
                     <Snowflake className="h-3.5 w-3.5" />
                     Local Delivery · Within {storeData.store.frozenRadiusKm} km
                     of Rayachoty
@@ -460,15 +622,15 @@ export function HomePage() {
                   <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
                     Your Favourite Frozen Food Essentials.
                   </h2>
-                  <p className="text-sm leading-relaxed text-slate-300">
-                    Crispy French fries, tender chicken nuggets, artisan momos,
-                    frozen snacks, sweet corn, and diced mozzarella handled
-                    strictly under local -18°C cold-chain dispatch.
+                  <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
+                    French fries, frozen momos, burger buns, mozzarella &amp; dairy,
+                    chicken &amp; veg snacks, ice cream tubs, and seafood kept strictly
+                    at -18°C cold chain.
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Link
                       to="/catalog?fulfilment=LOCAL_FROZEN"
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#38BDF8] px-5 py-2.5 text-xs font-extrabold text-[#070A11] hover:bg-[#5ecbfa] transition"
+                      className="tap-spring inline-flex items-center gap-2 rounded-xl bg-[#38BDF8] px-5 py-2.5 text-xs font-extrabold text-[#070A11] hover:bg-[#5ecbfa]"
                     >
                       Explore Frozen Foods
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -486,7 +648,7 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {storeData.frozenPreviews.map((item) => (
                 <ProductPreviewCard key={item.id} item={item} />
               ))}
@@ -494,70 +656,18 @@ export function HomePage() {
           </section>
         )}
 
-        {/* Featured Highlights / Best Sellers / Offers */}
-        {storeData && (
-          <section className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                  Best Sellers &amp; Featured Essentials
-                </h2>
-                <p className="text-xs sm:text-sm text-[#737373]">
-                  Popular commercial and retail selections at RAIS Agencies
-                </p>
-              </div>
+        {/* Delivery Serviceability Checker */}
+        <section>
+          <DeliveryChecker
+            result={activeDelivery}
+            quickPincodes={quickPincodes}
+            isChecking={checkingPin}
+            error={pinError}
+            onCheckPincode={checkPincode}
+          />
+        </section>
 
-              <div className="inline-flex rounded-xl border border-[#EAE9E4] bg-white p-1 self-start">
-                {(
-                  [
-                    { key: "best_sellers", label: "Best Sellers" },
-                    { key: "new_arrivals", label: "New Arrivals" },
-                    ...(storeData.specialOffers.length > 0
-                      ? [{ key: "offers" as const, label: "Offers" }]
-                      : []),
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setHighlightTab(tab.key)}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                      highlightTab === tab.key
-                        ? "bg-[#070A11] text-[#E5B842]"
-                        : "text-[#737373] hover:text-[#171717]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {highlightItems.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
-                {highlightItems.map((item) => (
-                  <ProductPreviewCard key={item.id} item={item} />
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-[#D4D3CE] bg-white p-8 text-center text-xs text-[#737373]">
-                No special promotional offers are currently running. Check back
-                soon or browse our full packaging and frozen catalogues.
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Live PIN-Code Delivery Checker */}
-        <DeliveryChecker
-          result={activeDelivery}
-          quickPincodes={quickPincodes}
-          isChecking={checkingPin}
-          error={pinError}
-          onCheckPincode={checkPincode}
-        />
-
-        {/* Business Wholesale Program CTA */}
+        {/* Business / Wholesale CTA */}
         <WholesaleCta />
       </div>
     </div>

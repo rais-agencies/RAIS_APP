@@ -263,7 +263,7 @@ function buildCatalogFilterSql(filters: CatalogQueryParams): {
     conditions.push("p.is_new_arrival = 1");
   } else if (filters.tag === "offers") {
     conditions.push(
-      "pp.promo_price_paise IS NOT NULL AND pp.promo_price_paise > 0",
+      "((pp.promo_price_paise IS NOT NULL AND pp.promo_price_paise > 0) OR EXISTS (SELECT 1 FROM product_prices ppb WHERE ppb.product_id = p.id AND ppb.customer_tier = 'RETAIL' AND ppb.customer_user_id IS NULL AND ppb.min_qty > 1 AND ppb.is_active = 1))",
     );
   }
 
@@ -370,6 +370,55 @@ async function listActiveBrandsWithCounts(
   }));
 }
 
+async function attachRetailBulkSlabs(
+  db: D1Database,
+  items: CatalogPreviewItem[],
+): Promise<CatalogPreviewItem[]> {
+  if (items.length === 0) return items;
+  const ids = [...new Set(items.map((item) => item.id))];
+  const placeholders = ids.map(() => "?").join(", ");
+  const res = await db
+    .prepare(
+      `SELECT pp.product_id, pp.min_qty, pp.unit_price_paise, pp.promo_price_paise
+       FROM product_prices pp
+       WHERE pp.product_id IN (${placeholders})
+         AND pp.customer_tier = 'RETAIL'
+         AND pp.customer_user_id IS NULL
+         AND pp.is_active = 1
+         AND pp.unit_price_paise > 0
+       ORDER BY pp.min_qty ASC`,
+    )
+    .bind(...ids)
+    .all<{
+      product_id: string;
+      min_qty: number;
+      unit_price_paise: number;
+      promo_price_paise: number | null;
+    }>();
+
+  const rows = res?.results ?? [];
+  if (rows.length === 0) return items;
+
+  const slabsByProduct = new Map<string, WholesaleBulkSlab[]>();
+  for (const r of rows) {
+    const list = slabsByProduct.get(r.product_id) ?? [];
+    if (!list.some((s) => s.minQty === r.min_qty)) {
+      list.push({
+        minQty: r.min_qty,
+        unitPricePaise: r.unit_price_paise,
+        promoPricePaise: r.promo_price_paise,
+      });
+    }
+    slabsByProduct.set(r.product_id, list);
+  }
+
+  return items.map((item) => {
+    const slabs = slabsByProduct.get(item.id);
+    if (!slabs || slabs.length <= 1) return item;
+    return { ...item, bulkSlabs: slabs };
+  });
+}
+
 export async function queryCatalogItemsByIds(
   db: D1Database,
   productIds: string[],
@@ -393,9 +442,10 @@ export async function queryCatalogItemsByIds(
   for (const row of results) {
     byId.set(row.id, mapProductRow(row, viewer));
   }
-  return uniqueIds
+  const ordered = uniqueIds
     .map((id) => byId.get(id))
     .filter((item): item is CatalogPreviewItem => Boolean(item));
+  return attachRetailBulkSlabs(db, ordered);
 }
 
 export async function queryCatalogPreview(
@@ -421,7 +471,10 @@ export async function queryCatalogPreview(
     .bind(...joinBindings, ...bindings, limit)
     .all<ProductRow>();
 
-  return results.map((r) => mapProductRow(r, viewer));
+  return attachRetailBulkSlabs(
+    db,
+    results.map((r) => mapProductRow(r, viewer)),
+  );
 }
 
 export async function queryCatalogPage(
@@ -482,8 +535,13 @@ export async function queryCatalogPage(
   const total = Number(countRow?.total ?? 0);
   const totalPages = Math.max(Math.ceil(total / limit), 1);
 
+  const itemsWithSlabs = await attachRetailBulkSlabs(
+    db,
+    itemsRes.results.map((r) => mapProductRow(r, viewer)),
+  );
+
   return {
-    items: itemsRes.results.map((r) => mapProductRow(r, viewer)),
+    items: itemsWithSlabs,
     pagination: {
       page,
       limit,
@@ -598,7 +656,14 @@ export async function getProductDetailBySlug(
     wholesaleSlabs = Array.from(dedup.values());
   }
 
-  const mapped = mapProductRow(row, viewer);
+  const [mappedWithSlabs, ...relatedWithSlabs] = await attachRetailBulkSlabs(
+    db,
+    [
+      mapProductRow(row, viewer),
+      ...relatedRows.map((r) => mapProductRow(r, viewer)),
+    ],
+  );
+  const mapped = mappedWithSlabs ?? mapProductRow(row, viewer);
   const images: ProductImageItem[] = imageRows.map((img) => ({
     id: img.id,
     imageUrl: img.image_url,
@@ -651,7 +716,7 @@ export async function getProductDetailBySlug(
           }
         : null,
     wholesaleAccess,
-    relatedItems: relatedRows.map((r) => mapProductRow(r, viewer)),
+    relatedItems: relatedWithSlabs,
   };
 }
 

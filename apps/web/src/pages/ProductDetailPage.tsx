@@ -422,6 +422,35 @@ export function ProductDetailPage() {
               )}
             </div>
 
+            {/* Public Volume Pack Slabs (1+, 5+) */}
+            {purchasable && product.bulkSlabs && product.bulkSlabs.length > 1 && (
+              <div className="rounded-2xl border border-[#F3D8D0] bg-[#FFF8F6] p-3.5 space-y-2">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#C83E2B]">
+                  Multi-Pack Volume Savings
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {product.bulkSlabs.map((slab) => (
+                    <button
+                      key={slab.minQty}
+                      type="button"
+                      onClick={() => setQuantity(slab.minQty)}
+                      className={`tap-spring rounded-xl border px-3 py-2 text-xs font-extrabold cursor-pointer ${
+                        quantity >= slab.minQty
+                          ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
+                          : "border-[#F0B8AC] bg-white text-[#171717] hover:border-[#070A11]"
+                      }`}
+                    >
+                      {slab.minQty}+ {product.unit}:{" "}
+                      {formatPaiseToInr(
+                        slab.promoPricePaise ?? slab.unitPricePaise,
+                      )}
+                      /{product.unit.toLowerCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Quantity + Add to Cart */}
             <div className="space-y-3 border-t border-[#F2F1EC] pt-4">
               {purchasable && (

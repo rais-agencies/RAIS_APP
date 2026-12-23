@@ -55,6 +55,7 @@ export interface CatalogPreviewItem {
   promoPricePaise: number | null;
   wholesalePricePaise?: number | null;
   wholesalePromoPricePaise?: number | null;
+  bulkSlabs?: WholesaleBulkSlab[];
   stockStatus: "IN_STOCK" | "OUT_OF_STOCK" | "PENDING_ADMIN_ENTRY";
 }
 

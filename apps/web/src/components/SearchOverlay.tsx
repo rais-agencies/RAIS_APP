@@ -18,12 +18,12 @@ interface SearchOverlayProps {
 }
 
 const POPULAR_CATEGORIES = [
-  { label: "Pizza & Food Packaging", to: "/categories/food-packaging-disposables" },
-  { label: "Chicken & Non-Veg Snacks", to: "/categories/chicken-non-veg-snacks" },
-  { label: "Veg Snacks & Fries", to: "/categories/veg-snacks-fries" },
-  { label: "Dairy & Mozzarella Cheese", to: "/categories/dairy-essentials-sweet-corn" },
-  { label: "Sauces & Mayonnaise", to: "/categories/gourmet-sauces-mayonnaise" },
-  { label: "Syrups & Fruit Crushes", to: "/categories/mojito-syrups-fruit-crushes" },
+  { label: "French Fries", to: "/categories/french-fries" },
+  { label: "Frozen Momos", to: "/categories/frozen-momos" },
+  { label: "Pizza Boxes & Liners", to: "/categories/pizza-boxes-liners" },
+  { label: "Cheese & Dairy Products", to: "/categories/cheese-dairy-products" },
+  { label: "Mayonnaise Dips & Spreads", to: "/categories/mayonnaise-dips-spreads" },
+  { label: "Ice Cream & Frozen Desserts", to: "/categories/ice-cream-frozen-desserts" },
 ];
 
 const POPULAR_BRANDS = [

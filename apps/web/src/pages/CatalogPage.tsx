@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ChevronRight, Snowflake, Truck } from "lucide-react";
 import type {
   CatalogAvailabilityFilter,
@@ -18,6 +18,7 @@ import { fetchCatalogProducts, fetchCategoryPage } from "../lib/api";
 
 export function CatalogPage() {
   const { slug: categorySlugParam } = useParams<{ slug?: string }>();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, loadingAuth } = useAuth();
 
@@ -129,6 +130,17 @@ export function CatalogPage() {
 
   const updateState = useCallback(
     (patch: Partial<CatalogUiState>, resetPage = true) => {
+      if (categorySlugParam && patch.category !== undefined) {
+        if (!patch.category) {
+          navigate("/catalog");
+          return;
+        }
+        if (patch.category !== categorySlugParam) {
+          navigate(`/categories/${encodeURIComponent(patch.category)}`);
+          return;
+        }
+      }
+
       const next = new URLSearchParams(searchParams);
       const merged: CatalogUiState = {
         ...state,
@@ -159,7 +171,7 @@ export function CatalogPage() {
 
       setSearchParams(next);
     },
-    [categorySlugParam, searchParams, setSearchParams, state],
+    [categorySlugParam, navigate, searchParams, setSearchParams, state],
   );
 
   const resetAll = useCallback(() => {

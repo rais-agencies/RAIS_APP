@@ -62,6 +62,7 @@ export interface CatalogFilterInput {
 }
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
+const DEFAULT_NATIVE_PROD_API = "https://rais-agencies-api.rais-api.workers.dev";
 const MOBILE_SESSION_KEY = "rais_mobile_session_token";
 const MOBILE_CART_KEY = "rais_mobile_cart_token";
 const NATIVE_API_BASE_KEY = "rais_native_api_base";
@@ -77,9 +78,19 @@ export function isNativeApp(): boolean {
 }
 
 export function getConfiguredApiBase(): string {
-  if (typeof window !== "undefined" && isNativeApp()) {
-    const saved = window.localStorage.getItem(NATIVE_API_BASE_KEY)?.trim();
-    if (saved) return saved.replace(/\/+$/, "");
+  if (typeof window !== "undefined") {
+    if (isNativeApp()) {
+      const saved = window.localStorage.getItem(NATIVE_API_BASE_KEY)?.trim();
+      if (saved) return saved.replace(/\/+$/, "");
+      return API_BASE || DEFAULT_NATIVE_PROD_API;
+    }
+    if (
+      !API_BASE &&
+      (window.location.hostname === "rais-store.pages.dev" ||
+        window.location.hostname.endsWith(".rais-store.pages.dev"))
+    ) {
+      return DEFAULT_NATIVE_PROD_API;
+    }
   }
   return API_BASE;
 }

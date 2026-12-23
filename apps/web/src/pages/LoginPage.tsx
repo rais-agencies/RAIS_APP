@@ -9,6 +9,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { RaisLogo } from "../components/RaisLogo";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -83,12 +84,13 @@ export function LoginPage() {
   return (
     <div className="mx-auto max-w-md px-4 pt-8 sm:pt-12">
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
-        <div className="bg-[#070A11] p-6 text-white">
+        <div className="bg-[#070A11] p-6 text-white space-y-3">
+          <RaisLogo tone="light" />
           <div className="inline-flex items-center gap-2 rounded-full bg-[#E5B842]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#E5B842]">
             <Lock className="h-3.5 w-3.5" />
             RAIS Customer &amp; Partner Access
           </div>
-          <h1 className="mt-3 text-2xl font-extrabold">
+          <h1 className="text-2xl font-extrabold">
             {mode === "login" ? "Sign in to RAIS Store" : "Create Retail Account"}
           </h1>
           <p className="mt-1 text-xs text-slate-300">
@@ -297,14 +299,27 @@ export function LoginPage() {
             </button>
           </form>
 
-          <div className="border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
-            Want wholesale B2B pricing?{" "}
-            <Link
-              to="/wholesale"
-              className="whitespace-nowrap font-bold text-[#070A11] underline decoration-[#E5B842]"
-            >
-              Wholesale Registration
-            </Link>
+          <div className="border-t border-slate-100 pt-4 space-y-2 text-center text-xs text-slate-500">
+            <div>
+              Want wholesale B2B pricing?{" "}
+              <Link
+                to="/wholesale"
+                className="whitespace-nowrap font-bold text-[#070A11] underline decoration-[#E5B842]"
+              >
+                Wholesale Registration
+              </Link>
+            </div>
+            <div className="text-[11px] leading-relaxed text-slate-400">
+              By signing in, you agree to our{" "}
+              <Link to="/terms" className="underline hover:text-[#070A11]">
+                Terms
+              </Link>{" "}
+              &amp;{" "}
+              <Link to="/privacy" className="underline hover:text-[#070A11]">
+                Privacy Policy
+              </Link>
+              .
+            </div>
           </div>
         </div>
       </div>

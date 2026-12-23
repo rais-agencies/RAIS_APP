@@ -290,8 +290,16 @@ export function AccountPage() {
 
           {/* Account Deletion Request */}
           <div className="border-t border-slate-100 pt-4 space-y-2">
-            <div className="text-xs font-bold text-rose-800">
-              Account Deletion Request
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-rose-800">
+                Account Deletion &amp; Privacy
+              </div>
+              <Link
+                to="/privacy"
+                className="text-[11px] font-semibold text-slate-600 underline hover:text-[#070A11]"
+              >
+                Privacy Policy
+              </Link>
             </div>
             {!confirmDelete ? (
               <button

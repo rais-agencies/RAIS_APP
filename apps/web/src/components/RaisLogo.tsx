@@ -8,32 +8,36 @@ export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
   const subText = tone === "light" ? "text-slate-300" : "text-[#737373]";
 
   return (
-    <div className="inline-flex items-center gap-2.5 select-none min-w-0">
-      <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-[#070A11] ring-1 ring-[#E5B842]/50 shadow-xs">
-        <svg
-          viewBox="0 0 64 64"
-          className="h-5 w-5 sm:h-6 sm:w-6"
-          aria-hidden="true"
-        >
-          <path d="M12 22 L32 10 L52 22 L32 34 Z" fill="#E5B842" />
-          <path d="M12 26 L30 37 L30 54 L12 43 Z" fill="#FFFFFF" />
-          <path d="M52 26 L34 37 L34 54 L52 43 Z" fill="#38BDF8" />
-        </svg>
+    <div className="inline-flex items-center gap-2.5 select-none min-w-0 group">
+      <div className="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-[#0B1528] ring-1 ring-[#E5B842]/70 shadow-sm transition-transform duration-300 group-hover:scale-105">
+        <img
+          src="/icons/rais-logo.png"
+          alt="RAIS Crown Emblem"
+          width={44}
+          height={44}
+          className="h-full w-full rounded-full object-contain"
+        />
       </div>
-      <div className="min-w-0 leading-none">
-        <div
-          className={`font-display text-lg sm:text-xl font-extrabold tracking-tight truncate ${primaryText}`}
-        >
-          RAIS
-        </div>
-        {!compact && (
-          <div
-            className={`mt-0.5 text-[11px] font-semibold tracking-[0.14em] uppercase truncate ${subText}`}
-          >
-            Agencies
+
+      {!compact && (
+        <div className="leading-none min-w-0">
+          <div className="flex items-baseline gap-1.5">
+            <span
+              className={`font-display text-lg sm:text-xl font-extrabold tracking-tight ${primaryText}`}
+            >
+              RAIS
+            </span>
+            <span className="hidden sm:inline text-[11px] font-bold uppercase tracking-[0.14em] text-[#C59824]">
+              Agencies
+            </span>
           </div>
-        )}
-      </div>
+          <div
+            className={`mt-0.5 text-[10px] font-medium tracking-wide truncate ${subText}`}
+          >
+            Packaging &amp; Frozen Store
+          </div>
+        </div>
+      )}
     </div>
   );
 }

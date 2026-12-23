@@ -5,11 +5,11 @@ const config: CapacitorConfig = {
   appName: "RAIS Agencies",
   webDir: "dist",
   server: {
-    androidScheme: "http",
-    cleartext: true,
+    androidScheme: "https",
+    cleartext: false,
   },
   android: {
-    allowMixedContent: true,
+    allowMixedContent: false,
   },
 };
 

@@ -168,4 +168,99 @@ describe("Stage 2 catalog queries & wholesale isolation", () => {
     expect(detail?.wholesaleAccess.visible).toBe(false);
     expect(detail?.pricingStatus).toBe("PENDING_ADMIN_ENTRY");
   });
+
+  it("attaches sorted retail bulkSlabs when multiple pack slabs exist", async () => {
+    const db = {
+      prepare(sql: string) {
+        const stmt = {
+          bind() {
+            return stmt;
+          },
+          async first<T>() {
+            if (sql.includes("COUNT(*) AS total")) return { total: 1 } as T;
+            if (sql.includes("COUNT(*) AS all_count")) {
+              return { all_count: 1, packaging_count: 0, frozen_count: 1 } as T;
+            }
+            return null;
+          },
+          async all<T>() {
+            if (sql.includes("FROM product_prices pp")) {
+              return {
+                results: [
+                  {
+                    product_id: "prod-fries-1",
+                    min_qty: 1,
+                    unit_price_paise: 20500,
+                    promo_price_paise: null,
+                  },
+                  {
+                    product_id: "prod-fries-1",
+                    min_qty: 5,
+                    unit_price_paise: 19900,
+                    promo_price_paise: null,
+                  },
+                ] as T[],
+                success: true,
+                meta: {} as D1Meta,
+              };
+            }
+            if (sql.includes("FROM products p")) {
+              return {
+                results: [
+                  {
+                    id: "prod-fries-1",
+                    sku: "VEG-001",
+                    name: "Amul French Fries 9mm (2.5 KG)",
+                    slug: "amul-french-fries-9mm-2-5-kg",
+                    fulfilment_type: "LOCAL_FROZEN",
+                    category_id: "cat-french-fries",
+                    category_name: "French Fries",
+                    category_slug: "french-fries",
+                    category_fulfilment_type: "LOCAL_FROZEN",
+                    category_description: "Fries",
+                    category_image_url: null,
+                    brand_id: "brand-amul",
+                    brand_name: "Amul",
+                    brand_slug: "amul",
+                    brand_description: null,
+                    brand_is_featured: 1,
+                    short_description: "9mm fries",
+                    description: "9mm fries",
+                    specifications_json: "{}",
+                    pack_size: "2.5 KG",
+                    unit: "Bag",
+                    weight_grams: 2500,
+                    min_order_qty: 1,
+                    carton_quantity: 4,
+                    image_url: null,
+                    is_placeholder: 0,
+                    is_sample_placeholder: 0,
+                    is_featured: 1,
+                    is_best_seller: 1,
+                    is_new_arrival: 0,
+                    is_temporarily_unavailable: 0,
+                    retail_price_paise: 20500,
+                    promo_price_paise: null,
+                    stock_qty: 20,
+                    reserved_qty: 0,
+                  },
+                ] as T[],
+                success: true,
+                meta: {} as D1Meta,
+              };
+            }
+            return { results: [] as T[], success: true, meta: {} as D1Meta };
+          },
+        };
+        return stmt as unknown as D1PreparedStatement;
+      },
+    } as unknown as D1Database;
+
+    const page = await queryCatalogPage(db, { page: 1, limit: 12 });
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]?.bulkSlabs).toEqual([
+      { minQty: 1, unitPricePaise: 20500, promoPricePaise: null },
+      { minQty: 5, unitPricePaise: 19900, promoPricePaise: null },
+    ]);
+  });
 });

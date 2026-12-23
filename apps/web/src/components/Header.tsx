@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import {
   ChevronDown,
+  Flame,
   Heart,
   LogIn,
   MapPin,
@@ -10,21 +11,29 @@ import {
   Search,
   Shield,
   ShoppingBag,
+  Snowflake,
+  Truck,
   User,
   X,
 } from "lucide-react";
+import type { CategorySummary } from "@rais/shared";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
+import { fetchStorefrontHome } from "../lib/api";
 import { RaisLogo } from "./RaisLogo";
 import { SearchOverlay } from "./SearchOverlay";
 
-const CENTER_NAV = [
-  { label: "Packaging", to: "/catalog?fulfilment=NATIONAL_PACKAGING" },
-  { label: "Frozen Foods", to: "/catalog?fulfilment=LOCAL_FROZEN" },
-  { label: "Best Sellers", to: "/catalog?tag=best_seller" },
-  { label: "Brands", to: "/catalog#brands" },
-  { label: "Bulk Orders", to: "/wholesale" },
+const NAV_LINKS = [
+  { label: "Deals", to: "/catalog?tag=offers", hot: true },
+  { label: "Frozen Foods", to: "/catalog?fulfilment=LOCAL_FROZEN", hot: false },
+  {
+    label: "Packaging",
+    to: "/catalog?fulfilment=NATIONAL_PACKAGING",
+    hot: false,
+  },
+  { label: "Best Sellers", to: "/catalog?tag=best_seller", hot: false },
+  { label: "Wholesale", to: "/wholesale", hot: false },
 ];
 
 export function Header() {
@@ -33,13 +42,33 @@ export function Header() {
   const { cartCount, openDrawer } = useCart();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [catMenuOpen, setCatMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [categories, setCategories] = useState<CategorySummary[]>([]);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchStorefrontHome()
+      .then((res) => {
+        if (active && res.categories) {
+          setCategories(res.categories);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onShortcut = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(true);
+      }
+      if (e.key === "Escape") {
+        setCatMenuOpen(false);
       }
     };
     const onCloseOverlay = (e: Event) => {
@@ -48,34 +77,57 @@ export function Header() {
         setSearchOpen(false);
         return;
       }
+      if (catMenuOpen) {
+        e.preventDefault();
+        setCatMenuOpen(false);
+        return;
+      }
       if (mobileMenuOpen) {
         e.preventDefault();
         setMobileMenuOpen(false);
       }
     };
+    const onDocClick = (e: MouseEvent) => {
+      if (
+        catMenuOpen &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setCatMenuOpen(false);
+      }
+    };
     window.addEventListener("keydown", onShortcut);
     window.addEventListener("rais:close-overlay", onCloseOverlay);
+    document.addEventListener("mousedown", onDocClick);
     return () => {
       window.removeEventListener("keydown", onShortcut);
       window.removeEventListener("rais:close-overlay", onCloseOverlay);
+      document.removeEventListener("mousedown", onDocClick);
     };
-  }, [searchOpen, mobileMenuOpen]);
+  }, [searchOpen, catMenuOpen, mobileMenuOpen]);
 
   const firstName = user?.fullName.split(" ")[0] ?? "";
   const wishlistCount = wishlistIds.length;
   const wishlistAria = `Wishlist (${wishlistCount} ${wishlistCount === 1 ? "item" : "items"})`;
   const cartAria = `Shopping cart (${cartCount} ${cartCount === 1 ? "item" : "items"})`;
 
+  const frozenCats = categories.filter(
+    (c) => c.fulfilmentType === "LOCAL_FROZEN",
+  );
+  const packagingCats = categories.filter(
+    (c) => c.fulfilmentType === "NATIONAL_PACKAGING",
+  );
+
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#EAE9E4] bg-white/95 backdrop-blur-md">
-        {/* Top Utility & Location Bar */}
+      <header className="sticky top-0 z-40 border-b border-[#EAE9E4] bg-white/95 backdrop-blur-lg shadow-2xs">
+        {/* Top Utility & PIN Location Bar */}
         <div className="bg-[#070A11] pt-[env(safe-area-inset-top)] text-white text-xs overflow-hidden">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6">
             <button
               type="button"
               onClick={() => setPinModalOpen(true)}
-              className="inline-flex min-h-[36px] min-w-0 max-w-full items-center gap-1.5 font-medium text-slate-200 hover:text-[#E5B842] transition cursor-pointer"
+              className="inline-flex min-h-[34px] min-w-0 max-w-full items-center gap-1.5 font-medium text-slate-200 hover:text-[#E5B842] transition cursor-pointer"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E5B842]" />
               <span className="truncate sm:hidden">
@@ -117,7 +169,7 @@ export function Header() {
               )}
               <a
                 href="tel:9347453135"
-                className="inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-slate-200 hover:text-[#E5B842] transition"
+                className="inline-flex min-h-[34px] items-center gap-1.5 font-semibold text-slate-200 hover:text-[#E5B842] transition"
               >
                 <Phone className="h-3 w-3 text-[#38BDF8]" />
                 <span>9347453135</span>
@@ -127,45 +179,156 @@ export function Header() {
         </div>
 
         {/* Main Navigation Row */}
-        <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-          <div className="flex items-center justify-between gap-4">
-            {/* Left: Brand Logo */}
+        <div className="mx-auto max-w-7xl px-3.5 py-2.5 sm:px-6 sm:py-3">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
+            {/* Left: RAIS Crown Brand Logo */}
             <Link to="/" className="shrink-0 focus:outline-none">
               <RaisLogo />
             </Link>
 
-            {/* Centre: Core Storefront Navigation */}
+            {/* Centre: Nyork-inspired Shop By Category Dropdown + Links */}
             <nav
               aria-label="Main storefront categories"
-              className="hidden lg:flex items-center gap-7 text-sm font-semibold text-[#171717]"
+              className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[13px] font-bold text-[#171717]"
             >
-              {CENTER_NAV.map((item) => (
+              <div ref={dropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setCatMenuOpen((v) => !v)}
+                  aria-expanded={catMenuOpen}
+                  className="tap-spring inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#E5B842] px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-[#070A11] shadow-xs hover:bg-[#f0c75a] cursor-pointer"
+                >
+                  <span>Shop by Category</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${catMenuOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {catMenuOpen && (
+                  <div className="animate-rais-enter absolute left-0 top-full mt-2.5 w-[640px] rounded-2xl border border-[#EAE9E4] bg-white p-5 shadow-2xl ring-1 ring-[#070A11]/5 z-50">
+                    <div className="grid grid-cols-2 gap-6">
+                      {/* Frozen Column */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between border-b border-[#EAE9E4] pb-2">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0284C7]">
+                            <Snowflake className="h-3.5 w-3.5" />
+                            Frozen (50 km Rayachoty)
+                          </span>
+                          <Link
+                            to="/catalog?fulfilment=LOCAL_FROZEN"
+                            onClick={() => setCatMenuOpen(false)}
+                            className="text-[11px] font-bold text-[#737373] hover:text-[#070A11]"
+                          >
+                            View all
+                          </Link>
+                        </div>
+                        <div className="grid gap-1">
+                          {frozenCats.map((cat) => (
+                            <Link
+                              key={cat.id}
+                              to={`/categories/${cat.slug}`}
+                              onClick={() => setCatMenuOpen(false)}
+                              className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 hover:bg-[#F0F9FF] transition"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <img
+                                  src={
+                                    cat.imageUrl ||
+                                    "/assets/placeholders/frozen-coldchain-view.svg"
+                                  }
+                                  alt=""
+                                  className="h-7 w-7 shrink-0 rounded-lg object-cover border border-[#EAE9E4]"
+                                />
+                                <span className="truncate text-xs font-semibold text-[#171717]">
+                                  {cat.name}
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-bold text-[#737373]">
+                                {cat.productCount}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Packaging & Pantry Column */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between border-b border-[#EAE9E4] pb-2">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#9A7110]">
+                            <Truck className="h-3.5 w-3.5" />
+                            Packaging &amp; Pantry (Pan-India)
+                          </span>
+                          <Link
+                            to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                            onClick={() => setCatMenuOpen(false)}
+                            className="text-[11px] font-bold text-[#737373] hover:text-[#070A11]"
+                          >
+                            View all
+                          </Link>
+                        </div>
+                        <div className="grid gap-1">
+                          {packagingCats.map((cat) => (
+                            <Link
+                              key={cat.id}
+                              to={`/categories/${cat.slug}`}
+                              onClick={() => setCatMenuOpen(false)}
+                              className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 hover:bg-[#FBF7EB] transition"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <img
+                                  src={
+                                    cat.imageUrl ||
+                                    "/assets/placeholders/packaging-spec-view.svg"
+                                  }
+                                  alt=""
+                                  className="h-7 w-7 shrink-0 rounded-lg object-cover border border-[#EAE9E4]"
+                                />
+                                <span className="truncate text-xs font-semibold text-[#171717]">
+                                  {cat.name}
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-bold text-[#737373]">
+                                {cat.productCount}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {NAV_LINKS.map((item) => (
                 <NavLink
                   key={item.label}
                   to={item.to}
-                  className="relative py-1 text-[#171717] transition hover:text-[#C59824] underline-offset-8 hover:underline decoration-[#E5B842] decoration-2"
+                  className="inline-flex items-center gap-1 py-1 text-[#171717] transition hover:text-[#B98916] underline-offset-8 hover:underline decoration-[#E5B842] decoration-2 whitespace-nowrap"
                 >
-                  {item.label}
+                  {item.hot && (
+                    <Flame className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
+                  )}
+                  <span>{item.label}</span>
                 </NavLink>
               ))}
             </nav>
 
-            {/* Right: Search, Account, Wishlist, Cart */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Right: Search, Account, Wishlist, Cart, Drawer */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search RAIS products"
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-lg border border-[#E6E5E1] bg-[#F7F7F5] px-2.5 py-2 sm:px-3.5 text-xs font-medium text-[#737373] hover:border-[#070A11] hover:text-[#171717] transition cursor-pointer"
+                className="tap-spring inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#E6E5E1] bg-[#F7F7F5] px-2.5 py-2 sm:px-3.5 text-xs font-medium text-[#737373] hover:border-[#070A11] hover:text-[#171717] cursor-pointer"
               >
-                <Search className="h-4 w-4 text-[#171717]" />
-                <span className="hidden md:inline">Search products...</span>
+                <Search className="h-4 w-4 shrink-0 text-[#171717]" />
+                <span className="hidden xl:inline">Search products...</span>
               </button>
 
               <Link
                 to={user ? "/account#wishlist" : "/login?next=/account"}
                 aria-label={wishlistAria}
-                className="relative hidden sm:inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[#E6E5E1] bg-white p-2 text-[#171717] hover:border-[#070A11] transition"
+                className="tap-spring relative hidden sm:inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-[#E6E5E1] bg-white p-2 text-[#171717] hover:border-[#070A11]"
               >
                 <Heart className="h-4 w-4" />
                 {wishlistIds.length > 0 && (
@@ -178,12 +341,12 @@ export function Header() {
               {loadingAuth ? (
                 <div
                   aria-hidden="true"
-                  className="hidden sm:block h-[40px] w-24 animate-pulse rounded-lg border border-[#E6E5E1] bg-[#F7F7F5]"
+                  className="hidden sm:block h-[38px] w-24 animate-pulse rounded-xl border border-[#E6E5E1] bg-[#F7F7F5]"
                 />
               ) : user ? (
                 <Link
                   to="/account"
-                  className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E6E5E1] bg-white px-3 py-2 text-xs font-bold text-[#171717] hover:border-[#070A11] transition"
+                  className="tap-spring hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E6E5E1] bg-white px-3 py-2 text-xs font-bold text-[#171717] hover:border-[#070A11]"
                 >
                   <User className="h-4 w-4 text-[#070A11]" />
                   <span className="max-w-[84px] truncate">{firstName}</span>
@@ -196,9 +359,9 @@ export function Header() {
               ) : (
                 <Link
                   to="/login"
-                  className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E6E5E1] bg-white px-3 py-2 text-xs font-bold text-[#171717] hover:border-[#070A11] transition"
+                  className="tap-spring hidden sm:inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E6E5E1] bg-white px-3 py-2 text-xs font-bold text-[#171717] hover:border-[#070A11]"
                 >
-                  <LogIn className="h-4 w-4" />
+                  <LogIn className="h-4 w-4 shrink-0" />
                   <span>Sign In</span>
                 </Link>
               )}
@@ -207,7 +370,7 @@ export function Header() {
                 type="button"
                 onClick={openDrawer}
                 aria-label={cartAria}
-                className="relative inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#070A11] px-3 py-2 text-xs font-bold text-white hover:bg-slate-900 transition cursor-pointer"
+                className="tap-spring relative inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#070A11] px-3 py-2 text-xs font-bold text-white hover:bg-slate-900 cursor-pointer"
               >
                 <ShoppingBag className="h-4 w-4 text-[#E5B842]" />
                 <span className="hidden sm:inline">Cart</span>
@@ -221,7 +384,7 @@ export function Header() {
                 onClick={() => setMobileMenuOpen((v) => !v)}
                 aria-label="Toggle navigation menu"
                 aria-expanded={mobileMenuOpen}
-                className="inline-flex lg:hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-[#E6E5E1] p-2 text-[#171717] hover:bg-[#F7F7F5]"
+                className="tap-spring inline-flex lg:hidden min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-[#E6E5E1] p-2 text-[#171717] hover:bg-[#F7F7F5]"
               >
                 {mobileMenuOpen ? (
                   <X className="h-5 w-5" />
@@ -232,48 +395,109 @@ export function Header() {
             </div>
           </div>
 
-          {/* Mobile Menu Drawer */}
+          {/* Mobile App Menu Drawer */}
           {mobileMenuOpen && (
             <nav
               aria-label="Mobile drawer menu"
-              className="mt-3 flex flex-col gap-1 rounded-xl border border-[#EAE9E4] bg-[#F7F7F5] p-3 lg:hidden"
+              className="animate-rais-enter mt-3 max-h-[75vh] overflow-y-auto space-y-3 rounded-2xl border border-[#EAE9E4] bg-white p-3.5 shadow-xl lg:hidden"
             >
-              {CENTER_NAV.map((item) => (
+              <div className="grid grid-cols-2 gap-2">
+                {NAV_LINKS.map((item) => (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-extrabold transition ${
+                      item.hot
+                        ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
+                        : "bg-[#F7F7F5] text-[#171717] hover:bg-[#EAE9E4]"
+                    }`}
+                  >
+                    {item.hot && <Flame className="h-3.5 w-3.5 shrink-0" />}
+                    <span>{item.label}</span>
+                  </Link>
+                ))}
                 <Link
-                  key={item.label}
-                  to={item.to}
+                  to="/catalog"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg px-3 py-2 text-sm font-semibold text-[#171717] hover:bg-white"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#070A11] px-3 py-2.5 text-xs font-extrabold text-[#E5B842]"
                 >
-                  {item.label}
+                  All 15 Categories
                 </Link>
-              ))}
-              <Link
-                to="/catalog"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-[#171717] hover:bg-white"
-              >
-                All Catalogue
-              </Link>
+              </div>
+
+              {categories.length > 0 && (
+                <div className="space-y-2 border-t border-[#F2F1EC] pt-3">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#737373]">
+                    Quick Browse Departments
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {categories.slice(0, 10).map((cat) => (
+                      <Link
+                        key={cat.id}
+                        to={`/categories/${cat.slug}`}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-xl border border-[#EAE9E4] bg-[#FAF9F6] p-1.5 text-[11px] font-bold text-[#171717]"
+                      >
+                        <img
+                          src={
+                            cat.imageUrl ||
+                            "/assets/placeholders/packaging-spec-view.svg"
+                          }
+                          alt=""
+                          className="h-6 w-6 shrink-0 rounded-lg object-cover"
+                        />
+                        <span className="truncate">{cat.name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {user?.role === "ADMIN" && (
                 <Link
                   to="/admin"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg bg-[#E5B842]/20 px-3 py-2 text-sm font-bold text-[#070A11]"
+                  className="block rounded-xl bg-[#E5B842]/20 px-3 py-2.5 text-xs font-extrabold text-[#070A11]"
                 >
                   Admin Dashboard
                 </Link>
               )}
+
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   setPinModalOpen(true);
                 }}
-                className="mt-1 rounded-lg bg-[#070A11] px-3 py-2 text-left text-xs font-bold text-[#E5B842]"
+                className="w-full rounded-xl bg-[#070A11] px-3 py-2.5 text-left text-xs font-bold text-[#E5B842]"
               >
                 Change Delivery PIN ({activeDelivery?.pincode ?? "516269"})
               </button>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F2F1EC] pt-2 text-[11px] font-semibold text-[#737373]">
+                <Link
+                  to="/privacy"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="hover:text-[#070A11]"
+                >
+                  Privacy Policy
+                </Link>
+                <Link
+                  to="/terms"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="hover:text-[#070A11]"
+                >
+                  Terms
+                </Link>
+                <Link
+                  to="/delete-account"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="hover:text-rose-600"
+                >
+                  Delete Account
+                </Link>
+              </div>
             </nav>
           )}
         </div>

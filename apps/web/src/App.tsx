@@ -37,6 +37,19 @@ const ProductDetailPage = lazy(() =>
 const WholesalePage = lazy(() =>
   import("./pages/WholesalePage").then((m) => ({ default: m.WholesalePage })),
 );
+const PrivacyPolicyPage = lazy(() =>
+  import("./pages/PrivacyPolicyPage").then((m) => ({
+    default: m.PrivacyPolicyPage,
+  })),
+);
+const TermsPage = lazy(() =>
+  import("./pages/TermsPage").then((m) => ({ default: m.TermsPage })),
+);
+const DeleteAccountPage = lazy(() =>
+  import("./pages/DeleteAccountPage").then((m) => ({
+    default: m.DeleteAccountPage,
+  })),
+);
 const AdminCatalogMetaPage = lazy(() =>
   import("./pages/AdminCatalogMetaPage").then((m) => ({
     default: m.AdminCatalogMetaPage,
@@ -134,6 +147,9 @@ export function App() {
                     <Route path="/register" element={<LoginPage />} />
                     <Route path="/account" element={<AccountPage />} />
                     <Route path="/wholesale" element={<WholesalePage />} />
+                    <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                    <Route path="/terms" element={<TermsPage />} />
+                    <Route path="/delete-account" element={<DeleteAccountPage />} />
                     <Route path="/admin" element={<AdminDashboardPage />} />
                     <Route
                       path="/admin/products"
