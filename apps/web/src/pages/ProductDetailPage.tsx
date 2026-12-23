@@ -355,9 +355,9 @@ export function ProductDetailPage() {
               {product.variants && product.variants.length > 1 && (
                 <div className="pt-3 space-y-2">
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#737373]">
-                    Available Pack / Size Variants
+                    Choose Pack / Size Variant
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                     {product.variants.map((v) => {
                       const isCurrent = v.slug === product.slug;
                       const eff = v.promoPricePaise ?? v.retailPricePaise;
@@ -365,16 +365,16 @@ export function ProductDetailPage() {
                         <Link
                           key={v.id}
                           to={`/products/${v.slug}`}
-                          className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                          className={`flex flex-col justify-between rounded-xl px-3 py-2 text-xs font-bold transition ${
                             isCurrent
-                              ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
-                              : "border-[#EAE9E4] bg-[#F7F7F5] text-[#171717] hover:border-[#070A11]"
+                              ? "bg-[#070A11] text-[#E5B842] shadow-xs dark:bg-[#E5B842] dark:text-[#070A11]"
+                              : "bg-[#F7F7F5] text-[#171717] hover:bg-[#EAE9E4]"
                           }`}
                         >
-                          <span>{v.variantLabel}</span>
+                          <span className="truncate">{v.variantLabel}</span>
                           {eff !== null && (
-                            <span className="ml-1.5 opacity-85">
-                              ({formatPaiseToInr(eff)})
+                            <span className="text-[11px] opacity-80">
+                              {formatPaiseToInr(eff)}
                             </span>
                           )}
                         </Link>
@@ -744,11 +744,11 @@ export function ProductDetailPage() {
         )}
       </div>
 
-      {/* NYORK-Inspired Mobile Sticky Checkout Bar */}
+      {/* Sleek Floating Mobile Quick-Add Dock */}
       {purchasable && product.retailPricePaise !== null && (
-        <div className="fixed inset-x-0 bottom-[calc(3.375rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-[#E6E5E1] bg-[#070A11] px-4 py-2.5 text-white md:hidden">
+        <div className="fixed inset-x-3 bottom-[calc(4.1rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#070A11]/95 px-4 py-2.5 text-white shadow-2xl backdrop-blur-md md:hidden">
           <div className="min-w-0">
-            <div className="truncate text-xs font-semibold text-slate-200">
+            <div className="truncate text-[11px] font-semibold text-slate-300">
               {product.name}
             </div>
             <div className="text-sm font-extrabold text-[#E5B842]">
@@ -761,7 +761,7 @@ export function ProductDetailPage() {
             type="button"
             disabled={addingCart}
             onClick={() => void handleAddToCartClick()}
-            className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg bg-[#E5B842] px-4 py-2 text-xs font-extrabold text-[#070A11]"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#E5B842] px-4 text-xs font-extrabold text-[#070A11] cursor-pointer"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             {addingCart ? "Adding..." : "Add to Cart"}

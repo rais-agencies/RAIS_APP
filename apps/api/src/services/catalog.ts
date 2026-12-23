@@ -382,7 +382,7 @@ function getOrderBySql(sort: CatalogSortOption | undefined): string {
       return "p.name ASC";
     case "popular":
     default:
-      return "p.is_best_seller DESC, p.is_featured DESC, p.created_at DESC, p.name ASC";
+      return "CASE WHEN COALESCE(inv.stock_qty - inv.reserved_qty, 0) > 0 AND COALESCE(pp.unit_price_paise, 0) > 0 AND p.is_temporarily_unavailable = 0 THEN 0 ELSE 1 END ASC, CASE WHEN COALESCE(pi.is_placeholder, 0) = 0 AND pi.image_url IS NOT NULL AND pi.image_url NOT LIKE '/assets/placeholders/%' THEN 0 ELSE 1 END ASC, p.is_best_seller DESC, p.is_featured DESC, p.created_at DESC, p.name ASC";
   }
 }
 

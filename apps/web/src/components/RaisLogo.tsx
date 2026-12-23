@@ -11,12 +11,12 @@ export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
 
   return (
     <div className="inline-flex items-center gap-2 sm:gap-2.5 select-none min-w-0 max-w-full group">
-      <div className="relative flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-[#0B1528] ring-1 ring-[#E5B842]/70 shadow-sm transition-transform duration-300 group-hover:scale-105">
+      <div className="relative flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-[#0B1528] ring-1 ring-[#E5B842]/70 shadow-sm transition-transform duration-300 group-hover:scale-105">
         <img
           src="/icons/rais-logo.png"
           alt="RAIS Crown Emblem"
-          width={44}
-          height={44}
+          width={40}
+          height={40}
           className="h-full w-full rounded-full object-contain"
         />
       </div>
@@ -29,12 +29,12 @@ export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
             >
               RAIS
             </span>
-            <span className="hidden sm:inline text-[11px] font-bold uppercase tracking-[0.14em] text-[#C59824]">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.12em] text-[#C59824]">
               Agencies
             </span>
           </div>
           <div
-            className={`mt-0.5 text-[9.5px] sm:text-[10px] font-medium tracking-wide truncate max-w-[125px] sm:max-w-none ${subText}`}
+            className={`hidden sm:block mt-0.5 text-[10px] font-medium tracking-wide truncate ${subText}`}
           >
             Packaging &amp; Frozen Store
           </div>

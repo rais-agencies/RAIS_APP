@@ -248,10 +248,10 @@ export function AiAssistantPage() {
             className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-full sm:max-w-[88%] rounded-3xl p-4 sm:p-5 ${
+              className={`max-w-full sm:max-w-[88%] rounded-2xl p-4 sm:p-5 ${
                 msg.role === "user"
                   ? "bg-[#070A11] text-white"
-                  : "border border-[#EAE9E4] bg-white text-[#171717] shadow-xs"
+                  : "border border-black/5 bg-white text-[#171717] shadow-xs"
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -300,11 +300,11 @@ export function AiAssistantPage() {
                     return (
                       <div
                         key={item.id}
-                        className="flex gap-3 rounded-2xl border border-[#EAE9E4] bg-[#FAF9F6] p-2.5"
+                        className="flex items-center gap-3 rounded-2xl bg-[#F7F7F5] p-2.5"
                       >
                         <Link
                           to={`/products/${item.slug}`}
-                          className="keep-light-photo h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-[#EAE9E4] bg-white p-1"
+                          className="keep-light-photo h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 shadow-2xs"
                         >
                           <img
                             src={

@@ -255,7 +255,7 @@ export function CatalogExplorer({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Mobile Scrollable Category Tabs (Inspired by NYORK mobile UX) */}
       {visibleCategories.length > 0 && (
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 lg:hidden">
@@ -397,17 +397,17 @@ export function CatalogExplorer({
         </aside>
 
         {/* Right Product Workspace */}
-        <div className="lg:col-span-9 space-y-4">
-          {/* Top Bar: Brands Modal Button + Quick Filters + Sort */}
+        <div className="lg:col-span-9 min-w-0 space-y-4">
+          {/* Top Bar: Compact Horizontal Filter & View Toolbar */}
           <div
             id="brands"
-            className="scroll-mt-36 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#EAE9E4] bg-white px-4 py-3"
+            className="scroll-mt-36 space-y-2.5 rounded-2xl border border-black/5 bg-white p-3 sm:px-4 sm:py-3 shadow-xs"
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex lg:hidden min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-3 py-2 text-xs font-semibold text-[#171717]"
+                className="inline-flex lg:hidden h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#F7F7F5] px-3 text-xs font-bold text-[#171717]"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Filters
@@ -417,40 +417,22 @@ export function CatalogExplorer({
                 <button
                   type="button"
                   onClick={() => setBrandModalOpen(true)}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition cursor-pointer ${
                     state.brand
-                      ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
-                      : "border-[#E2E1DC] bg-[#F7F7F5] text-[#171717] hover:border-[#070A11]"
+                      ? "bg-[#070A11] text-[#E5B842]"
+                      : "bg-[#F7F7F5] text-[#171717]"
                   }`}
                 >
                   <Tag className="h-3.5 w-3.5" />
                   <span>
                     {state.brand
-                      ? `Brand: ${
-                          data.facets.brands.find((b) => b.slug === state.brand)
-                            ?.name ?? state.brand
-                        }`
+                      ? data.facets.brands.find((b) => b.slug === state.brand)
+                          ?.name ?? state.brand
                       : "Brands"}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5" />
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateState({
-                    tag: state.tag === "best_seller" ? "all" : "best_seller",
-                  })
-                }
-                className={`min-h-[40px] rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer ${
-                  state.tag === "best_seller"
-                    ? "bg-[#070A11] text-[#E5B842]"
-                    : "bg-[#F7F7F5] text-[#737373] hover:text-[#171717]"
-                }`}
-              >
-                Best Sellers
-              </button>
 
               <button
                 type="button"
@@ -461,81 +443,94 @@ export function CatalogExplorer({
                   }
                   onUpdateState({ deliverableOnly: !state.deliverableOnly });
                 }}
-                className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold transition cursor-pointer ${
                   state.deliverableOnly
                     ? "bg-[#0284C7] text-white"
-                    : "bg-[#F7F7F5] text-[#171717] hover:bg-[#EAE9E4]"
+                    : "bg-[#F7F7F5] text-[#171717]"
                 }`}
               >
                 <MapPin className="h-3.5 w-3.5" />
                 <span>
                   {activeDelivery?.pincode
-                    ? `Deliverable (${activeDelivery.pincode})`
-                    : "Deliverable to PIN"}
+                    ? `PIN ${activeDelivery.pincode}`
+                    : "Deliverable"}
                 </span>
               </button>
 
-              <span className="hidden sm:inline text-xs text-[#737373]">
-                {loading
-                  ? "Updating..."
-                  : `${data?.pagination.total ?? 0} item(s)`}
-              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateState({
+                    tag: state.tag === "best_seller" ? "all" : "best_seller",
+                  })
+                }
+                className={`h-9 shrink-0 rounded-full px-3 text-xs font-bold transition cursor-pointer ${
+                  state.tag === "best_seller"
+                    ? "bg-[#070A11] text-[#E5B842]"
+                    : "bg-[#F7F7F5] text-[#737373] hover:text-[#171717]"
+                }`}
+              >
+                Best Sellers
+              </button>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div
-                className="inline-flex rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] p-0.5"
-                role="group"
-                aria-label="Product view layout"
-              >
-                <button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  aria-label="Grid view"
-                  aria-pressed={viewMode === "grid"}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-md cursor-pointer ${
-                    viewMode === "grid"
-                      ? "bg-[#070A11] text-[#E5B842]"
-                      : "text-[#737373] hover:text-[#171717]"
-                  }`}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  aria-label="List view"
-                  aria-pressed={viewMode === "list"}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-md cursor-pointer ${
-                    viewMode === "list"
-                      ? "bg-[#070A11] text-[#E5B842]"
-                      : "text-[#737373] hover:text-[#171717]"
-                  }`}
-                >
-                  <List className="h-3.5 w-3.5" />
-                </button>
-              </div>
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-black/5">
+              <span className="text-xs font-semibold text-[#737373]">
+                {loading
+                  ? "Updating..."
+                  : `${data?.pagination.total ?? 0} product(s)`}
+              </span>
 
-              <label
-                htmlFor="catalog-sort"
-                className="text-xs font-medium text-[#737373]"
-              >
-                Sort by:
-              </label>
-              <select
-                id="catalog-sort"
-                value={state.sort}
-                onChange={(e) =>
-                  onUpdateState({ sort: e.target.value as CatalogSortOption })
-                }
-                className="min-h-[40px] rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] px-2.5 py-2 text-xs font-semibold text-[#171717] focus:border-[#070A11] focus:outline-none"
-              >
-                <option value="popular">Recommended</option>
-                <option value="newest">Newest Arrivals</option>
-                <option value="name_asc">Name: A to Z</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-              </select>
+              <div className="flex items-center gap-2">
+                <div
+                  className="inline-flex rounded-full bg-[#F7F7F5] p-0.5"
+                  role="group"
+                  aria-label="Product view layout"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    aria-label="Grid view"
+                    aria-pressed={viewMode === "grid"}
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                      viewMode === "grid"
+                        ? "bg-[#070A11] text-[#E5B842]"
+                        : "text-[#737373] hover:text-[#171717]"
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    aria-label="List view"
+                    aria-pressed={viewMode === "list"}
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
+                      viewMode === "list"
+                        ? "bg-[#070A11] text-[#E5B842]"
+                        : "text-[#737373] hover:text-[#171717]"
+                    }`}
+                  >
+                    <List className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <select
+                  id="catalog-sort"
+                  aria-label="Sort products"
+                  value={state.sort}
+                  onChange={(e) =>
+                    onUpdateState({ sort: e.target.value as CatalogSortOption })
+                  }
+                  className="h-8 rounded-full border-none bg-[#F7F7F5] px-3 text-xs font-bold text-[#171717] focus:outline-none"
+                >
+                  <option value="popular">Recommended</option>
+                  <option value="newest">Newest Arrivals</option>
+                  <option value="name_asc">Name: A to Z</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                </select>
+              </div>
             </div>
           </div>
 

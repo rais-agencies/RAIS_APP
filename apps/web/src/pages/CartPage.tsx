@@ -364,17 +364,17 @@ export function CartPage() {
               true,
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-2.5 shadow-xs border border-black/5">
               <Link
                 to="/catalog"
-                className="inline-flex min-h-[40px] items-center text-xs font-bold text-[#070A11] hover:underline"
+                className="inline-flex h-9 items-center text-xs font-bold text-[#070A11] hover:underline"
               >
                 ← Continue Shopping
               </Link>
               <button
                 type="button"
                 onClick={() => void clearCart()}
-                className="inline-flex min-h-[40px] items-center px-2 text-xs font-semibold text-rose-700 hover:underline cursor-pointer"
+                className="inline-flex h-9 items-center rounded-full bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
               >
                 Clear Cart
               </button>
@@ -382,7 +382,7 @@ export function CartPage() {
           </div>
 
           {/* Right: Coupon & Order Summary */}
-          <aside className="lg:col-span-4 rounded-2xl border border-[#EAE9E4] bg-white p-6 shadow-xs space-y-5">
+          <aside className="lg:col-span-4 rounded-2xl border border-black/5 bg-white p-5 sm:p-6 shadow-xs space-y-5">
             <h2 className="text-lg font-extrabold text-[#070A11]">
               Order Summary
             </h2>

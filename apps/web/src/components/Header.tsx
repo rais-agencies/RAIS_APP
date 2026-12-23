@@ -235,22 +235,22 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#EAE9E4] bg-white/95 backdrop-blur-lg shadow-2xs">
-        {/* Top Utility & PIN Location Bar */}
+      <header className="sticky top-0 z-40 border-b border-black/5 bg-white/95 backdrop-blur-lg">
+        {/* Top Utility & PIN Location Bar — Always Single Slim Row */}
         <div className="bg-[#070A11] pt-[env(safe-area-inset-top)] text-white text-xs overflow-hidden">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:px-6">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1 sm:px-6">
             <button
               type="button"
               onClick={() => setPinModalOpen(true)}
-              className="inline-flex min-h-[34px] min-w-0 max-w-full items-center gap-1.5 font-medium text-slate-200 hover:text-[#E5B842] transition cursor-pointer"
+              className="inline-flex h-7 min-w-0 flex-1 items-center gap-1 font-medium text-slate-200 hover:text-[#E5B842] transition cursor-pointer"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E5B842]" />
-              <span className="truncate sm:hidden">
+              <span className="truncate text-[11px] sm:hidden">
                 {activeDelivery?.location
-                  ? `${activeDelivery.location.city} (${activeDelivery.pincode}) · ${
-                      activeDelivery.frozen.eligible ? "All Items" : "Pkg Only"
+                  ? `${activeDelivery.location.city} ${activeDelivery.pincode} · ${
+                      activeDelivery.frozen.eligible ? "All" : "Pkg"
                     }`
-                  : "Set Delivery PIN"}
+                  : "Set PIN"}
               </span>
               <span className="hidden truncate sm:inline">
                 {activeDelivery?.location
@@ -264,9 +264,9 @@ export function Header() {
               <ChevronDown className="h-3 w-3 shrink-0 text-[#E5B842]" />
             </button>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              {/* Language Selector */}
-              <label className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-slate-200 hover:border-[#E5B842]/50">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3.5">
+              {/* Compact Frameless Language Selector */}
+              <label className="inline-flex h-7 items-center gap-1 text-[11px] font-semibold text-slate-300 hover:text-white">
                 <Globe className="h-3 w-3 text-[#38BDF8]" aria-hidden="true" />
                 <span className="sr-only">Language</span>
                 <select
@@ -275,7 +275,7 @@ export function Header() {
                   onChange={(e) =>
                     handleLanguageChange(e.target.value as PreferredLanguage)
                   }
-                  className="bg-transparent text-[11px] font-bold text-slate-100 focus:outline-none cursor-pointer"
+                  className="bg-transparent text-[11px] font-bold text-slate-100 focus:outline-none cursor-pointer border-none! px-0.5!"
                 >
                   {(Object.keys(LANGUAGE_LABELS) as PreferredLanguage[]).map(
                     (code) => (
@@ -287,7 +287,7 @@ export function Header() {
                 </select>
               </label>
 
-              {/* Dark / Light Theme Toggle */}
+              {/* Frameless Theme Toggle */}
               <button
                 type="button"
                 onClick={handleToggleTheme}
@@ -295,12 +295,12 @@ export function Header() {
                   theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
                 }
                 title={theme === "dark" ? "Light mode" : "Obsidian Dark mode"}
-                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-bold text-slate-200 hover:border-[#E5B842]/60 hover:text-[#E5B842] cursor-pointer"
+                className="inline-flex h-7 w-7 sm:w-auto items-center justify-center gap-1 rounded-full text-[11px] font-bold text-slate-200 hover:bg-white/10 hover:text-[#E5B842] cursor-pointer"
               >
                 {theme === "dark" ? (
-                  <Sun className="h-3 w-3 text-[#E5B842]" />
+                  <Sun className="h-3.5 w-3.5 text-[#E5B842]" />
                 ) : (
-                  <Moon className="h-3 w-3 text-[#38BDF8]" />
+                  <Moon className="h-3.5 w-3.5 text-[#38BDF8]" />
                 )}
                 <span className="hidden md:inline">
                   {theme === "dark" ? "Light" : "Dark"}
@@ -327,7 +327,7 @@ export function Header() {
               )}
               <a
                 href="tel:9347453135"
-                className="hidden sm:inline-flex min-h-[30px] items-center gap-1.5 font-semibold text-slate-200 hover:text-[#E5B842] transition"
+                className="hidden sm:inline-flex h-7 items-center gap-1.5 font-semibold text-slate-200 hover:text-[#E5B842] transition"
               >
                 <Phone className="h-3 w-3 text-[#38BDF8]" />
                 <span>9347453135</span>
@@ -336,8 +336,8 @@ export function Header() {
           </div>
         </div>
 
-        {/* Main Navigation Row */}
-        <div className="mx-auto max-w-7xl px-3 py-2 sm:px-5 lg:px-6 sm:py-3">
+        {/* Main Navigation Row — Clean & Unboxed */}
+        <div className="mx-auto max-w-7xl px-3 py-2 sm:px-5 lg:px-6 sm:py-2.5">
           <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
             {/* Left: RAIS Crown Brand Logo */}
             <Link to="/" className="min-w-0 shrink focus:outline-none">
@@ -479,14 +479,14 @@ export function Header() {
             </nav>
 
             {/* Right: Search, Notifications, Wishlist, Account, Cart, Drawer */}
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search RAIS products"
-                className="tap-spring inline-flex h-9 w-9 sm:min-h-[38px] sm:w-auto sm:min-w-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E6E5E1] bg-[#F7F7F5] p-1.5 sm:px-2.5 text-xs font-medium text-[#737373] hover:border-[#070A11] hover:text-[#171717] cursor-pointer"
+                className="tap-spring inline-flex h-9 w-9 sm:min-h-[38px] sm:w-auto sm:min-w-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:px-2.5 text-xs font-medium text-[#171717] cursor-pointer"
               >
-                <Search className="h-4 w-4 shrink-0 text-[#171717]" />
+                <Search className="h-[18px] w-[18px] shrink-0" />
                 <span className="hidden 2xl:inline">Search</span>
               </button>
 
@@ -497,7 +497,7 @@ export function Header() {
                   onClick={handleOpenNotifications}
                   aria-label="Notifications"
                   aria-expanded={notifOpen}
-                  className="tap-spring relative inline-flex h-9 w-9 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-xl border border-[#E6E5E1] bg-white p-1.5 sm:p-2 text-[#171717] hover:border-[#070A11] cursor-pointer"
+                  className="tap-spring relative inline-flex h-9 w-9 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:p-2 text-[#171717] cursor-pointer"
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
@@ -619,11 +619,11 @@ export function Header() {
                 type="button"
                 onClick={openDrawer}
                 aria-label={cartAria}
-                className="tap-spring relative inline-flex h-9 sm:min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#070A11] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-bold text-white hover:bg-slate-900 dark:bg-[#171F2B] dark:ring-1 dark:ring-[#E5B842]/45 cursor-pointer"
+                className="tap-spring relative inline-flex h-9 sm:min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#070A11] px-2.5 sm:px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-900 dark:bg-[#171F2B] dark:ring-1 dark:ring-[#E5B842]/45 cursor-pointer"
               >
                 <ShoppingBag className="h-4 w-4 text-[#E5B842]" />
                 <span className="hidden sm:inline">Cart</span>
-                <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-[#E5B842] px-1.5 py-0.5 text-[10px] font-extrabold text-[#070A11] keep-dark-ink">
+                <span className="inline-flex min-w-[1.2rem] items-center justify-center rounded-full bg-[#E5B842] px-1.5 py-0.5 text-[10px] font-extrabold text-[#070A11] keep-dark-ink">
                   {cartCount}
                 </span>
               </button>
@@ -633,7 +633,7 @@ export function Header() {
                 onClick={() => setMobileMenuOpen((v) => !v)}
                 aria-label="Toggle navigation menu"
                 aria-expanded={mobileMenuOpen}
-                className="tap-spring inline-flex lg:hidden h-9 w-9 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-xl border border-[#E6E5E1] p-1.5 sm:p-2 text-[#171717] hover:bg-[#F7F7F5]"
+                className="tap-spring inline-flex lg:hidden h-9 w-9 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:p-2 text-[#171717]"
               >
                 {mobileMenuOpen ? (
                   <X className="h-5 w-5" />

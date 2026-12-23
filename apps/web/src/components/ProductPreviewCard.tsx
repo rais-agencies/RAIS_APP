@@ -112,22 +112,22 @@ export function ProductPreviewCard({
       ? Math.round(((singleEffective - lastSlabPrice) / singleEffective) * 100)
       : 0;
 
+  const isList = layout === "list";
+
   return (
     <article
       className={`card-3d group flex ${
-        layout === "list" ? "flex-row items-stretch" : "flex-col"
-      } overflow-hidden rounded-2xl border bg-white ${
-        frozenBlocked
-          ? "border-rose-200/90 hover:border-rose-300"
-          : "border-[#EAE9E4] hover:border-[#070A11]/35"
+        isList ? "flex-row items-stretch" : "flex-col"
+      } overflow-hidden rounded-2xl border border-black/5 bg-white shadow-xs ${
+        frozenBlocked ? "ring-1 ring-rose-300/70" : ""
       }`}
     >
-      {/* Square 1:1 Studio Image Frame (Always Keep White Studio BG in Dark Mode) */}
+      {/* Inset Studio Image Stage — Zero overlapping clutter */}
       <div
-        className={`keep-light-photo relative shrink-0 overflow-hidden bg-gradient-to-b from-white via-white to-[#FAF9F6] ${
-          layout === "list"
-            ? "w-28 sm:w-40 border-r border-[#F2F1EC] p-2.5 sm:p-4"
-            : "aspect-square w-full px-2.5 pt-8 pb-2.5 sm:px-4 sm:pt-10 sm:pb-4 border-b border-[#F2F1EC]"
+        className={`keep-light-photo relative shrink-0 overflow-hidden bg-[#F8FAFC] ${
+          isList
+            ? "m-2.5 w-24 sm:w-32 rounded-xl p-2"
+            : "m-2 mb-0 aspect-[5/4] rounded-xl p-3 sm:p-4"
         }`}
       >
         <Link to={`/products/${item.slug}`} className="block h-full w-full">
@@ -138,132 +138,125 @@ export function ProductPreviewCard({
             onError={() => {
               if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
             }}
-            className="h-full w-full object-contain transition duration-500 ease-out group-hover:-translate-y-0.5 group-hover:scale-[1.06]"
+            className="h-full w-full object-contain transition duration-500 ease-out group-hover:scale-[1.05]"
           />
         </Link>
 
-        {/* Top-left floating pills */}
-        <div className="pointer-events-none absolute left-2 top-2 sm:left-2.5 sm:top-2.5 flex flex-col gap-1">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold tracking-wide shadow-2xs backdrop-blur-xs ${
-              isFrozen
-                ? "bg-[#F0F9FF]/95 text-[#0284C7] ring-1 ring-[#38BDF8]/40"
-                : "bg-[#FBF7EB]/95 text-[#8F6B13] ring-1 ring-[#E5B842]/50"
-            }`}
-          >
-            {isFrozen ? (
-              <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
-            ) : (
-              <Truck className="h-2.5 w-2.5" aria-hidden="true" />
-            )}
-            {isFrozen ? "50 km Frozen" : "Pan-India"}
-          </span>
-          {discountPct !== null && (
-            <span className="inline-flex w-fit items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[9.5px] font-extrabold text-white shadow-xs">
-              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-              {discountPct}% OFF
-            </span>
-          )}
-          {discountPct === null && bestBulkSavingsPct >= 2 && (
-            <span className="inline-flex w-fit items-center gap-0.5 rounded-full bg-[#070A11] px-2 py-0.5 text-[9.5px] font-extrabold text-[#E5B842] shadow-xs">
-              Save {bestBulkSavingsPct}% Bulk
-            </span>
-          )}
-        </div>
+        {/* Grid View: Max ONE crisp top-left pill + Heart top-right */}
+        {!isList && (
+          <>
+            <div className="pointer-events-none absolute left-2 top-2">
+              {discountPct !== null ? (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[9.5px] font-extrabold text-white shadow-xs">
+                  {discountPct}% OFF
+                </span>
+              ) : bestBulkSavingsPct >= 2 ? (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#070A11] px-2 py-0.5 text-[9.5px] font-extrabold text-[#E5B842] shadow-xs">
+                  Bulk -{bestBulkSavingsPct}%
+                </span>
+              ) : (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-bold backdrop-blur-xs ${
+                    isFrozen
+                      ? "bg-[#F0F9FF]/95 text-[#0284C7]"
+                      : "bg-[#FBF7EB]/95 text-[#8F6B13]"
+                  }`}
+                >
+                  {isFrozen ? (
+                    <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
+                  ) : (
+                    <Truck className="h-2.5 w-2.5" aria-hidden="true" />
+                  )}
+                  {isFrozen ? "50 km" : "India"}
+                </span>
+              )}
+            </div>
 
-        {/* Top-right tactile wishlist heart */}
-        <button
-          type="button"
-          disabled={savingWish}
-          onClick={() => void handleWishlistClick()}
-          aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
-          className={`tap-spring absolute right-2 top-2 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full cursor-pointer shadow-2xs ${
-            isWishlisted
-              ? "bg-rose-600 text-white"
-              : "bg-white/95 text-[#737373] ring-1 ring-[#EAE9E4] hover:text-rose-600"
-          }`}
-        >
-          <Heart
-            className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isWishlisted ? "fill-current" : ""}`}
-            aria-hidden="true"
-          />
-        </button>
+            <button
+              type="button"
+              disabled={savingWish}
+              onClick={() => void handleWishlistClick()}
+              aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+              className={`tap-spring absolute right-2 top-2 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full cursor-pointer shadow-2xs ${
+                isWishlisted
+                  ? "bg-rose-600 text-white"
+                  : "bg-white/95 text-[#737373] hover:text-rose-600"
+              }`}
+            >
+              <Heart
+                className={`h-3.5 w-3.5 ${isWishlisted ? "fill-current" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Product Body */}
-      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-4 gap-2.5">
+      <div
+        className={`flex min-w-0 flex-1 flex-col justify-between gap-2 ${
+          isList ? "py-2.5 pr-3 pl-1 sm:p-4" : "p-2.5 sm:p-3.5"
+        }`}
+      >
         <div className="space-y-1">
-          <div className="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#737373]">
-            <span className="truncate">
-              {item.brandName || item.categoryName}
-            </span>
-            {item.stockStatus === "IN_STOCK" && (
-              <span className="shrink-0 text-[9.5px] font-extrabold text-emerald-700">
-                IN STOCK
+          <div className="flex items-center justify-between gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#737373]">
+            <div className="flex items-center gap-1.5 min-w-0">
+              {isList && (
+                <span
+                  className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                    isFrozen
+                      ? "bg-[#F0F9FF] text-[#0284C7]"
+                      : "bg-[#FBF7EB] text-[#8F6B13]"
+                  }`}
+                >
+                  {isFrozen ? "50 km" : "Pan-India"}
+                </span>
+              )}
+              <span className="truncate">
+                {item.brandName || item.categoryName}
               </span>
+            </div>
+
+            {isList && (
+              <button
+                type="button"
+                disabled={savingWish}
+                onClick={() => void handleWishlistClick()}
+                aria-label={
+                  isWishlisted ? "Remove from wishlist" : "Save to wishlist"
+                }
+                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer ${
+                  isWishlisted
+                    ? "bg-rose-600 text-white"
+                    : "text-[#737373] hover:text-rose-600"
+                }`}
+              >
+                <Heart
+                  className={`h-3.5 w-3.5 ${isWishlisted ? "fill-current" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
             )}
           </div>
 
           <Link to={`/products/${item.slug}`} className="block">
-            <h3 className="line-clamp-2 h-[2.15rem] sm:h-[2.5rem] overflow-hidden text-xs sm:text-sm font-bold leading-snug text-[#171717] group-hover:text-[#B98916] transition-colors">
+            <h3 className="line-clamp-2 text-[12.5px] sm:text-sm font-bold leading-snug text-[#171717] group-hover:text-[#B98916] transition-colors">
               {item.name}
             </h3>
           </Link>
 
           <p className="text-[10.5px] sm:text-xs font-medium text-[#737373] truncate">
-            {item.packSize} · Min {item.minOrderQty} {item.unit}
+            {item.packSize}
           </p>
         </div>
 
-        <div className="space-y-2 pt-0.5">
-          {/* Nyork-style Bulk Quantity Quick-Add Slabs */}
-          {canAddToCart && slabs.length > 1 && (
-            <div className="space-y-1.5">
-              {slabs.map((slab) => {
-                const effPaise = slab.promoPricePaise ?? slab.unitPricePaise;
-                const isJustAdded = addedQty === slab.minQty;
-                const isWorking = addingQty === slab.minQty;
-                return (
-                  <div
-                    key={slab.minQty}
-                    className={`flex items-center justify-between gap-1.5 rounded-xl border px-2 py-1.5 text-[10.5px] sm:text-[11px] transition-colors ${
-                      slab.minQty > 1
-                        ? "border-[#F3D8D0] bg-[#FFF8F6]"
-                        : "border-[#EAE9E4] bg-[#FAF9F6]"
-                    }`}
-                  >
-                    <div className="min-w-0 leading-tight">
-                      <div className="font-bold text-[#171717] truncate">
-                        {formatPaiseToInr(effPaise)} for {slab.minQty}+
-                      </div>
-                      <div className="text-[9.5px] text-[#737373]">
-                        {formatPaiseToInr(effPaise)} / {item.unit.toLowerCase()}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={addingQty !== null}
-                      onClick={() => void handleAddQty(slab.minQty)}
-                      className="tap-spring shrink-0 rounded-lg border border-[#F0B8AC] bg-white px-2 py-1 text-[10px] sm:text-[11px] font-extrabold text-[#C83E2B] hover:border-[#070A11] hover:bg-[#070A11] hover:text-[#E5B842] dark:border-rose-400/35 dark:bg-[#070A11] dark:text-[#FCA5A5] dark:hover:bg-[#E5B842] dark:hover:text-[#070A11] disabled:opacity-50 cursor-pointer"
-                    >
-                      {isJustAdded
-                        ? "✓ Added"
-                        : isWorking
-                          ? "..."
-                          : `Add ${slab.minQty}`}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Approved Wholesale Tier Box (hidden unless approved B2B) */}
+        <div className="space-y-1.5">
+          {/* Approved Wholesale Tier Badge */}
           {item.wholesalePricePaise !== undefined && (
-            <div className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E5B842]/75 bg-[#FBF7EB] px-2.5 py-1.5 text-[11px]">
+            <div className="flex items-center justify-between gap-1.5 rounded-lg bg-[#FBF7EB] px-2 py-1 text-[10.5px]">
               <span className="inline-flex items-center gap-1 font-bold text-[#070A11]">
                 <Building2 className="h-3 w-3 text-[#C59824]" />
-                B2B Rate
+                B2B
               </span>
               <span className="font-extrabold text-[#070A11]">
                 {item.wholesalePricePaise !== null
@@ -276,21 +269,55 @@ export function ProductPreviewCard({
           )}
 
           {frozenBlocked && (
-            <p className="text-[10.5px] font-semibold text-rose-600">
-              Outside {activeDelivery?.origin.frozenRadiusKm ?? 50} km delivery
-              zone
+            <p className="text-[10px] font-semibold text-rose-600">
+              Outside {activeDelivery?.origin.frozenRadiusKm ?? 50} km zone
             </p>
           )}
 
           {addError && (
-            <p className="text-[10.5px] font-medium text-rose-600">
-              {addError}
-            </p>
+            <p className="text-[10px] font-medium text-rose-600">{addError}</p>
           )}
 
-          {/* Bottom Price + Primary CTA */}
-          {canAddToCart && item.retailPricePaise !== null ? (
-            <div className="flex items-center justify-between gap-1.5 border-t border-[#F2F1EC] pt-2">
+          {/* Clean Single Action Surface: Multi-Slab Selector OR Simple Price + Add */}
+          {canAddToCart && slabs.length > 1 ? (
+            <div className="space-y-1 rounded-xl bg-[#F7F7F5] p-1.5">
+              {slabs.map((slab) => {
+                const effPaise = slab.promoPricePaise ?? slab.unitPricePaise;
+                const isJustAdded = addedQty === slab.minQty;
+                const isWorking = addingQty === slab.minQty;
+                return (
+                  <div
+                    key={slab.minQty}
+                    className="flex items-center justify-between gap-1.5 rounded-lg px-1.5 py-0.5 text-[11px]"
+                  >
+                    <div className="min-w-0 leading-tight">
+                      <span className="font-extrabold text-[#070A11]">
+                        {formatPaiseToInr(effPaise)}
+                      </span>{" "}
+                      <span className="text-[10px] font-semibold text-[#737373]">
+                        · {slab.minQty}+
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={addingQty !== null}
+                      onClick={() => void handleAddQty(slab.minQty)}
+                      className={`tap-spring shrink-0 rounded-lg px-2.5 py-1 text-[10.5px] font-extrabold cursor-pointer transition ${
+                        isJustAdded
+                          ? "bg-emerald-600 text-white"
+                          : slab.minQty > 1
+                            ? "bg-[#070A11] text-[#E5B842] hover:bg-slate-800 dark:bg-[#E5B842] dark:text-[#070A11]"
+                            : "bg-white text-[#171717] shadow-2xs hover:bg-[#070A11] hover:text-white dark:bg-[#101722] dark:text-[#F8FAFC]"
+                      }`}
+                    >
+                      {isJustAdded ? "✓" : isWorking ? "..." : `Add ${slab.minQty}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : canAddToCart && item.retailPricePaise !== null ? (
+            <div className="flex items-center justify-between gap-1.5 pt-1">
               <div className="min-w-0">
                 <div className="text-sm sm:text-base font-extrabold text-[#070A11]">
                   {formatPaiseToInr(
@@ -308,7 +335,7 @@ export function ProductPreviewCard({
                 type="button"
                 disabled={addingQty !== null}
                 onClick={() => void handleAddQty(item.minOrderQty)}
-                className="tap-spring inline-flex min-h-[38px] sm:min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold text-white hover:bg-[#192030] dark:bg-[#E5B842] dark:text-[#070A11] dark:hover:bg-[#f0c75a] disabled:opacity-50 cursor-pointer shadow-xs"
+                className="tap-spring inline-flex h-8 sm:h-9 shrink-0 items-center justify-center gap-1 rounded-full bg-[#070A11] px-3.5 text-[11px] font-extrabold text-white hover:bg-[#192030] dark:bg-[#E5B842] dark:text-[#070A11] dark:hover:bg-[#f0c75a] disabled:opacity-50 cursor-pointer"
               >
                 {addedQty === item.minOrderQty ? (
                   <>
@@ -326,7 +353,7 @@ export function ProductPreviewCard({
               </button>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 border-t border-[#F2F1EC] pt-2">
+            <div className="flex items-center justify-between gap-2 pt-1">
               <span className="text-[11px] font-semibold text-[#737373]">
                 {item.isTemporarilyUnavailable
                   ? "Unavailable"
@@ -336,7 +363,7 @@ export function ProductPreviewCard({
               </span>
               <Link
                 to={`/products/${item.slug}`}
-                className="tap-spring inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[#E2E1DC] bg-[#F7F7F5] px-3 py-1.5 text-xs font-bold text-[#171717] hover:border-[#070A11] hover:bg-white"
+                className="tap-spring inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-[#F7F7F5] px-3 text-[11px] font-bold text-[#171717] hover:bg-[#070A11] hover:text-white"
               >
                 View
               </Link>
