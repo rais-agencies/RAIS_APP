@@ -43,7 +43,7 @@ const registerSchema = z
       .string()
       .min(8, "Password must be at least 8 characters")
       .max(128),
-    preferredLanguage: z.enum(["en", "te"]).optional(),
+    preferredLanguage: z.enum(["en", "te", "hi"]).optional(),
   })
   .superRefine((data, ctx) => {
     const email = data.email?.trim() || "";
@@ -134,6 +134,7 @@ authRoutes.post("/register", async (c) => {
   const passwordHash = await hashPassword(parsed.data.password);
   const ipHash = await getClientIpHash(c.req.raw);
 
+  const profileLang = preferredLanguage === "hi" ? "en" : preferredLanguage;
   await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT INTO users (id, email, phone, password_hash, role, account_type, status)
@@ -142,8 +143,19 @@ authRoutes.post("/register", async (c) => {
     c.env.DB.prepare(
       `INSERT INTO customer_profiles (user_id, full_name, preferred_language)
        VALUES (?, ?, ?)`,
-    ).bind(userId, fullName, preferredLanguage),
+    ).bind(userId, fullName, profileLang),
   ]);
+  try {
+    await c.env.DB.prepare(
+      `INSERT INTO customer_preferences (user_id, ui_language, theme_mode)
+       VALUES (?, ?, 'light')
+       ON CONFLICT(user_id) DO UPDATE SET ui_language = excluded.ui_language`,
+    )
+      .bind(userId, preferredLanguage)
+      .run();
+  } catch {
+    // Best-effort preferences
+  }
 
   const { rawToken } = await createSessionForUser(
     c.env.DB,
@@ -249,7 +261,7 @@ authRoutes.post("/login", async (c) => {
       account_type: "RETAIL" | "WHOLESALE";
       status: "ACTIVE" | "SUSPENDED" | "PENDING_DELETION" | "DELETED";
       full_name: string | null;
-      preferred_language: "en" | "te" | null;
+      preferred_language: "en" | "te" | "hi" | null;
     }>();
 
   if (!userRow) {
@@ -343,6 +355,18 @@ authRoutes.post("/login", async (c) => {
     userRow.account_type === "WHOLESALE" &&
     wholesaleApplication?.status === "APPROVED";
 
+  let resolvedLang: "en" | "te" | "hi" = userRow.preferred_language ?? "en";
+  try {
+    const prefRow = await c.env.DB.prepare(
+      `SELECT ui_language FROM customer_preferences WHERE user_id = ? LIMIT 1`,
+    )
+      .bind(userRow.id)
+      .first<{ ui_language: "en" | "te" | "hi" }>();
+    if (prefRow?.ui_language) resolvedLang = prefRow.ui_language;
+  } catch {
+    // Safe fallback
+  }
+
   c.header("Set-Cookie", buildSessionCookie(rawToken, c.req.url));
 
   return c.json({
@@ -353,7 +377,7 @@ authRoutes.post("/login", async (c) => {
         email: userRow.email,
         phone: userRow.phone,
         fullName: userRow.full_name ?? userRow.email ?? userRow.phone ?? "Customer",
-        preferredLanguage: userRow.preferred_language ?? "en",
+        preferredLanguage: resolvedLang,
         role: userRow.role,
         accountType: userRow.account_type,
         status: userRow.status,

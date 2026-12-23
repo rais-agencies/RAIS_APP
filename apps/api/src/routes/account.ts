@@ -5,6 +5,11 @@ import { getClientIpHash, recordAuditLog } from "../lib/audit";
 import { generateId } from "../lib/crypto";
 import { requireAuth } from "../middleware/auth";
 import { queryCatalogItemsByIds } from "../services/catalog";
+import {
+  listUserNotifications,
+  markNotificationsRead,
+  recordRecentlyViewed,
+} from "../services/nexus";
 import type { AppEnv } from "../types";
 
 export const accountRoutes = new Hono<AppEnv>();
@@ -79,7 +84,10 @@ accountRoutes.get("/", async (c) => {
 
 const updateProfileSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
-  preferredLanguage: z.enum(["en", "te"]).optional(),
+  preferredLanguage: z.enum(["en", "te", "hi"]).optional(),
+  themeMode: z.enum(["light", "dark"]).optional(),
+  notifOrders: z.boolean().optional(),
+  notifOffers: z.boolean().optional(),
 });
 
 accountRoutes.patch("/", async (c) => {
@@ -93,6 +101,9 @@ accountRoutes.patch("/", async (c) => {
     );
   }
 
+  const nextLang = parsed.data.preferredLanguage ?? auth.user.preferredLanguage;
+  const profileLang = nextLang === "hi" ? "en" : nextLang;
+
   await c.env.DB.prepare(
     `INSERT INTO customer_profiles (user_id, full_name, preferred_language)
      VALUES (?, ?, ?)
@@ -101,19 +112,48 @@ accountRoutes.patch("/", async (c) => {
        preferred_language = excluded.preferred_language,
        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
   )
-    .bind(
-      auth.user.id,
-      parsed.data.fullName,
-      parsed.data.preferredLanguage ?? auth.user.preferredLanguage,
-    )
+    .bind(auth.user.id, parsed.data.fullName, profileLang)
     .run();
+
+  try {
+    await c.env.DB.prepare(
+      `INSERT INTO customer_preferences (user_id, ui_language, theme_mode, notif_orders, notif_offers)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         ui_language = excluded.ui_language,
+         theme_mode = COALESCE(?, theme_mode),
+         notif_orders = COALESCE(?, notif_orders),
+         notif_offers = COALESCE(?, notif_offers),
+         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+    )
+      .bind(
+        auth.user.id,
+        nextLang,
+        parsed.data.themeMode ?? "light",
+        parsed.data.notifOrders === false ? 0 : 1,
+        parsed.data.notifOffers === false ? 0 : 1,
+        parsed.data.themeMode ?? null,
+        parsed.data.notifOrders !== undefined
+          ? parsed.data.notifOrders
+            ? 1
+            : 0
+          : null,
+        parsed.data.notifOffers !== undefined
+          ? parsed.data.notifOffers
+            ? 1
+            : 0
+          : null,
+      )
+      .run();
+  } catch {
+    // Best-effort preference table write
+  }
 
   return c.json({
     ok: true,
     data: {
       fullName: parsed.data.fullName,
-      preferredLanguage:
-        parsed.data.preferredLanguage ?? auth.user.preferredLanguage,
+      preferredLanguage: nextLang,
     },
   });
 });
@@ -349,4 +389,59 @@ accountRoutes.post("/deletion-request", async (c) => {
       message: "Account deletion request submitted and active sessions signed out.",
     },
   });
+});
+
+// Notifications, Recently Viewed & Device Token Registration
+accountRoutes.get("/notifications", async (c) => {
+  const auth = c.get("auth")!;
+  const data = await listUserNotifications(c.env.DB, auth.user.id);
+  return c.json({ ok: true, data });
+});
+
+accountRoutes.patch("/notifications/read", async (c) => {
+  const auth = c.get("auth")!;
+  const body = (await c.req.json().catch(() => ({}))) as { id?: string };
+  await markNotificationsRead(c.env.DB, auth.user.id, body?.id);
+  return c.json({ ok: true, data: { updated: true } });
+});
+
+accountRoutes.post("/recently-viewed/:productId", async (c) => {
+  const auth = c.get("auth")!;
+  const productId = c.req.param("productId");
+  await recordRecentlyViewed(c.env.DB, auth.user.id, productId);
+  return c.json({ ok: true, data: { recorded: true } });
+});
+
+const deviceTokenSchema = z.object({
+  platform: z.enum(["android", "ios", "web"]),
+  fcmToken: z.string().trim().min(10).max(512),
+});
+
+accountRoutes.post("/device-token", async (c) => {
+  const auth = c.get("auth")!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = deviceTokenSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: "Invalid device token" }, 400);
+  }
+  try {
+    await c.env.DB.prepare(
+      `INSERT INTO device_tokens (id, user_id, platform, fcm_token)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(fcm_token) DO UPDATE SET
+         user_id = excluded.user_id,
+         platform = excluded.platform,
+         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+    )
+      .bind(
+        generateId("dev"),
+        auth.user.id,
+        parsed.data.platform,
+        parsed.data.fcmToken,
+      )
+      .run();
+  } catch {
+    // Non-fatal
+  }
+  return c.json({ ok: true, data: { registered: true } });
 });

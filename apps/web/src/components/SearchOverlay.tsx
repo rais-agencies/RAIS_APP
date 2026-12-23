@@ -1,16 +1,26 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import {
   ArrowRight,
+  Camera,
+  Clock,
   FolderOpen,
+  Mic,
+  MicOff,
   Search,
   Snowflake,
+  Sparkles,
   Tag,
   Truck,
   X,
 } from "lucide-react";
-import type { SearchSuggestionsResponse } from "@rais/shared";
-import { fetchSearchSuggestions } from "../lib/api";
+import type { CatalogPreviewItem, SearchSuggestionsResponse } from "@rais/shared";
+import { useThemeLanguage } from "../context/ThemeLanguageContext";
+import {
+  fetchSearchSuggestions,
+  formatPaiseToInr,
+  runVisualProductSearch,
+} from "../lib/api";
 
 interface SearchOverlayProps {
   open: boolean;
@@ -38,10 +48,22 @@ const POPULAR_BRANDS = [
 
 export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const navigate = useNavigate();
+  const { recentSearches, addRecentSearch, clearRecentSearches, language, t } =
+    useThemeLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchSuggestionsResponse | null>(null);
+  const [listening, setListening] = useState(false);
+  const [visualOpen, setVisualOpen] = useState(false);
+  const [visualHint, setVisualHint] = useState("");
+  const [visualBase64, setVisualBase64] = useState<string | undefined>(undefined);
+  const [visualLoading, setVisualLoading] = useState(false);
+  const [visualResult, setVisualResult] = useState<{
+    note: string;
+    items: CatalogPreviewItem[];
+  } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -106,7 +128,88 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = query.trim();
+    if (trimmed.length >= 2) {
+      addRecentSearch(trimmed);
+    }
     go(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/catalog");
+  };
+
+  const handleVoiceSearch = () => {
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        start: () => void;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        start: () => void;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+      };
+    };
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) {
+      go("/assistant");
+      return;
+    }
+    const rec = new SR();
+    rec.lang = language === "te" ? "te-IN" : language === "hi" ? "hi-IN" : "en-IN";
+    rec.interimResults = false;
+    setListening(true);
+    rec.onresult = (event) => {
+      const spoken = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
+      setListening(false);
+      if (spoken) {
+        setQuery(spoken);
+        addRecentSearch(spoken);
+      }
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    rec.start();
+  };
+
+  const handleVisualFile = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const b64 = typeof reader.result === "string" ? reader.result : undefined;
+      setVisualBase64(b64);
+      setVisualOpen(true);
+      setVisualLoading(true);
+      try {
+        const res = await runVisualProductSearch({
+          imageBase64: b64,
+          hint: visualHint || file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " "),
+        });
+        setVisualResult({ note: res.note, items: res.items });
+      } finally {
+        setVisualLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleVisualHintSearch = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!visualHint.trim() && !visualBase64) return;
+    setVisualLoading(true);
+    try {
+      const res = await runVisualProductSearch({
+        imageBase64: visualBase64,
+        hint: visualHint.trim(),
+      });
+      setVisualResult({ note: res.note, items: res.items });
+    } finally {
+      setVisualLoading(false);
+    }
   };
 
   const hasMatches =
@@ -138,7 +241,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             inputMode="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search products & brands"
+            placeholder={t.searchPlaceholder}
             className="min-w-0 flex-1 bg-transparent py-1.5 text-sm sm:text-base text-[#171717] placeholder:text-[#737373] focus:outline-none"
           />
           {query && (
@@ -149,14 +252,47 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
                 inputRef.current?.focus();
               }}
               aria-label="Clear search query"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
             >
               <X className="h-4 w-4" />
             </button>
           )}
           <button
+            type="button"
+            onClick={handleVoiceSearch}
+            aria-label="Voice search"
+            title="Voice search"
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition cursor-pointer ${
+              listening
+                ? "bg-rose-600 text-white animate-pulse"
+                : "text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
+            }`}
+          >
+            {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setVisualOpen((v) => !v)}
+            aria-label="Visual photo search"
+            title="Find by product photo"
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition cursor-pointer ${
+              visualOpen
+                ? "bg-[#E5B842] text-[#070A11]"
+                : "text-[#737373] hover:bg-[#F7F7F5] hover:text-[#171717]"
+            }`}
+          >
+            <Camera className="h-4 w-4" />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleVisualFile}
+            className="hidden"
+          />
+          <button
             type="submit"
-            className="min-h-[40px] shrink-0 rounded-lg bg-[#070A11] px-3.5 py-2 text-xs font-bold text-[#E5B842]"
+            className="min-h-[40px] shrink-0 rounded-lg bg-[#070A11] px-3.5 py-2 text-xs font-bold text-[#E5B842] cursor-pointer"
           >
             Search
           </button>
@@ -172,8 +308,101 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
         {/* Body */}
         <div className="max-h-[70vh] overflow-y-auto p-5 space-y-6">
+          {visualOpen && (
+            <div className="rounded-2xl border border-[#E5B842]/60 bg-[#FBF7EB]/60 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#070A11]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#C59824]" />
+                  Visual Product Match
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rounded-lg bg-[#070A11] px-3 py-1.5 text-[11px] font-bold text-[#E5B842] cursor-pointer"
+                >
+                  Upload Photo
+                </button>
+              </div>
+              <form onSubmit={handleVisualHintSearch} className="flex gap-2">
+                <input
+                  type="text"
+                  value={visualHint}
+                  onChange={(e) => setVisualHint(e.target.value)}
+                  placeholder="Optional label hint (e.g. burger box, momos, fries)"
+                  className="flex-1 rounded-xl border border-[#E2E1DC] bg-white px-3 py-1.5 text-xs text-[#171717]"
+                />
+                <button
+                  type="submit"
+                  className="rounded-xl border border-[#070A11] px-3 py-1.5 text-xs font-bold text-[#070A11] cursor-pointer"
+                >
+                  Match
+                </button>
+              </form>
+              {visualLoading && (
+                <p className="text-xs text-[#737373]">Analyzing photo against RAIS SKUs...</p>
+              )}
+              {visualResult && !visualLoading && (
+                <div className="space-y-2">
+                  <p className="text-[11px] text-[#737373]">{visualResult.note}</p>
+                  {visualResult.items.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {visualResult.items.slice(0, 4).map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => go(`/products/${p.slug}`)}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[#EAE9E4] bg-white p-2 text-left hover:border-[#070A11] cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-bold text-[#171717]">
+                              {p.name}
+                            </div>
+                            <div className="text-[10px] text-[#737373]">{p.packSize}</div>
+                          </div>
+                          <span className="shrink-0 text-xs font-extrabold text-[#070A11]">
+                            {p.retailPricePaise ? formatPaiseToInr(p.promoPricePaise ?? p.retailPricePaise) : "Quote"}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {query.trim().length < 2 ? (
             <>
+              {recentSearches.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h3 className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#737373]">
+                      <Clock className="h-3 w-3" />
+                      Recent Searches
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={clearRecentSearches}
+                      className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {recentSearches.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => go(`/search?q=${encodeURIComponent(term)}`)}
+                        className="rounded-lg border border-[#E6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#171717] hover:border-[#070A11] transition cursor-pointer"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2.5">
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#737373]">
                   Popular Categories
@@ -338,10 +567,12 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
 
               <button
                 type="button"
-                onClick={() =>
-                  go(`/search?q=${encodeURIComponent(query.trim())}`)
-                }
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#070A11] py-2.5 text-xs font-bold text-[#E5B842]"
+                onClick={() => {
+                  const trimmed = query.trim();
+                  if (trimmed.length >= 2) addRecentSearch(trimmed);
+                  go(`/search?q=${encodeURIComponent(trimmed)}`);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#070A11] py-2.5 text-xs font-bold text-[#E5B842] cursor-pointer"
               >
                 View all search results for &ldquo;{query.trim()}&rdquo;
                 <ArrowRight className="h-3.5 w-3.5" />

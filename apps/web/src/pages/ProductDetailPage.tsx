@@ -15,14 +15,18 @@ import {
   ShoppingBag,
   Snowflake,
   Truck,
+  X,
   XCircle,
+  ZoomIn,
 } from "lucide-react";
 import type { ProductDetail } from "@rais/shared";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
+import { useThemeLanguage } from "../context/ThemeLanguageContext";
 import { fetchProductDetail, formatPaiseToInr } from "../lib/api";
+import { triggerHapticTap } from "../lib/haptics";
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -30,10 +34,12 @@ export function ProductDetailPage() {
   const { activeDelivery, setPinModalOpen } = useDelivery();
   const { user, wishlistIds, toggleWishlist } = useAuth();
   const { addToCart } = useCart();
+  const { trackProductView } = useThemeLanguage();
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addingCart, setAddingCart] = useState(false);
@@ -51,6 +57,7 @@ export function ProductDetailPage() {
       .then((detail) => {
         setProduct(detail);
         setQuantity(Math.max(detail.minOrderQty, 1));
+        trackProductView(detail.id, Boolean(user));
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -63,7 +70,24 @@ export function ProductDetailPage() {
       });
 
     return () => controller.abort();
-  }, [slug, user?.wholesaleApproved]);
+  }, [slug, user?.wholesaleApproved, user, trackProductView]);
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomOpen(false);
+    };
+    const onBack = (e: Event) => {
+      e.preventDefault();
+      setZoomOpen(false);
+    };
+    window.addEventListener("keydown", onEsc);
+    window.addEventListener("rais:close-overlay", onBack);
+    return () => {
+      window.removeEventListener("keydown", onEsc);
+      window.removeEventListener("rais:close-overlay", onBack);
+    };
+  }, [zoomOpen]);
 
   if (loading) {
     return (
@@ -150,6 +174,7 @@ export function ProductDetailPage() {
       : null;
 
   const handleAddToCartClick = async () => {
+    triggerHapticTap("medium");
     setAddingCart(true);
     setAddError(null);
     try {
@@ -193,17 +218,28 @@ export function ProductDetailPage() {
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
           {/* Gallery */}
           <div className="lg:col-span-6 space-y-3.5">
-            <div className="relative aspect-square overflow-hidden rounded-2xl border border-[#EAE9E4] bg-white p-6 shadow-xs">
+            <div className="keep-light-photo relative aspect-square overflow-hidden rounded-2xl border border-[#EAE9E4] bg-white p-6 shadow-xs">
               <img
                 src={activeImage?.imageUrl ?? fallbackImg}
                 alt={activeImage?.altText || product.name}
+                onClick={() => setZoomOpen(true)}
                 onError={(e) => {
                   if (e.currentTarget.src !== fallbackImg) {
                     e.currentTarget.src = fallbackImg;
                   }
                 }}
-                className="h-full w-full object-contain"
+                className="h-full w-full cursor-zoom-in object-contain"
               />
+
+              <button
+                type="button"
+                onClick={() => setZoomOpen(true)}
+                aria-label="Zoom product image"
+                className="absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-[#171717] ring-1 ring-[#EAE9E4] shadow-xs hover:bg-[#070A11] hover:text-[#E5B842] cursor-pointer"
+              >
+                <ZoomIn className="h-3.5 w-3.5" />
+                <span>Zoom</span>
+              </button>
 
               <div className="absolute left-4 top-4 flex flex-wrap gap-2">
                 <span
@@ -259,7 +295,7 @@ export function ProductDetailPage() {
                     type="button"
                     onClick={() => setSelectedImageIdx(idx)}
                     aria-label={`View image ${idx + 1}`}
-                    className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1.5 transition cursor-pointer ${
+                    className={`keep-light-photo h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1.5 transition cursor-pointer ${
                       selectedImageIdx === idx
                         ? "border-[#070A11] ring-2 ring-[#E5B842]/50"
                         : "border-[#EAE9E4] opacity-75 hover:opacity-100"
@@ -314,6 +350,39 @@ export function ProductDetailPage() {
               <p className="pt-2 text-sm leading-relaxed text-[#737373]">
                 {product.description || product.shortDescription}
               </p>
+
+              {/* Size / Pack Variant Switcher */}
+              {product.variants && product.variants.length > 1 && (
+                <div className="pt-3 space-y-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#737373]">
+                    Available Pack / Size Variants
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {product.variants.map((v) => {
+                      const isCurrent = v.slug === product.slug;
+                      const eff = v.promoPricePaise ?? v.retailPricePaise;
+                      return (
+                        <Link
+                          key={v.id}
+                          to={`/products/${v.slug}`}
+                          className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                            isCurrent
+                              ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
+                              : "border-[#EAE9E4] bg-[#F7F7F5] text-[#171717] hover:border-[#070A11]"
+                          }`}
+                        >
+                          <span>{v.variantLabel}</span>
+                          {eff !== null && (
+                            <span className="ml-1.5 opacity-85">
+                              ({formatPaiseToInr(eff)})
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Pricing & B2B Slabs */}
@@ -425,8 +494,29 @@ export function ProductDetailPage() {
             {/* Public Volume Pack Slabs (1+, 5+) */}
             {purchasable && product.bulkSlabs && product.bulkSlabs.length > 1 && (
               <div className="rounded-2xl border border-[#F3D8D0] bg-[#FFF8F6] p-3.5 space-y-2">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#C83E2B]">
-                  Multi-Pack Volume Savings
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#C83E2B]">
+                    Multi-Pack Volume Savings
+                  </div>
+                  {(() => {
+                    const baseRate =
+                      product.bulkSlabs[0]?.promoPricePaise ??
+                      product.bulkSlabs[0]?.unitPricePaise ??
+                      0;
+                    const bestRate =
+                      product.bulkSlabs[product.bulkSlabs.length - 1]
+                        ?.promoPricePaise ??
+                      product.bulkSlabs[product.bulkSlabs.length - 1]
+                        ?.unitPricePaise ??
+                      baseRate;
+                    const diff = baseRate - bestRate;
+                    return diff > 0 && baseRate > 0 ? (
+                      <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                        Save {formatPaiseToInr(diff)}/{product.unit.toLowerCase()} (
+                        {Math.round((diff / baseRate) * 100)}% off)
+                      </span>
+                    ) : null;
+                  })()}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {product.bulkSlabs.map((slab) => (
@@ -606,6 +696,13 @@ export function ProductDetailPage() {
                 {product.packSize} ({product.unit}) · {weightKg} kg
               </dd>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 py-3 gap-1">
+              <dt className="font-semibold text-[#737373]">Tax &amp; HSN</dt>
+              <dd className="sm:col-span-2 font-medium text-[#171717]">
+                HSN {product.hsnCode || "2106"} ·{" "}
+                {((product.gstRateBps ?? 500) / 100).toFixed(0)}% GST (Included in retail price)
+              </dd>
+            </div>
             {Object.entries(product.specifications)
               .filter(([key]) => key.toLowerCase() !== "fulfilment group")
               .map(([key, value]) => (
@@ -669,6 +766,34 @@ export function ProductDetailPage() {
             <ShoppingBag className="h-3.5 w-3.5" />
             {addingCart ? "Adding..." : "Add to Cart"}
           </button>
+        </div>
+      )}
+      {/* Image Zoom Lightbox Modal */}
+      {zoomOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product photograph zoom view"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#070A11]/85 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setZoomOpen(false);
+          }}
+        >
+          <div className="relative w-full max-w-2xl rounded-3xl bg-white p-4 sm:p-6 shadow-2xl keep-light-photo">
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              aria-label="Close zoom modal"
+              className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#070A11] text-white cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <img
+              src={activeImage?.imageUrl ?? fallbackImg}
+              alt={activeImage?.altText || product.name}
+              className="max-h-[75vh] w-full object-contain"
+            />
+          </div>
         </div>
       )}
     </>

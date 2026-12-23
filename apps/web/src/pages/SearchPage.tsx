@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search, Sparkles } from "lucide-react";
 import type {
   CatalogAvailabilityFilter,
   CatalogPageResponse,
@@ -13,12 +13,16 @@ import {
   type CatalogUiState,
 } from "../components/CatalogExplorer";
 import { useAuth } from "../context/AuthContext";
+import { useDelivery } from "../context/DeliveryContext";
+import { useThemeLanguage } from "../context/ThemeLanguageContext";
 import { fetchCatalogProducts } from "../lib/api";
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [draftQuery, setDraftQuery] = useState(searchParams.get("q") ?? "");
   const { user, loadingAuth } = useAuth();
+  const { activeDelivery } = useDelivery();
+  const { addRecentSearch, t } = useThemeLanguage();
 
   const state: CatalogUiState = useMemo(
     () => ({
@@ -32,6 +36,7 @@ export function SearchPage() {
         (searchParams.get("availability") as CatalogAvailabilityFilter) || "all",
       minPrice: searchParams.get("minPrice") ?? "",
       maxPrice: searchParams.get("maxPrice") ?? "",
+      deliverableOnly: searchParams.get("deliverableOnly") === "1",
       sort: (searchParams.get("sort") as CatalogSortOption) || "popular",
       page: Math.max(Number(searchParams.get("page") ?? "1") || 1, 1),
     }),
@@ -65,6 +70,8 @@ export function SearchPage() {
         availability: state.availability,
         minPrice: minNum,
         maxPrice: maxNum,
+        deliverableOnly: state.deliverableOnly,
+        pincode: activeDelivery?.pincode,
         sort: state.sort,
         page: state.page,
         limit: 12,
@@ -94,6 +101,8 @@ export function SearchPage() {
     state.availability,
     state.minPrice,
     state.maxPrice,
+    state.deliverableOnly,
+    activeDelivery?.pincode,
     state.sort,
     state.page,
   ]);
@@ -123,6 +132,7 @@ export function SearchPage() {
       setOrDelete("availability", merged.availability, "all");
       setOrDelete("minPrice", merged.minPrice);
       setOrDelete("maxPrice", merged.maxPrice);
+      setOrDelete("deliverableOnly", merged.deliverableOnly ? "1" : "");
       setOrDelete("sort", merged.sort, "popular");
       setOrDelete("page", merged.page > 1 ? String(merged.page) : "");
 
@@ -133,7 +143,9 @@ export function SearchPage() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    updateState({ q: draftQuery.trim() });
+    const cleaned = draftQuery.trim();
+    if (cleaned.length >= 2) addRecentSearch(cleaned);
+    updateState({ q: cleaned });
   };
 
   return (
@@ -166,7 +178,7 @@ export function SearchPage() {
               type="search"
               value={draftQuery}
               onChange={(e) => setDraftQuery(e.target.value)}
-              placeholder="Search by product name, brand, category, or SKU..."
+              placeholder={t.searchPlaceholder}
               className="w-full rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] py-2.5 pl-10 pr-4 text-sm text-[#171717] focus:border-[#070A11] focus:bg-white focus:outline-none"
             />
           </div>
@@ -176,6 +188,13 @@ export function SearchPage() {
           >
             Search
           </button>
+          <Link
+            to="/assistant"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E5B842] bg-[#FBF7EB] px-4 py-2.5 text-xs font-extrabold text-[#070A11] hover:bg-[#E5B842]/20 whitespace-nowrap"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#C59824]" />
+            Ask AI Helper
+          </Link>
         </form>
       </div>
 

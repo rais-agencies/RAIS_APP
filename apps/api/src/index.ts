@@ -21,6 +21,14 @@ import {
   type ViewerPricingContext,
 } from "./services/catalog";
 import { checkDeliveryByPincode, listVerifiedPincodes } from "./services/delivery";
+import {
+  getPersonalizedStorefront,
+  listActivePromotions,
+} from "./services/nexus";
+import {
+  runGroundedAssistantChat,
+  runVisualKeywordSearch,
+} from "./services/assistant";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>();
@@ -123,6 +131,10 @@ app.use(
   "/api/v1/payments/verify",
   rateLimit({ keyPrefix: "payments-verify", maxRequests: 15, windowMs: 60_000 }),
 );
+app.use(
+  "/api/v1/assistant/chat",
+  rateLimit({ keyPrefix: "assistant-chat", maxRequests: 25, windowMs: 60_000 }),
+);
 
 function getViewerPricing(
   auth: AppEnv["Variables"]["auth"],
@@ -188,6 +200,96 @@ app.get("/api/v1/storefront/home", async (c) => {
   }
 });
 
+app.get("/api/v1/storefront/promotions", async (c) => {
+  const promotions = await listActivePromotions(c.env.DB);
+  return c.json({ ok: true, data: { items: promotions } });
+});
+
+app.get("/api/v1/storefront/personalized", async (c) => {
+  try {
+    const viewer = getViewerPricing(c.get("auth"));
+    const pincode = c.req.query("pincode");
+    const data = await getPersonalizedStorefront(c.env.DB, viewer, pincode);
+    return c.json({ ok: true, data });
+  } catch (error) {
+    return c.json(
+      {
+        ok: false,
+        error:
+          error instanceof Error ? error.message : "Failed to load personalized feed",
+      },
+      500,
+    );
+  }
+});
+
+const assistantChatSchema = z.object({
+  message: z.string().trim().min(1).max(320),
+  pincode: z.string().trim().max(10).optional().nullable(),
+  sessionKey: z.string().trim().max(80).optional(),
+});
+
+app.post("/api/v1/assistant/chat", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = assistantChatSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json(
+      { ok: false, error: "Please enter a question for the RAIS Assistant" },
+      400,
+    );
+  }
+  try {
+    const viewer = getViewerPricing(c.get("auth"));
+    const response = await runGroundedAssistantChat(c.env, {
+      message: parsed.data.message,
+      pincode: parsed.data.pincode,
+      viewer,
+      sessionKey: parsed.data.sessionKey,
+    });
+    return c.json({ ok: true, data: response });
+  } catch (error) {
+    return c.json(
+      {
+        ok: false,
+        error:
+          error instanceof Error ? error.message : "Assistant temporarily unavailable",
+      },
+      500,
+    );
+  }
+});
+
+const visualSearchSchema = z.object({
+  imageBase64: z.string().max(2_500_000).optional(),
+  hint: z.string().trim().max(80).optional(),
+});
+
+app.post("/api/v1/catalog/visual-search", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = visualSearchSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: "Invalid visual search request" }, 400);
+  }
+  try {
+    const viewer = getViewerPricing(c.get("auth"));
+    const data = await runVisualKeywordSearch(c.env, {
+      imageBase64: parsed.data.imageBase64,
+      hint: parsed.data.hint,
+      viewer,
+    });
+    return c.json({ ok: true, data });
+  } catch (error) {
+    return c.json(
+      {
+        ok: false,
+        error:
+          error instanceof Error ? error.message : "Visual search failed",
+      },
+      500,
+    );
+  }
+});
+
 const catalogQuerySchema = z.object({
   q: z.string().max(120).optional(),
   fulfilment: z
@@ -205,6 +307,10 @@ const catalogQuerySchema = z.object({
   availability: z.enum(["all", "in_stock", "priced_only"]).optional(),
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
+  deliverableOnly: z
+    .union([z.literal("true"), z.literal("1"), z.literal("false"), z.literal("0")])
+    .optional(),
+  pincode: z.string().max(10).optional(),
   sort: z
     .enum(["popular", "newest", "price_asc", "price_desc", "name_asc"])
     .optional(),
@@ -236,6 +342,8 @@ app.get("/api/v1/catalog/products", async (c) => {
       availability,
       minPrice,
       maxPrice,
+      deliverableOnly,
+      pincode,
       sort,
       page,
       limit,
@@ -254,6 +362,8 @@ app.get("/api/v1/catalog/products", async (c) => {
           minPrice !== undefined ? Math.round(minPrice * 100) : undefined,
         maxPricePaise:
           maxPrice !== undefined ? Math.round(maxPrice * 100) : undefined,
+        deliverableOnly: deliverableOnly === "true" || deliverableOnly === "1",
+        pincode,
         sort,
         page,
         limit,

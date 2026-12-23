@@ -3,6 +3,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  LayoutGrid,
+  List,
+  MapPin,
   RotateCcw,
   SearchX,
   SlidersHorizontal,
@@ -18,6 +21,7 @@ import type {
   CatalogTagFilter,
   FulfilmentType,
 } from "@rais/shared";
+import { useDelivery } from "../context/DeliveryContext";
 import { ProductPreviewCard } from "./ProductPreviewCard";
 
 export interface CatalogUiState {
@@ -29,6 +33,7 @@ export interface CatalogUiState {
   availability: CatalogAvailabilityFilter;
   minPrice: string;
   maxPrice: string;
+  deliverableOnly?: boolean;
   sort: CatalogSortOption;
   page: number;
 }
@@ -52,8 +57,10 @@ export function CatalogExplorer({
   onUpdateState,
   onResetAll,
 }: CatalogExplorerProps) {
+  const { activeDelivery, setPinModalOpen } = useDelivery();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [brandModalOpen, setBrandModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [minDraft, setMinDraft] = useState(state.minPrice);
   const [maxDraft, setMaxDraft] = useState(state.maxPrice);
 
@@ -91,6 +98,7 @@ export function CatalogExplorer({
     state.brand.length > 0 ||
     state.tag !== "all" ||
     state.availability !== "all" ||
+    Boolean(state.deliverableOnly) ||
     state.minPrice.length > 0 ||
     state.maxPrice.length > 0;
 
@@ -444,6 +452,29 @@ export function CatalogExplorer({
                 Best Sellers
               </button>
 
+              <button
+                type="button"
+                onClick={() => {
+                  if (!activeDelivery) {
+                    setPinModalOpen(true);
+                    return;
+                  }
+                  onUpdateState({ deliverableOnly: !state.deliverableOnly });
+                }}
+                className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                  state.deliverableOnly
+                    ? "bg-[#0284C7] text-white"
+                    : "bg-[#F7F7F5] text-[#171717] hover:bg-[#EAE9E4]"
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                <span>
+                  {activeDelivery?.pincode
+                    ? `Deliverable (${activeDelivery.pincode})`
+                    : "Deliverable to PIN"}
+                </span>
+              </button>
+
               <span className="hidden sm:inline text-xs text-[#737373]">
                 {loading
                   ? "Updating..."
@@ -452,6 +483,39 @@ export function CatalogExplorer({
             </div>
 
             <div className="flex items-center gap-2">
+              <div
+                className="inline-flex rounded-lg border border-[#E2E1DC] bg-[#F7F7F5] p-0.5"
+                role="group"
+                aria-label="Product view layout"
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode("grid")}
+                  aria-label="Grid view"
+                  aria-pressed={viewMode === "grid"}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-md cursor-pointer ${
+                    viewMode === "grid"
+                      ? "bg-[#070A11] text-[#E5B842]"
+                      : "text-[#737373] hover:text-[#171717]"
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  aria-label="List view"
+                  aria-pressed={viewMode === "list"}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-md cursor-pointer ${
+                    viewMode === "list"
+                      ? "bg-[#070A11] text-[#E5B842]"
+                      : "text-[#737373] hover:text-[#171717]"
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
               <label
                 htmlFor="catalog-sort"
                 className="text-xs font-medium text-[#737373]"
@@ -496,9 +560,19 @@ export function CatalogExplorer({
             </div>
           ) : data && data.items.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3">
+              <div
+                className={
+                  viewMode === "list"
+                    ? "grid grid-cols-1 gap-3.5"
+                    : "grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3"
+                }
+              >
                 {data.items.map((item) => (
-                  <ProductPreviewCard key={item.id} item={item} />
+                  <ProductPreviewCard
+                    key={item.id}
+                    item={item}
+                    layout={viewMode}
+                  />
                 ))}
               </div>
 

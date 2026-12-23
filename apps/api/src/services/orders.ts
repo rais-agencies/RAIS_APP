@@ -9,6 +9,7 @@ import {
 import { recordAuditLog } from "../lib/audit";
 import { generateId } from "../lib/crypto";
 import type { AuthContext } from "../types";
+import { createUserNotification } from "./nexus";
 import {
   evaluateCartSummary,
   resolveActiveCart,
@@ -522,6 +523,14 @@ export async function createOrderFromCart(
       frozenItems: frzItems.length,
     },
     ipHash: params.ipHash,
+  });
+
+  await createUserNotification(db, {
+    userId: auth.user.id,
+    title: `Order Confirmed · ${orderNumber}`,
+    body: `Your order totaling ₹${(totalPaise / 100).toFixed(2)} has been placed and is queued for processing.`,
+    category: "ORDER",
+    actionUrl: `/orders/${orderId}`,
   });
 
   const detail = await getOrderDetail(db, orderId, auth);

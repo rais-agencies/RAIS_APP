@@ -703,6 +703,22 @@ export function CheckoutPage() {
                 {activeShipping === 0 ? "Free" : formatPaiseToInr(activeShipping)}
               </dd>
             </div>
+            <div className="flex justify-between text-xs text-slate-500">
+              <dt>Included GST (HSN-wise)</dt>
+              <dd className="font-semibold text-[#070A11]">
+                {(() => {
+                  const taxSum = checkoutPackagingOnly
+                    ? effectiveSummary.packagingGroup.items.reduce(
+                        (acc, it) => acc + (it.includedTaxPaise ?? 0),
+                        0,
+                      )
+                    : (effectiveSummary.totals.includedTaxPaise ?? 0);
+                  return taxSum > 0
+                    ? formatPaiseToInr(taxSum)
+                    : "Inclusive per HSN";
+                })()}
+              </dd>
+            </div>
             <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-[#070A11]">
               <dt>Order Total</dt>
               <dd>{formatPaiseToInr(activeTotal)}</dd>

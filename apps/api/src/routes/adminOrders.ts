@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { getClientIpHash, recordAuditLog } from "../lib/audit";
 import { buildCsvDocument } from "../lib/csv";
+import { createUserNotification } from "../services/nexus";
 import { getOrderDetail } from "../services/orders";
 import type { AppEnv } from "../types";
 
@@ -435,6 +436,25 @@ adminOrdersRoutes.patch("/fulfilments/:id/frozen", async (c) => {
     after: parsed.data,
     ipHash: await getClientIpHash(c.req.raw),
   });
+
+  try {
+    const orderInfo = await c.env.DB.prepare(
+      `SELECT user_id, order_number FROM orders WHERE id = ? LIMIT 1`,
+    )
+      .bind(ful.order_id)
+      .first<{ user_id: string; order_number: string }>();
+    if (orderInfo?.user_id) {
+      await createUserNotification(c.env.DB, {
+        userId: orderInfo.user_id,
+        title: `Cold-Chain Dispatch · ${orderInfo.order_number}`,
+        body: `Frozen delivery update: ${parsed.data.status}${parsed.data.deliverySlot ? ` (Slot: ${parsed.data.deliverySlot})` : ""}.`,
+        category: "ORDER",
+        actionUrl: `/orders/${ful.order_id}`,
+      });
+    }
+  } catch {
+    // Non-blocking notification
+  }
 
   return c.json({ ok: true, data: { id: fulId, status: parsed.data.status } });
 });

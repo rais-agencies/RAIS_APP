@@ -9,6 +9,7 @@ import {
 import type {
   AuthUser,
   CustomerAddress,
+  PreferredLanguage,
   WholesaleApplicationSummary,
 } from "@rais/shared";
 import {
@@ -33,6 +34,7 @@ interface AuthContextValue {
     email?: string;
     phone?: string;
     password: string;
+    preferredLanguage?: PreferredLanguage;
   }) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshAccount: () => Promise<void>;
@@ -95,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email?: string;
       phone?: string;
       password: string;
+      preferredLanguage?: PreferredLanguage;
     }) => {
       const res = await registerUser(input);
       setUser(res.user);

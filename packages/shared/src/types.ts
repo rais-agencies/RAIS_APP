@@ -56,6 +56,20 @@ export interface CatalogPreviewItem {
   wholesalePricePaise?: number | null;
   wholesalePromoPricePaise?: number | null;
   bulkSlabs?: WholesaleBulkSlab[];
+  variantGroupId?: string | null;
+  variantLabel?: string | null;
+  hsnCode?: string | null;
+  gstRateBps?: number;
+  stockStatus: "IN_STOCK" | "OUT_OF_STOCK" | "PENDING_ADMIN_ENTRY";
+}
+
+export interface ProductVariantSibling {
+  id: string;
+  name: string;
+  slug: string;
+  variantLabel: string;
+  retailPricePaise: number | null;
+  promoPricePaise: number | null;
   stockStatus: "IN_STOCK" | "OUT_OF_STOCK" | "PENDING_ADMIN_ENTRY";
 }
 
@@ -79,6 +93,7 @@ export interface ProductDetail extends CatalogPreviewItem {
     slabs?: WholesaleBulkSlab[];
   };
   relatedItems: CatalogPreviewItem[];
+  variants?: ProductVariantSibling[];
 }
 
 export type UserRole = "CUSTOMER" | "ADMIN" | "STAFF";
@@ -90,12 +105,14 @@ export type WholesaleApplicationStatus =
   | "REJECTED"
   | "SUSPENDED";
 
+export type PreferredLanguage = "en" | "te" | "hi";
+
 export interface AuthUser {
   id: string;
   email: string | null;
   phone: string | null;
   fullName: string;
-  preferredLanguage: "en" | "te";
+  preferredLanguage: PreferredLanguage;
   role: UserRole;
   accountType: AccountType;
   status: AccountStatus;
@@ -169,6 +186,9 @@ export interface CartItemView {
   availableStock: number;
   isTemporarilyUnavailable: boolean;
   isSampleListing: boolean;
+  gstRateBps?: number;
+  hsnCode?: string | null;
+  includedTaxPaise?: number;
 }
 
 export interface CartFulfilmentGroupSummary {
@@ -205,6 +225,7 @@ export interface CartSummaryResponse {
     frozenDeliveryPaise: number;
     shippingPaise: number;
     taxPaise: number;
+    includedTaxPaise?: number;
     grandTotalPaise: number;
     checkoutAllowedAll: boolean;
     checkoutPackagingOnlyAllowed: boolean;
@@ -554,4 +575,123 @@ export interface PincodeQuickOption {
   distanceKm: number;
   frozenEligible: boolean;
   packagingServiceable: boolean;
+}
+
+// --- NEXUS Extensions: Promotions, Personalized Feed, Notifications, AI Assistant, Invoices, Price Groups & Returns ---
+
+export interface PromotionCampaign {
+  id: string;
+  title: string;
+  subtitle: string;
+  badgeText: string;
+  imageUrl: string | null;
+  targetUrl: string;
+  ctaLabel: string;
+  termsText: string;
+  fulfilmentScope: "ALL" | "NATIONAL_PACKAGING" | "LOCAL_FROZEN";
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+}
+
+export interface UserNotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  category: "ORDER" | "ACCOUNT" | "OFFER" | "SYSTEM";
+  actionUrl: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface PersonalizedStorefrontResponse {
+  promotions: PromotionCampaign[];
+  recentlyViewed: CatalogPreviewItem[];
+  frequentlyPurchased: CatalogPreviewItem[];
+  popularNearYou: CatalogPreviewItem[];
+  bulkDeals: CatalogPreviewItem[];
+}
+
+export interface AssistantQuickAction {
+  label: string;
+  to: string;
+}
+
+export interface AssistantChatResponse {
+  reply: string;
+  intent: string;
+  aiPowered: boolean;
+  pincodeEvaluated: string | null;
+  frozenEligible: boolean | null;
+  items: CatalogPreviewItem[];
+  quickActions: AssistantQuickAction[];
+}
+
+export interface CustomerPriceGroup {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  defaultDiscountPct: number;
+  isActive: boolean;
+  memberCount?: number;
+}
+
+export interface OrderReturnRequestItem {
+  id: string;
+  orderId: string;
+  orderNumber?: string;
+  reason: string;
+  details: string | null;
+  status: "REQUESTED" | "APPROVED" | "REJECTED" | "COMPLETED";
+  adminNotes: string | null;
+  createdAt: string;
+}
+
+export interface OrderInvoiceData {
+  invoiceNumber: string;
+  orderNumber: string;
+  issuedAt: string;
+  seller: {
+    name: string;
+    address: string;
+    phone: string;
+    state: string;
+  };
+  buyer: {
+    name: string;
+    phone: string;
+    addressLine: string;
+    pincode: string;
+    state: string;
+    customerTier: "RETAIL" | "WHOLESALE";
+  };
+  isInterState: boolean;
+  items: Array<{
+    sku: string;
+    name: string;
+    hsnCode: string;
+    qty: number;
+    unit: string;
+    ratePaise: number;
+    gstRateBps: number;
+    taxablePaise: number;
+    cgstPaise: number;
+    sgstPaise: number;
+    igstPaise: number;
+    lineTotalPaise: number;
+  }>;
+  totals: {
+    subtotalPaise: number;
+    discountPaise: number;
+    shippingPaise: number;
+    taxableTotalPaise: number;
+    cgstTotalPaise: number;
+    sgstTotalPaise: number;
+    igstTotalPaise: number;
+    includedTaxTotalPaise: number;
+    grandTotalPaise: number;
+  };
+  paymentMethod: string;
+  paymentStatus: string;
 }

@@ -1,26 +1,44 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import {
+  Bell,
+  CheckCheck,
   ChevronDown,
   Flame,
+  Globe,
   Heart,
   LogIn,
   MapPin,
   Menu,
+  Moon,
   Phone,
   Search,
   Shield,
   ShoppingBag,
   Snowflake,
+  Sparkles,
+  Sun,
   Truck,
   User,
   X,
 } from "lucide-react";
-import type { CategorySummary } from "@rais/shared";
+import {
+  LANGUAGE_LABELS,
+  type CategorySummary,
+  type PreferredLanguage,
+  type UserNotificationItem,
+} from "@rais/shared";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
-import { fetchStorefrontHome } from "../lib/api";
+import { useThemeLanguage } from "../context/ThemeLanguageContext";
+import {
+  fetchMyNotifications,
+  fetchStorefrontHome,
+  markNotificationRead,
+  updateMyProfile,
+} from "../lib/api";
+import { triggerHapticTap } from "../lib/haptics";
 import { RaisLogo } from "./RaisLogo";
 import { SearchOverlay } from "./SearchOverlay";
 
@@ -37,15 +55,21 @@ const NAV_LINKS = [
 ];
 
 export function Header() {
+  const navigate = useNavigate();
   const { activeDelivery, setPinModalOpen } = useDelivery();
   const { user, loadingAuth, wishlistIds } = useAuth();
   const { cartCount, openDrawer } = useCart();
+  const { theme, toggleTheme, language, setLanguage, t } = useThemeLanguage();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [catMenuOpen, setCatMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<UserNotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -62,6 +86,25 @@ export function Header() {
   }, []);
 
   useEffect(() => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    let active = true;
+    fetchMyNotifications()
+      .then((res) => {
+        if (!active) return;
+        setNotifications(res.items);
+        setUnreadCount(res.unreadCount);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  useEffect(() => {
     const onShortcut = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -69,12 +112,18 @@ export function Header() {
       }
       if (e.key === "Escape") {
         setCatMenuOpen(false);
+        setNotifOpen(false);
       }
     };
     const onCloseOverlay = (e: Event) => {
       if (searchOpen) {
         e.preventDefault();
         setSearchOpen(false);
+        return;
+      }
+      if (notifOpen) {
+        e.preventDefault();
+        setNotifOpen(false);
         return;
       }
       if (catMenuOpen) {
@@ -95,6 +144,13 @@ export function Header() {
       ) {
         setCatMenuOpen(false);
       }
+      if (
+        notifOpen &&
+        notifRef.current &&
+        !notifRef.current.contains(e.target as Node)
+      ) {
+        setNotifOpen(false);
+      }
     };
     window.addEventListener("keydown", onShortcut);
     window.addEventListener("rais:close-overlay", onCloseOverlay);
@@ -104,7 +160,66 @@ export function Header() {
       window.removeEventListener("rais:close-overlay", onCloseOverlay);
       document.removeEventListener("mousedown", onDocClick);
     };
-  }, [searchOpen, catMenuOpen, mobileMenuOpen]);
+  }, [searchOpen, notifOpen, catMenuOpen, mobileMenuOpen]);
+
+  const handleToggleTheme = () => {
+    triggerHapticTap("light");
+    const nextTheme = theme === "light" ? "dark" : "light";
+    toggleTheme();
+    if (user) {
+      void updateMyProfile({
+        fullName: user.fullName,
+        preferredLanguage: language,
+        themeMode: nextTheme,
+      }).catch(() => {});
+    }
+  };
+
+  const handleLanguageChange = (nextLang: PreferredLanguage) => {
+    triggerHapticTap("light");
+    setLanguage(nextLang);
+    if (user) {
+      void updateMyProfile({
+        fullName: user.fullName,
+        preferredLanguage: nextLang,
+        themeMode: theme,
+      }).catch(() => {});
+    }
+  };
+
+  const handleOpenNotifications = () => {
+    triggerHapticTap("light");
+    const nextOpen = !notifOpen;
+    setNotifOpen(nextOpen);
+    if (nextOpen && user) {
+      void fetchMyNotifications()
+        .then((res) => {
+          setNotifications(res.items);
+          setUnreadCount(res.unreadCount);
+        })
+        .catch(() => {});
+    }
+  };
+
+  const handleNotificationClick = async (item: UserNotificationItem) => {
+    if (!item.isRead) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
+      );
+      setUnreadCount((c) => Math.max(0, c - 1));
+      void markNotificationRead(item.id).catch(() => {});
+    }
+    setNotifOpen(false);
+    if (item.actionUrl) {
+      navigate(item.actionUrl);
+    }
+  };
+
+  const handleMarkAllRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setUnreadCount(0);
+    void markNotificationRead().catch(() => {});
+  };
 
   const firstName = user?.fullName.split(" ")[0] ?? "";
   const wishlistCount = wishlistIds.length;
@@ -149,7 +264,49 @@ export function Header() {
               <ChevronDown className="h-3 w-3 shrink-0 text-[#E5B842]" />
             </button>
 
-            <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              {/* Language Selector */}
+              <label className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-slate-200 hover:border-[#E5B842]/50">
+                <Globe className="h-3 w-3 text-[#38BDF8]" aria-hidden="true" />
+                <span className="sr-only">Language</span>
+                <select
+                  aria-label="Select store language"
+                  value={language}
+                  onChange={(e) =>
+                    handleLanguageChange(e.target.value as PreferredLanguage)
+                  }
+                  className="bg-transparent text-[11px] font-bold text-slate-100 focus:outline-none cursor-pointer"
+                >
+                  {(Object.keys(LANGUAGE_LABELS) as PreferredLanguage[]).map(
+                    (code) => (
+                      <option key={code} value={code} className="bg-[#070A11] text-white">
+                        {LANGUAGE_LABELS[code]}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+
+              {/* Dark / Light Theme Toggle */}
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={
+                  theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+                }
+                title={theme === "dark" ? "Light mode" : "Obsidian Dark mode"}
+                className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-bold text-slate-200 hover:border-[#E5B842]/60 hover:text-[#E5B842] cursor-pointer"
+              >
+                {theme === "dark" ? (
+                  <Sun className="h-3 w-3 text-[#E5B842]" />
+                ) : (
+                  <Moon className="h-3 w-3 text-[#38BDF8]" />
+                )}
+                <span className="hidden md:inline">
+                  {theme === "dark" ? "Light" : "Dark"}
+                </span>
+              </button>
+
               {user && (
                 <Link
                   to="/orders"
@@ -164,12 +321,13 @@ export function Header() {
                   className="inline-flex items-center gap-1 rounded bg-[#E5B842] px-2 py-0.5 text-[11px] font-bold text-[#070A11] hover:bg-[#f0c75a]"
                 >
                   <Shield className="h-3 w-3" />
-                  Admin Dashboard
+                  <span className="hidden sm:inline">Admin Dashboard</span>
+                  <span className="sm:hidden">Admin</span>
                 </Link>
               )}
               <a
                 href="tel:9347453135"
-                className="inline-flex min-h-[34px] items-center gap-1.5 font-semibold text-slate-200 hover:text-[#E5B842] transition"
+                className="hidden sm:inline-flex min-h-[30px] items-center gap-1.5 font-semibold text-slate-200 hover:text-[#E5B842] transition"
               >
                 <Phone className="h-3 w-3 text-[#38BDF8]" />
                 <span>9347453135</span>
@@ -179,26 +337,26 @@ export function Header() {
         </div>
 
         {/* Main Navigation Row */}
-        <div className="mx-auto max-w-7xl px-3.5 py-2.5 sm:px-6 sm:py-3">
-          <div className="flex items-center justify-between gap-2 sm:gap-4">
+        <div className="mx-auto max-w-7xl px-3 py-2 sm:px-5 lg:px-6 sm:py-3">
+          <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
             {/* Left: RAIS Crown Brand Logo */}
-            <Link to="/" className="shrink-0 focus:outline-none">
+            <Link to="/" className="min-w-0 shrink focus:outline-none">
               <RaisLogo />
             </Link>
 
             {/* Centre: Nyork-inspired Shop By Category Dropdown + Links */}
             <nav
               aria-label="Main storefront categories"
-              className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[13px] font-bold text-[#171717]"
+              className="hidden lg:flex items-center gap-2.5 xl:gap-3.5 text-[12.5px] font-bold text-[#171717] dark:text-[#F8FAFC] min-w-0"
             >
               <div ref={dropdownRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setCatMenuOpen((v) => !v)}
                   aria-expanded={catMenuOpen}
-                  className="tap-spring inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#E5B842] px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-[#070A11] shadow-xs hover:bg-[#f0c75a] cursor-pointer"
+                  className="tap-spring inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#E5B842] px-3 py-2 text-[11px] xl:text-xs font-extrabold uppercase tracking-wide text-[#070A11] shadow-xs hover:bg-[#f0c75a] cursor-pointer"
                 >
-                  <span>Shop by Category</span>
+                  <span>{t.shopByCategory}</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${catMenuOpen ? "rotate-180" : ""}`}
                   />
@@ -303,7 +461,7 @@ export function Header() {
                 <NavLink
                   key={item.label}
                   to={item.to}
-                  className="inline-flex items-center gap-1 py-1 text-[#171717] transition hover:text-[#B98916] underline-offset-8 hover:underline decoration-[#E5B842] decoration-2 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 py-1 text-[#171717] transition hover:text-[#B98916] underline-offset-8 hover:underline decoration-[#E5B842] decoration-2 whitespace-nowrap dark:text-[#F8FAFC] dark:hover:text-[#E5B842]"
                 >
                   {item.hot && (
                     <Flame className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
@@ -311,19 +469,110 @@ export function Header() {
                   <span>{item.label}</span>
                 </NavLink>
               ))}
+              <NavLink
+                to="/assistant"
+                className="inline-flex items-center gap-1 rounded-full bg-[#070A11] px-2.5 py-1 text-[11px] font-extrabold text-[#E5B842] hover:bg-slate-900 whitespace-nowrap dark:bg-[#171F2B] dark:ring-1 dark:ring-[#E5B842]/40"
+              >
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                <span>{t.navAssistant}</span>
+              </NavLink>
             </nav>
 
-            {/* Right: Search, Account, Wishlist, Cart, Drawer */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Right: Search, Notifications, Wishlist, Account, Cart, Drawer */}
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search RAIS products"
-                className="tap-spring inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#E6E5E1] bg-[#F7F7F5] px-2.5 py-2 sm:px-3.5 text-xs font-medium text-[#737373] hover:border-[#070A11] hover:text-[#171717] cursor-pointer"
+                className="tap-spring inline-flex h-9 w-9 sm:min-h-[38px] sm:w-auto sm:min-w-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E6E5E1] bg-[#F7F7F5] p-1.5 sm:px-2.5 text-xs font-medium text-[#737373] hover:border-[#070A11] hover:text-[#171717] cursor-pointer"
               >
                 <Search className="h-4 w-4 shrink-0 text-[#171717]" />
-                <span className="hidden xl:inline">Search products...</span>
+                <span className="hidden 2xl:inline">Search</span>
               </button>
+
+              {/* Notification Bell Drawer */}
+              <div ref={notifRef} className="relative">
+                <button
+                  type="button"
+                  onClick={handleOpenNotifications}
+                  aria-label="Notifications"
+                  aria-expanded={notifOpen}
+                  className="tap-spring relative inline-flex h-9 w-9 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-xl border border-[#E6E5E1] bg-white p-1.5 sm:p-2 text-[#171717] hover:border-[#070A11] cursor-pointer"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="animate-rais-enter absolute right-0 top-full mt-2 w-80 max-w-[90vw] rounded-2xl border border-[#EAE9E4] bg-white p-4 shadow-2xl z-50">
+                    <div className="flex items-center justify-between border-b border-[#EAE9E4] pb-2.5">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#070A11]">
+                        Updates &amp; Alerts
+                      </span>
+                      {user && unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleMarkAllRead}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0284C7] hover:underline cursor-pointer"
+                        >
+                          <CheckCheck className="h-3.5 w-3.5" />
+                          Mark read
+                        </button>
+                      )}
+                    </div>
+
+                    {!user ? (
+                      <div className="py-5 text-center space-y-2.5">
+                        <p className="text-xs text-[#737373]">
+                          Sign in to receive live order status, dispatch tracking, and wholesale updates.
+                        </p>
+                        <Link
+                          to="/login"
+                          onClick={() => setNotifOpen(false)}
+                          className="inline-flex rounded-xl bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842]"
+                        >
+                          Sign In
+                        </Link>
+                      </div>
+                    ) : notifications.length === 0 ? (
+                      <div className="py-5 text-center text-xs text-[#737373]">
+                        No notifications yet. Order &amp; wholesale updates appear here automatically.
+                      </div>
+                    ) : (
+                      <div className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
+                        {notifications.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => void handleNotificationClick(n)}
+                            className={`w-full rounded-xl p-2.5 text-left transition cursor-pointer ${
+                              n.isRead
+                                ? "bg-transparent hover:bg-[#F7F7F5]"
+                                : "bg-[#FBF7EB] ring-1 ring-[#E5B842]/40 hover:bg-[#F7EFC9]/40"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-[#070A11]">
+                                {n.title}
+                              </span>
+                              {!n.isRead && (
+                                <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-[#737373] line-clamp-2">
+                              {n.body}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               <Link
                 to={user ? "/account#wishlist" : "/login?next=/account"}
@@ -370,11 +619,11 @@ export function Header() {
                 type="button"
                 onClick={openDrawer}
                 aria-label={cartAria}
-                className="tap-spring relative inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#070A11] px-3 py-2 text-xs font-bold text-white hover:bg-slate-900 cursor-pointer"
+                className="tap-spring relative inline-flex h-9 sm:min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#070A11] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-bold text-white hover:bg-slate-900 dark:bg-[#171F2B] dark:ring-1 dark:ring-[#E5B842]/45 cursor-pointer"
               >
                 <ShoppingBag className="h-4 w-4 text-[#E5B842]" />
                 <span className="hidden sm:inline">Cart</span>
-                <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-[#E5B842] px-1.5 py-0.5 text-[10px] font-extrabold text-[#070A11]">
+                <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-[#E5B842] px-1.5 py-0.5 text-[10px] font-extrabold text-[#070A11] keep-dark-ink">
                   {cartCount}
                 </span>
               </button>
@@ -384,7 +633,7 @@ export function Header() {
                 onClick={() => setMobileMenuOpen((v) => !v)}
                 aria-label="Toggle navigation menu"
                 aria-expanded={mobileMenuOpen}
-                className="tap-spring inline-flex lg:hidden min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-[#E6E5E1] p-2 text-[#171717] hover:bg-[#F7F7F5]"
+                className="tap-spring inline-flex lg:hidden h-9 w-9 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-xl border border-[#E6E5E1] p-1.5 sm:p-2 text-[#171717] hover:bg-[#F7F7F5]"
               >
                 {mobileMenuOpen ? (
                   <X className="h-5 w-5" />

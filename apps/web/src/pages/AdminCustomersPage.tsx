@@ -19,32 +19,43 @@ import {
   formatPaymentStatus,
   formatWholesaleStatus,
   type AdminCustomerRecord,
+  type CustomerPriceGroup,
   type OrderSummary,
   type WholesaleApplicationSummary,
 } from "@rais/shared";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAuth } from "../context/AuthContext";
 import {
+  assignAdminCustomerPriceGroup,
+  createAdminPriceGroup,
   decideWholesaleApplication,
   fetchAdminCustomerOrders,
   fetchAdminCustomers,
+  fetchAdminPriceGroups,
   fetchAdminWholesaleApplications,
   formatPaiseToInr,
   updateAdminCustomerStatus,
 } from "../lib/api";
 
 interface AdminCustomersPageProps {
-  defaultTab?: "customers" | "wholesale";
+  defaultTab?: "customers" | "wholesale" | "groups";
 }
 
 export function AdminCustomersPage({
   defaultTab = "customers",
 }: AdminCustomersPageProps) {
   const { user, loadingAuth } = useAuth();
-  const [tab, setTab] = useState<"customers" | "wholesale">(defaultTab);
+  const [tab, setTab] = useState<"customers" | "wholesale" | "groups">(
+    defaultTab,
+  );
 
   const [customers, setCustomers] = useState<AdminCustomerRecord[]>([]);
   const [apps, setApps] = useState<WholesaleApplicationSummary[]>([]);
+  const [priceGroups, setPriceGroups] = useState<CustomerPriceGroup[]>([]);
+  const [groupCode, setGroupCode] = useState("");
+  const [groupName, setGroupName] = useState("");
+  const [groupDiscount, setGroupDiscount] = useState("5");
+  const [savingGroup, setSavingGroup] = useState(false);
   const [appFilter, setAppFilter] = useState("ALL");
   const [reasonDrafts, setReasonDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -67,14 +78,16 @@ export function AdminCustomersPage({
     }
     setLoading(true);
     try {
-      const [custRes, appRes] = await Promise.all([
+      const [custRes, appRes, grpRes] = await Promise.all([
         fetchAdminCustomers(),
         fetchAdminWholesaleApplications(
           appFilter === "ALL" ? undefined : appFilter,
         ),
+        fetchAdminPriceGroups(),
       ]);
       setCustomers(custRes.customers);
       setApps(appRes.applications);
+      setPriceGroups(grpRes.items);
     } catch (err) {
       setBanner({
         type: "err",
@@ -225,9 +238,101 @@ export function AdminCustomersPage({
         >
           Wholesale Queue ({pendingCount} Pending)
         </button>
+        <button
+          type="button"
+          onClick={() => setTab("groups")}
+          className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+            tab === "groups"
+              ? "bg-[#070A11] text-[#E5B842]"
+              : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          Customer Price Groups ({priceGroups.length})
+        </button>
       </div>
 
-      {tab === "customers" ? (
+      {tab === "groups" ? (
+        <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs text-xs">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSavingGroup(true);
+              try {
+                await createAdminPriceGroup({
+                  code: groupCode.trim(),
+                  name: groupName.trim(),
+                  defaultDiscountPct: Number(groupDiscount) || 0,
+                });
+                setGroupCode("");
+                setGroupName("");
+                setBanner({ type: "ok", text: "Price group created." });
+                await loadData();
+              } catch (err) {
+                setBanner({
+                  type: "err",
+                  text:
+                    err instanceof Error
+                      ? err.message
+                      : "Could not create price group",
+                });
+              } finally {
+                setSavingGroup(false);
+              }
+            }}
+            className="grid gap-3 rounded-2xl bg-slate-50 p-4 sm:grid-cols-4"
+          >
+            <input
+              required
+              value={groupCode}
+              onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
+              placeholder="Code (e.g. CAFE_VIP)"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2"
+            />
+            <input
+              required
+              value={groupName}
+              onChange={(e) => setGroupName(e.target.value)}
+              placeholder="Display Name"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2"
+            />
+            <input
+              type="number"
+              min={0}
+              max={50}
+              value={groupDiscount}
+              onChange={(e) => setGroupDiscount(e.target.value)}
+              placeholder="Discount %"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2"
+            />
+            <button
+              type="submit"
+              disabled={savingGroup}
+              className="rounded-xl bg-[#070A11] px-4 py-2 font-bold text-[#E5B842]"
+            >
+              {savingGroup ? "Creating..." : "Create Price Group"}
+            </button>
+          </form>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            {priceGroups.map((g) => (
+              <div
+                key={g.id}
+                className="rounded-2xl border border-slate-200 p-4 space-y-1"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#070A11]">{g.name}</span>
+                  <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-[#9A7110]">
+                    -{g.defaultDiscountPct}%
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {g.code} · {g.memberCount ?? 0} member(s)
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : tab === "customers" ? (
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
           {loading ? (
             <div className="p-6 space-y-3">
@@ -307,6 +412,39 @@ export function AdminCustomersPage({
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
+                          {priceGroups.length > 0 && c.role !== "ADMIN" && (
+                            <select
+                              aria-label={`Assign price group for ${c.fullName}`}
+                              defaultValue=""
+                              onChange={async (e) => {
+                                const val = e.target.value || null;
+                                try {
+                                  await assignAdminCustomerPriceGroup(c.id, val);
+                                  setBanner({
+                                    type: "ok",
+                                    text: `Updated price group for ${c.fullName}.`,
+                                  });
+                                  await loadData();
+                                } catch (err) {
+                                  setBanner({
+                                    type: "err",
+                                    text:
+                                      err instanceof Error
+                                        ? err.message
+                                        : "Group assignment failed",
+                                  });
+                                }
+                              }}
+                              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-slate-700"
+                            >
+                              <option value="">Assign Group...</option>
+                              {priceGroups.map((pg) => (
+                                <option key={pg.id} value={pg.id}>
+                                  {pg.code} (-{pg.defaultDiscountPct}%)
+                                </option>
+                              ))}
+                            </select>
+                          )}
                           <button
                             type="button"
                             onClick={() => void openOrderHistory(c)}

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -17,9 +18,118 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  html.dark {
+    background-color: #070A11;
+    color: #F8FAFC;
+    color-scheme: dark;
+  }
+
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
   }
+}
+
+/* RAIS NEXUS Dark Mode Adaptive Surfaces (preserves studio white backgrounds & gold CTAs) */
+html.dark body,
+html.dark #top {
+  background-color: #070A11 !important;
+  color: #F8FAFC !important;
+}
+
+html.dark header:not(.keep-light-photo),
+html.dark nav[aria-label="Mobile app navigation"] {
+  background-color: rgba(7, 10, 17, 0.96) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+html.dark .bg-white:not(.keep-light-photo),
+html.dark .bg-white\/95:not(.keep-light-photo),
+html.dark .bg-white\/90:not(.keep-light-photo),
+html.dark .bg-\[\#FAF9F6\] {
+  background-color: #101722 !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark .bg-\[\#F7F7F5\],
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #171F2B !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+html.dark .bg-\[\#FFF8F6\] {
+  background-color: #1A1622 !important;
+  border-color: rgba(244, 114, 182, 0.25) !important;
+}
+
+html.dark .bg-\[\#FBF7EB\],
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/50 {
+  background-color: #1D1A11 !important;
+  border-color: rgba(229, 184, 66, 0.35) !important;
+}
+
+html.dark .bg-\[\#F0F9FF\],
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/70 {
+  background-color: #0D1F33 !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/50 {
+  background-color: #0B251B !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/15,
+html.dark .bg-rose-50\/50 {
+  background-color: #2A1219 !important;
+}
+
+html.dark .text-\[\#171717\]:not(.keep-dark-ink),
+html.dark .text-\[\#070A11\]:not(.keep-dark-ink),
+html.dark .text-slate-900:not(.keep-dark-ink),
+html.dark .text-slate-700:not(.keep-dark-ink) {
+  color: #F8FAFC !important;
+}
+
+html.dark .keep-light-photo .text-\[\#171717\],
+html.dark .keep-light-photo .text-\[\#070A11\],
+html.dark .keep-light-photo .text-slate-900,
+html.dark .bg-\[\#E5B842\] .text-\[\#070A11\],
+html.dark .bg-\[\#E5B842\].text-\[\#070A11\],
+html.dark .bg-\[\#38BDF8\] .text-\[\#070A11\],
+html.dark .bg-\[\#38BDF8\].text-\[\#070A11\] {
+  color: #070A11 !important;
+}
+
+html.dark .keep-light-photo .text-\[\#737373\],
+html.dark .keep-light-photo .text-slate-600,
+html.dark .keep-light-photo .text-slate-500 {
+  color: #525252 !important;
+}
+
+html.dark .text-\[\#737373\],
+html.dark .text-slate-500,
+html.dark .text-slate-600 {
+  color: #94A3B8 !important;
+}
+
+html.dark .border-\[\#EAE9E4\],
+html.dark .border-\[\#E6E5E1\],
+html.dark .border-\[\#F2F1EC\],
+html.dark .border-slate-200 {
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #171F2B !important;
+  color: #F8FAFC !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
 }
 
 .no-scrollbar {
@@ -31,70 +141,58 @@
   display: none;
 }
 
-/* 2026 3D Perspective & Tactile Elevation */
+/* Precision Tactile Elevation (Apple / Linear restraint — zero continuous loop jitter) */
 .hero-3d-stage {
-  perspective: 1400px;
-  transform-style: preserve-3d;
+  perspective: 1200px;
 }
 
 .hero-3d-card {
-  transform: perspective(1200px) rotateY(-5deg) rotateX(2deg) translateZ(0);
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.hero-3d-card:hover {
-  transform: perspective(1200px) rotateY(0deg) rotateX(0deg) translateY(-6px) translateZ(18px);
+@media (hover: hover) {
+  .hero-3d-card:hover {
+    transform: translateY(-3px);
+  }
 }
 
 .card-3d {
-  transform: perspective(1000px) translateZ(0);
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease;
-  will-change: transform;
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
 }
 
 @media (hover: hover) {
   .card-3d:hover {
-    transform: perspective(1000px) translateY(-5px) rotateX(1.25deg) translateZ(6px);
+    transform: translateY(-3px);
     box-shadow:
-      0 18px 34px -14px rgba(7, 10, 17, 0.14),
-      0 4px 12px -4px rgba(229, 184, 66, 0.14);
+      0 14px 28px -12px rgba(7, 10, 17, 0.12),
+      0 2px 8px -2px rgba(229, 184, 66, 0.12);
   }
 }
 
 .card-3d:active,
 .tap-spring:active {
-  transform: scale(0.97);
+  transform: scale(0.975);
 }
 
 .tap-spring {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .story-ring-pkg {
-  background: linear-gradient(135deg, #E5B842 0%, #F59E0B 50%, #070A11 100%);
+  background: linear-gradient(135deg, #E5B842 0%, #D97706 100%);
 }
 
 .story-ring-frozen {
-  background: linear-gradient(135deg, #38BDF8 0%, #0284C7 55%, #070A11 100%);
-}
-
-@keyframes raisFloatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
+  background: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%);
 }
 
 @keyframes raisFadeSlide {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -102,12 +200,8 @@
   }
 }
 
-.animate-rais-float {
-  animation: raisFloatSlow 5.5s ease-in-out infinite;
-}
-
 .animate-rais-enter {
-  animation: raisFadeSlide 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: raisFadeSlide 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -117,7 +211,6 @@
   .card-3d,
   .hero-3d-card,
   .tap-spring,
-  .animate-rais-float,
   .animate-rais-enter {
     animation: none !important;
     transition: none !important;

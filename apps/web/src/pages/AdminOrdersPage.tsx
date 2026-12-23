@@ -18,6 +18,7 @@ import {
   formatPaymentStatus,
   type OrderDetail,
   type OrderFulfilmentView,
+  type OrderReturnRequestItem,
 } from "@rais/shared";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAuth } from "../context/AuthContext";
@@ -25,11 +26,13 @@ import {
   downloadAdminCsv,
   fetchAdminOrderDetail,
   fetchAdminOrders,
+  fetchAdminReturns,
   formatPaiseToInr,
   updateAdminFrozenFulfilment,
   updateAdminOrderPayment,
   updateAdminOrderStatus,
   updateAdminPackagingFulfilment,
+  updateAdminReturnStatus,
   type AdminOrderListItem,
 } from "../lib/api";
 
@@ -71,6 +74,10 @@ export function AdminOrdersPage() {
   );
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [returnsQueue, setReturnsQueue] = useState<OrderReturnRequestItem[]>(
+    [],
+  );
+  const [activeTab, setActiveTab] = useState<"orders" | "returns">("orders");
   const [banner, setBanner] = useState<{
     type: "ok" | "err";
     text: string;
@@ -120,13 +127,17 @@ export function AdminOrdersPage() {
     }
     setLoadingList(true);
     try {
-      const res = await fetchAdminOrders({
-        status: statusFilter,
-        paymentStatus: paymentFilter,
-        tier: tierFilter,
-        q: q.trim() || undefined,
-      });
+      const [res, retRes] = await Promise.all([
+        fetchAdminOrders({
+          status: statusFilter,
+          paymentStatus: paymentFilter,
+          tier: tierFilter,
+          q: q.trim() || undefined,
+        }),
+        fetchAdminReturns(),
+      ]);
       setOrders(res.orders);
+      setReturnsQueue(retRes.items);
       const preferredId = requestedOrderId ?? selectedId;
       const matched =
         preferredId && res.orders.some((o) => o.id === preferredId)
@@ -292,6 +303,85 @@ export function AdminOrdersPage() {
           {banner.text}
         </div>
       )}
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab("orders")}
+          className={`rounded-xl px-4 py-2 text-xs font-bold ${
+            activeTab === "orders"
+              ? "bg-[#070A11] text-[#E5B842]"
+              : "border border-slate-300 bg-white text-slate-700"
+          }`}
+        >
+          Orders &amp; Split Dispatch ({orders.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("returns")}
+          className={`rounded-xl px-4 py-2 text-xs font-bold ${
+            activeTab === "returns"
+              ? "bg-[#070A11] text-[#E5B842]"
+              : "border border-slate-300 bg-white text-slate-700"
+          }`}
+        >
+          Returns &amp; Damage Claims ({returnsQueue.length})
+        </button>
+      </div>
+
+      {activeTab === "returns" ? (
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 space-y-3">
+          {returnsQueue.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-500">
+              No return or damage claims submitted yet.
+            </p>
+          ) : (
+            returnsQueue.map((r) => (
+              <div
+                key={r.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4 text-xs"
+              >
+                <div className="space-y-1">
+                  <div className="font-bold text-[#070A11]">
+                    {r.orderNumber ?? r.orderId} · {r.reason}
+                  </div>
+                  {r.details && <div className="text-slate-600">{r.details}</div>}
+                  <div className="text-[11px] text-slate-500">
+                    Status: <strong>{r.status}</strong> ·{" "}
+                    {formatIstDateTime(r.createdAt)}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(["APPROVED", "REJECTED", "COMPLETED"] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      disabled={busyAction === r.id}
+                      onClick={async () => {
+                        setBusyAction(r.id);
+                        try {
+                          await updateAdminReturnStatus(r.id, { status: st });
+                          setBanner({
+                            type: "ok",
+                            text: `Return marked ${st}.`,
+                          });
+                          await loadOrders();
+                        } finally {
+                          setBusyAction(null);
+                        }
+                      }}
+                      className="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] font-bold hover:bg-slate-50 cursor-pointer"
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </section>
+      ) : (
+        <>
 
       {/* Filter Strip */}
       <section className="mb-5 grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
@@ -812,6 +902,8 @@ export function AdminOrdersPage() {
           )}
         </section>
       </div>
+        </>
+      )}
     </AdminLayout>
   );
 }

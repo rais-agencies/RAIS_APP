@@ -14,15 +14,18 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { formatPaiseToInr } from "../lib/api";
+import { triggerHapticTap } from "../lib/haptics";
 
 interface ProductPreviewCardProps {
   item: CatalogPreviewItem;
   activeDelivery?: DeliveryCheckResult | null;
+  layout?: "grid" | "list";
 }
 
 export function ProductPreviewCard({
   item,
   activeDelivery: deliveryOverride,
+  layout = "grid",
 }: ProductPreviewCardProps) {
   const navigate = useNavigate();
   const { activeDelivery: contextDelivery } = useDelivery();
@@ -83,6 +86,7 @@ export function ProductPreviewCard({
   };
 
   const handleAddQty = async (qtyToAdd: number) => {
+    triggerHapticTap("medium");
     setAddingQty(qtyToAdd);
     setAddError(null);
     try {
@@ -98,16 +102,34 @@ export function ProductPreviewCard({
     }
   };
 
+  const singleEffective = item.promoPricePaise ?? item.retailPricePaise;
+  const lastSlab = slabs.length > 1 ? slabs[slabs.length - 1] : undefined;
+  const lastSlabPrice = lastSlab
+    ? (lastSlab.promoPricePaise ?? lastSlab.unitPricePaise)
+    : null;
+  const bestBulkSavingsPct =
+    lastSlabPrice !== null && singleEffective && singleEffective > 0
+      ? Math.round(((singleEffective - lastSlabPrice) / singleEffective) * 100)
+      : 0;
+
   return (
     <article
-      className={`card-3d group flex flex-col overflow-hidden rounded-2xl border bg-white ${
+      className={`card-3d group flex ${
+        layout === "list" ? "flex-row items-stretch" : "flex-col"
+      } overflow-hidden rounded-2xl border bg-white ${
         frozenBlocked
           ? "border-rose-200/90 hover:border-rose-300"
           : "border-[#EAE9E4] hover:border-[#070A11]/35"
       }`}
     >
-      {/* Square 1:1 Studio Image Frame */}
-      <div className="relative aspect-square w-full overflow-hidden bg-gradient-to-b from-white via-white to-[#FAF9F6] px-2.5 pt-8 pb-2.5 sm:px-4 sm:pt-10 sm:pb-4 border-b border-[#F2F1EC]">
+      {/* Square 1:1 Studio Image Frame (Always Keep White Studio BG in Dark Mode) */}
+      <div
+        className={`keep-light-photo relative shrink-0 overflow-hidden bg-gradient-to-b from-white via-white to-[#FAF9F6] ${
+          layout === "list"
+            ? "w-28 sm:w-40 border-r border-[#F2F1EC] p-2.5 sm:p-4"
+            : "aspect-square w-full px-2.5 pt-8 pb-2.5 sm:px-4 sm:pt-10 sm:pb-4 border-b border-[#F2F1EC]"
+        }`}
+      >
         <Link to={`/products/${item.slug}`} className="block h-full w-full">
           <img
             src={imgSrc}
@@ -140,6 +162,11 @@ export function ProductPreviewCard({
             <span className="inline-flex w-fit items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[9.5px] font-extrabold text-white shadow-xs">
               <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
               {discountPct}% OFF
+            </span>
+          )}
+          {discountPct === null && bestBulkSavingsPct >= 2 && (
+            <span className="inline-flex w-fit items-center gap-0.5 rounded-full bg-[#070A11] px-2 py-0.5 text-[9.5px] font-extrabold text-[#E5B842] shadow-xs">
+              Save {bestBulkSavingsPct}% Bulk
             </span>
           )}
         </div>
@@ -217,7 +244,7 @@ export function ProductPreviewCard({
                       type="button"
                       disabled={addingQty !== null}
                       onClick={() => void handleAddQty(slab.minQty)}
-                      className="tap-spring shrink-0 rounded-lg border border-[#F0B8AC] bg-white px-2 py-1 text-[10px] sm:text-[11px] font-extrabold text-[#C83E2B] hover:border-[#070A11] hover:bg-[#070A11] hover:text-[#E5B842] disabled:opacity-50 cursor-pointer"
+                      className="tap-spring shrink-0 rounded-lg border border-[#F0B8AC] bg-white px-2 py-1 text-[10px] sm:text-[11px] font-extrabold text-[#C83E2B] hover:border-[#070A11] hover:bg-[#070A11] hover:text-[#E5B842] dark:border-rose-400/35 dark:bg-[#070A11] dark:text-[#FCA5A5] dark:hover:bg-[#E5B842] dark:hover:text-[#070A11] disabled:opacity-50 cursor-pointer"
                     >
                       {isJustAdded
                         ? "✓ Added"
@@ -281,16 +308,16 @@ export function ProductPreviewCard({
                 type="button"
                 disabled={addingQty !== null}
                 onClick={() => void handleAddQty(item.minOrderQty)}
-                className="tap-spring inline-flex min-h-[38px] sm:min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold text-white hover:bg-[#192030] disabled:opacity-50 cursor-pointer shadow-xs"
+                className="tap-spring inline-flex min-h-[38px] sm:min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#070A11] px-3 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold text-white hover:bg-[#192030] dark:bg-[#E5B842] dark:text-[#070A11] dark:hover:bg-[#f0c75a] disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {addedQty === item.minOrderQty ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#E5B842]" />
+                    <Check className="h-3.5 w-3.5 text-[#E5B842] dark:text-[#070A11]" />
                     <span>Added</span>
                   </>
                 ) : (
                   <>
-                    <ShoppingBag className="h-3.5 w-3.5 text-[#E5B842]" />
+                    <ShoppingBag className="h-3.5 w-3.5 text-[#E5B842] dark:text-[#070A11]" />
                     <span>
                       {addingQty === item.minOrderQty ? "..." : "Add"}
                     </span>

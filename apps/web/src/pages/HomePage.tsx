@@ -1,35 +1,48 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
 import {
   ArrowRight,
-  Building2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  Clock,
   Flame,
   MapPin,
+  Mic,
+  MicOff,
   RefreshCw,
   RotateCcw,
+  Search,
   Snowflake,
   Sparkles,
+  Tag,
   Truck,
 } from "lucide-react";
-import type { StorefrontHomeResponse } from "@rais/shared";
+import type {
+  PersonalizedStorefrontResponse,
+  StorefrontHomeResponse,
+} from "@rais/shared";
 import { CategoryCard } from "../components/CategoryCard";
 import { DeliveryChecker } from "../components/DeliveryChecker";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
 import { WholesaleCta } from "../components/WholesaleCta";
 import { useAuth } from "../context/AuthContext";
 import { useDelivery } from "../context/DeliveryContext";
+import { useThemeLanguage } from "../context/ThemeLanguageContext";
 import {
+  fetchPersonalizedStorefront,
   fetchStorefrontHome,
   getConfiguredApiBase,
   isNativeApp,
   setNativeApiBase,
 } from "../lib/api";
+import { triggerHapticTap } from "../lib/haptics";
 
 type HighlightTab = "best_sellers" | "offers" | "new_arrivals";
 
 export function HomePage() {
+  const navigate = useNavigate();
   const {
     activeDelivery,
     quickPincodes,
@@ -39,14 +52,20 @@ export function HomePage() {
     setPinModalOpen,
   } = useDelivery();
   const { user, loadingAuth } = useAuth();
+  const { t, language, addRecentSearch, recentlyViewedIds } = useThemeLanguage();
 
   const [storeData, setStoreData] = useState<StorefrontHomeResponse | null>(
     null,
   );
+  const [personalized, setPersonalized] =
+    useState<PersonalizedStorefrontResponse | null>(null);
   const [loadingHome, setLoadingHome] = useState(true);
   const [homeError, setHomeError] = useState<string | null>(null);
   const [highlightTab, setHighlightTab] =
     useState<HighlightTab>("best_sellers");
+  const [homeSearchDraft, setHomeSearchDraft] = useState("");
+  const [listening, setListening] = useState(false);
+  const [expandedPromoId, setExpandedPromoId] = useState<string | null>(null);
   const [nativeUrlDraft, setNativeUrlDraft] = useState(() =>
     getConfiguredApiBase(),
   );
@@ -74,6 +93,90 @@ export function HomePage() {
     if (loadingAuth) return;
     void loadInitialData();
   }, [loadInitialData, loadingAuth, user?.wholesaleApproved]);
+
+  useEffect(() => {
+    if (loadingAuth) return;
+    let active = true;
+    fetchPersonalizedStorefront(activeDelivery?.pincode)
+      .then((res) => {
+        if (active) setPersonalized(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [loadingAuth, user?.wholesaleApproved, user?.id, activeDelivery?.pincode]);
+
+  const handleHomeSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const clean = homeSearchDraft.trim();
+    if (!clean) {
+      navigate("/catalog");
+      return;
+    }
+    addRecentSearch(clean);
+    navigate(`/search?q=${encodeURIComponent(clean)}`);
+  };
+
+  const handleHomeVoice = () => {
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        start: () => void;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        start: () => void;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+      };
+    };
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) {
+      navigate("/assistant");
+      return;
+    }
+    const rec = new SR();
+    rec.lang = language === "te" ? "te-IN" : language === "hi" ? "hi-IN" : "en-IN";
+    rec.interimResults = false;
+    setListening(true);
+    rec.onresult = (event) => {
+      const spoken = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
+      setListening(false);
+      if (spoken) {
+        addRecentSearch(spoken);
+        navigate(`/search?q=${encodeURIComponent(spoken)}`);
+      }
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    rec.start();
+  };
+
+  const continueShoppingItems = useMemo(() => {
+    if (personalized && personalized.recentlyViewed.length > 0) {
+      return personalized.recentlyViewed;
+    }
+    if (!storeData || recentlyViewedIds.length === 0) return [];
+    const pool = [
+      ...storeData.bestSellers,
+      ...storeData.packagingPreviews,
+      ...storeData.frozenPreviews,
+      ...storeData.specialOffers,
+      ...storeData.newArrivals,
+    ];
+    const map = new Map(pool.map((p) => [p.id, p]));
+    return recentlyViewedIds
+      .map((id) => map.get(id))
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      .slice(0, 4);
+  }, [personalized, storeData, recentlyViewedIds]);
 
   const highlightItems = useMemo(() => {
     if (!storeData) return [];
@@ -111,7 +214,7 @@ export function HomePage() {
                         isFrozen ? "story-ring-frozen" : "story-ring-pkg"
                       }`}
                     >
-                      <div className="h-full w-full overflow-hidden rounded-[14px] bg-white p-0.5">
+                      <div className="keep-light-photo h-full w-full overflow-hidden rounded-[14px] bg-white p-0.5">
                         <img
                           src={
                             cat.imageUrl ||
@@ -170,14 +273,48 @@ export function HomePage() {
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.06] text-white">
-                Everything Your Food Business Needs.
+                {t.heroTitle}
               </h1>
 
               <p className="max-w-lg text-sm sm:text-base leading-relaxed text-slate-300">
-                Pan-India corrugated food packaging paired with -18°C cold-chain
-                frozen snacks, fries, momos &amp; dairy delivered within 50 km of
-                Rayachoty.
+                {t.heroSubtitle}
               </p>
+
+              {/* Intelligent Search + Voice + AI Bar */}
+              <form
+                onSubmit={handleHomeSearchSubmit}
+                className="flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-md"
+              >
+                <Search className="ml-2 h-4 w-4 shrink-0 text-[#E5B842]" />
+                <input
+                  type="search"
+                  value={homeSearchDraft}
+                  onChange={(e) => setHomeSearchDraft(e.target.value)}
+                  placeholder={t.searchPlaceholder}
+                  aria-label="Search RAIS products from home"
+                  className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs sm:text-sm text-white placeholder:text-slate-300 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleHomeVoice}
+                  aria-label="Voice search"
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
+                    listening
+                      ? "bg-rose-600 text-white animate-pulse"
+                      : "bg-white/10 text-slate-200 hover:bg-white/20"
+                  }`}
+                >
+                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
+                <Link
+                  to="/assistant"
+                  onClick={() => triggerHapticTap("light")}
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-[#E5B842] px-3 text-[11px] font-extrabold text-[#070A11] hover:bg-[#f0c75a]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t.navAssistant}</span>
+                </Link>
+              </form>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <Link
@@ -186,7 +323,7 @@ export function HomePage() {
                 >
                   <div>
                     <div className="text-xs sm:text-sm font-extrabold tracking-wide uppercase">
-                      Shop Packaging
+                      {t.shopPackaging}
                     </div>
                     <div className="text-[11px] font-bold text-[#070A11]/75">
                       Pan-India courier dispatch
@@ -201,7 +338,7 @@ export function HomePage() {
                 >
                   <div>
                     <div className="text-xs sm:text-sm font-extrabold tracking-wide uppercase text-[#38BDF8]">
-                      Shop Frozen Foods
+                      {t.shopFrozen}
                     </div>
                     <div className="text-[11px] text-slate-300">
                       50 km Rayachoty cold chain
@@ -222,15 +359,15 @@ export function HomePage() {
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070A11]/90 via-[#070A11]/20 to-transparent" />
 
-                {/* Floating 3D Dual-Zone Callout Cards */}
+                {/* Dual-Zone Precision Callout Cards */}
                 <div className="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4 grid grid-cols-2 gap-2.5">
                   <Link
                     to="/categories/pizza-boxes-liners"
-                    className="animate-rais-float rounded-2xl border border-[#E5B842]/45 bg-[#070A11]/85 p-2.5 sm:p-3 backdrop-blur-md hover:border-[#E5B842] transition"
+                    className="rounded-2xl border border-[#E5B842]/45 bg-[#070A11]/85 p-2.5 sm:p-3 backdrop-blur-md hover:-translate-y-0.5 hover:border-[#E5B842] transition"
                   >
                     <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#E5B842]">
                       <Truck className="h-3 w-3" />
-                      Pan-India
+                      {t.packagingZoneTag}
                     </div>
                     <div className="mt-0.5 text-xs sm:text-sm font-extrabold text-white">
                       Boxes &amp; Pantry
@@ -239,12 +376,11 @@ export function HomePage() {
 
                   <Link
                     to="/categories/french-fries"
-                    className="animate-rais-float rounded-2xl border border-[#38BDF8]/45 bg-[#070A11]/85 p-2.5 sm:p-3 backdrop-blur-md hover:border-[#38BDF8] transition"
-                    style={{ animationDelay: "1.1s" }}
+                    className="rounded-2xl border border-[#38BDF8]/45 bg-[#070A11]/85 p-2.5 sm:p-3 backdrop-blur-md hover:-translate-y-0.5 hover:border-[#38BDF8] transition"
                   >
                     <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
                       <Snowflake className="h-3 w-3" />
-                      -18°C Local
+                      {t.frozenZoneTag}
                     </div>
                     <div className="mt-0.5 text-xs sm:text-sm font-extrabold text-white">
                       Fries &amp; Momos
@@ -383,6 +519,85 @@ export function HomePage() {
           </div>
         )}
 
+        {/* Editorial Campaigns & Promotions (with validity + Terms) */}
+        {personalized && personalized.promotions.length > 0 && (
+          <section aria-label="Editorial Campaigns" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#9A7110]">
+                <Tag className="h-3.5 w-3.5" />
+                Active RAIS Campaigns
+              </div>
+              <Link
+                to="/catalog?tag=offers"
+                className="text-xs font-extrabold text-[#171717] hover:text-[#B98916]"
+              >
+                All Deals →
+              </Link>
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              {personalized.promotions.slice(0, 3).map((promo) => {
+                const termsOpen = expandedPromoId === promo.id;
+                return (
+                  <article
+                    key={promo.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-[#EAE9E4] bg-white p-5 shadow-xs space-y-3"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-[#070A11] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#E5B842]">
+                          {promo.badgeText}
+                        </span>
+                        {promo.endsAt && (
+                          <span className="text-[10px] font-semibold text-[#737373]">
+                            Valid till {new Date(promo.endsAt).toLocaleDateString("en-IN")}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-extrabold text-[#171717]">
+                        {promo.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[#737373]">
+                        {promo.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-[#F2F1EC]">
+                      <div className="flex items-center justify-between gap-2">
+                        <Link
+                          to={promo.targetUrl}
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#070A11] px-3.5 py-2 text-xs font-extrabold text-[#E5B842] hover:bg-slate-900"
+                        >
+                          <span>{promo.ctaLabel}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedPromoId(termsOpen ? null : promo.id)
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#737373] hover:text-[#171717] cursor-pointer"
+                        >
+                          <span>Terms</span>
+                          {termsOpen ? (
+                            <ChevronUp className="h-3 w-3" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3" />
+                          )}
+                        </button>
+                      </div>
+                      {termsOpen && (
+                        <p className="rounded-xl bg-[#F7F7F5] p-2.5 text-[11px] text-[#737373]">
+                          {promo.termsText}
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         {/* Featured Highlights / Best Sellers / Pack Deals (Moved Higher for 2026 Mobile Conversion) */}
         {storeData && (
           <section className="space-y-4">
@@ -437,6 +652,108 @@ export function HomePage() {
                 ))}
               </div>
             )}
+          </section>
+        )}
+
+        {/* Dynamic Personalized Sections (Only Shown When Relevant Items Exist) */}
+        {personalized && personalized.frequentlyPurchased.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
+                  Frequently Purchased by You
+                </h2>
+                <p className="text-xs sm:text-sm text-[#737373]">
+                  Quick restock from your past RAIS orders
+                </p>
+              </div>
+              <Link
+                to="/orders"
+                className="shrink-0 text-xs font-extrabold text-[#171717] hover:text-[#B98916]"
+              >
+                Order History →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {personalized.frequentlyPurchased.slice(0, 4).map((item) => (
+                <ProductPreviewCard key={item.id} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {continueShoppingItems.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="inline-flex items-center gap-2 text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
+                  <Clock className="h-5 w-5 text-[#C59824]" />
+                  Continue Shopping
+                </h2>
+                <p className="text-xs sm:text-sm text-[#737373]">
+                  Recently inspected items picked up where you left off
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {continueShoppingItems.slice(0, 4).map((item) => (
+                <ProductPreviewCard key={item.id} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {personalized && personalized.popularNearYou.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
+                  {activeDelivery?.pincode
+                    ? `Popular Near ${activeDelivery.pincode}`
+                    : "Popular Near Rayachoty"}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#737373]">
+                  Filtered for active delivery rules in your zone
+                </p>
+              </div>
+              <Link
+                to="/catalog"
+                className="shrink-0 text-xs font-extrabold text-[#171717] hover:text-[#B98916]"
+              >
+                Explore All →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {personalized.popularNearYou.slice(0, 4).map((item) => (
+                <ProductPreviewCard key={item.id} item={item} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {personalized && personalized.bulkDeals.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
+                  Best Multi-Pack &amp; Bulk Deals
+                </h2>
+                <p className="text-xs sm:text-sm text-[#737373]">
+                  Lower per-unit slab pricing on cartons &amp; 5+ packs
+                </p>
+              </div>
+              <Link
+                to="/catalog?tag=offers"
+                className="shrink-0 text-xs font-extrabold text-[#171717] hover:text-[#B98916]"
+              >
+                View Deals →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {personalized.bulkDeals.slice(0, 4).map((item) => (
+                <ProductPreviewCard key={item.id} item={item} />
+              ))}
+            </div>
           </section>
         )}
 

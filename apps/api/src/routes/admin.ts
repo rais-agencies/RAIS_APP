@@ -3,8 +3,10 @@ import { z } from "zod";
 import type { AdminDashboardSummary } from "@rais/shared";
 import { getClientIpHash, recordAuditLog } from "../lib/audit";
 import { mapWholesaleRow, requireAdmin } from "../middleware/auth";
+import { createUserNotification } from "../services/nexus";
 import type { AppEnv } from "../types";
 import { adminCatalogRoutes } from "./adminCatalog";
+import { adminNexusRoutes } from "./adminNexus";
 import { adminOrdersRoutes } from "./adminOrders";
 import { adminSettingsRoutes } from "./adminSettings";
 
@@ -209,6 +211,20 @@ adminRoutes.post("/wholesale/applications/:id/decision", async (c) => {
     ipHash,
   });
 
+  await createUserNotification(c.env.DB, {
+    userId: existing.user_id,
+    title:
+      nextStatus === "APPROVED"
+        ? "Wholesale Business Account Approved"
+        : `Wholesale Application ${nextStatus}`,
+    body:
+      nextStatus === "APPROVED"
+        ? `Your business "${existing.business_name}" now has access to confidential wholesale B2B pricing across RAIS Agencies.`
+        : reason || `Your wholesale application for "${existing.business_name}" is now marked ${nextStatus}.`,
+    category: "ACCOUNT",
+    actionUrl: "/wholesale",
+  });
+
   return c.json({
     ok: true,
     data: {
@@ -239,3 +255,4 @@ adminRoutes.get("/audit-logs", async (c) => {
 adminRoutes.route("/", adminCatalogRoutes);
 adminRoutes.route("/", adminOrdersRoutes);
 adminRoutes.route("/", adminSettingsRoutes);
+adminRoutes.route("/", adminNexusRoutes);

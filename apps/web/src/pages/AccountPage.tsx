@@ -15,10 +15,13 @@ import {
 import {
   formatDedupedAddressLine,
   formatWholesaleStatus,
+  LANGUAGE_LABELS,
   type CatalogPreviewItem,
+  type PreferredLanguage,
 } from "@rais/shared";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
 import { useAuth } from "../context/AuthContext";
+import { useThemeLanguage } from "../context/ThemeLanguageContext";
 import {
   addCustomerAddress,
   deleteCustomerAddress,
@@ -41,8 +44,13 @@ export function AccountPage() {
     refreshAccount,
   } = useAuth();
 
+  const { theme, setTheme, setLanguage } = useThemeLanguage();
+
   const [fullName, setFullName] = useState("");
-  const [preferredLanguage, setPreferredLanguage] = useState<"en" | "te">("en");
+  const [preferredLanguage, setPreferredLanguage] =
+    useState<PreferredLanguage>("en");
+  const [notifOrders, setNotifOrders] = useState(true);
+  const [notifOffers, setNotifOffers] = useState(true);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -115,9 +123,16 @@ export function AccountPage() {
     setSavingProfile(true);
     setProfileMsg(null);
     try {
-      await updateMyProfile({ fullName, preferredLanguage });
+      await updateMyProfile({
+        fullName,
+        preferredLanguage,
+        themeMode: theme,
+        notifOrders,
+        notifOffers,
+      });
+      setLanguage(preferredLanguage);
       await refreshAccount();
-      setProfileMsg("Profile updated.");
+      setProfileMsg("Profile & display preferences saved.");
     } finally {
       setSavingProfile(false);
     }
@@ -263,13 +278,69 @@ export function AccountPage() {
                 id="prof-lang"
                 value={preferredLanguage}
                 onChange={(e) =>
-                  setPreferredLanguage(e.target.value as "en" | "te")
+                  setPreferredLanguage(e.target.value as PreferredLanguage)
                 }
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm"
               >
-                <option value="en">English</option>
-                <option value="te">Telugu (Coming Soon)</option>
+                {(Object.keys(LANGUAGE_LABELS) as PreferredLanguage[]).map(
+                  (code) => (
+                    <option key={code} value={code}>
+                      {LANGUAGE_LABELS[code]}
+                    </option>
+                  ),
+                )}
               </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <div className="block text-xs font-bold text-[#070A11] mb-1">
+                  Display Theme
+                </div>
+                <div className="grid grid-cols-2 rounded-xl border border-slate-300 bg-slate-50 p-1 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setTheme("light")}
+                    className={`rounded-lg py-1.5 cursor-pointer ${
+                      theme === "light"
+                        ? "bg-[#070A11] text-[#E5B842]"
+                        : "text-slate-600"
+                    }`}
+                  >
+                    Daylight
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme("dark")}
+                    className={`rounded-lg py-1.5 cursor-pointer ${
+                      theme === "dark"
+                        ? "bg-[#070A11] text-[#E5B842]"
+                        : "text-slate-600"
+                    }`}
+                  >
+                    Obsidian
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5 text-xs font-semibold text-slate-700 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={notifOrders}
+                    onChange={(e) => setNotifOrders(e.target.checked)}
+                  />
+                  Order alerts
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={notifOffers}
+                    onChange={(e) => setNotifOffers(e.target.checked)}
+                  />
+                  Offers &amp; drops
+                </label>
+              </div>
             </div>
 
             {profileMsg && (

@@ -14,6 +14,7 @@ import {
   type CatalogUiState,
 } from "../components/CatalogExplorer";
 import { useAuth } from "../context/AuthContext";
+import { useDelivery } from "../context/DeliveryContext";
 import { fetchCatalogProducts, fetchCategoryPage } from "../lib/api";
 
 export function CatalogPage() {
@@ -21,6 +22,7 @@ export function CatalogPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, loadingAuth } = useAuth();
+  const { activeDelivery } = useDelivery();
 
   const state: CatalogUiState = useMemo(
     () => ({
@@ -34,6 +36,7 @@ export function CatalogPage() {
         (searchParams.get("availability") as CatalogAvailabilityFilter) || "all",
       minPrice: searchParams.get("minPrice") ?? "",
       maxPrice: searchParams.get("maxPrice") ?? "",
+      deliverableOnly: searchParams.get("deliverableOnly") === "1",
       sort: (searchParams.get("sort") as CatalogSortOption) || "popular",
       page: Math.max(Number(searchParams.get("page") ?? "1") || 1, 1),
     }),
@@ -66,6 +69,8 @@ export function CatalogPage() {
               availability: state.availability,
               minPrice: minNum,
               maxPrice: maxNum,
+              deliverableOnly: state.deliverableOnly,
+              pincode: activeDelivery?.pincode,
               sort: state.sort,
               page: state.page,
               limit: 12,
@@ -90,6 +95,8 @@ export function CatalogPage() {
               availability: state.availability,
               minPrice: minNum,
               maxPrice: maxNum,
+              deliverableOnly: state.deliverableOnly,
+              pincode: activeDelivery?.pincode,
               sort: state.sort,
               page: state.page,
               limit: 12,
@@ -124,6 +131,8 @@ export function CatalogPage() {
     state.availability,
     state.minPrice,
     state.maxPrice,
+    state.deliverableOnly,
+    activeDelivery?.pincode,
     state.sort,
     state.page,
   ]);
@@ -166,6 +175,7 @@ export function CatalogPage() {
       setOrDelete("availability", merged.availability, "all");
       setOrDelete("minPrice", merged.minPrice);
       setOrDelete("maxPrice", merged.maxPrice);
+      setOrDelete("deliverableOnly", merged.deliverableOnly ? "1" : "");
       setOrDelete("sort", merged.sort, "popular");
       setOrDelete("page", merged.page > 1 ? String(merged.page) : "");
 

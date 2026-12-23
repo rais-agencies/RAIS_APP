@@ -15,9 +15,17 @@ interface SessionUserRow {
   account_type: "RETAIL" | "WHOLESALE";
   status: "ACTIVE" | "SUSPENDED" | "PENDING_DELETION" | "DELETED";
   full_name: string | null;
-  preferred_language: "en" | "te" | null;
-  admin_role: "SUPER_ADMIN" | "OPERATIONS" | "CATALOG_MANAGER" | null;
+  preferred_language: "en" | "te" | "hi" | null;
+  admin_role:
+    | "SUPER_ADMIN"
+    | "OPERATIONS"
+    | "CATALOG_MANAGER"
+    | "MANAGER"
+    | "INVENTORY_STAFF"
+    | "ORDER_STAFF"
+    | null;
   admin_is_active: number | null;
+  admin_permissions_json?: string | null;
 }
 
 interface WholesaleRow {
@@ -122,7 +130,8 @@ export const resolveAuthMiddleware: MiddlewareHandler<AppEnv> = async (
         cp.full_name,
         cp.preferred_language,
         au.admin_role,
-        au.is_active AS admin_is_active
+        au.is_active AS admin_is_active,
+        au.permissions_json AS admin_permissions_json
       FROM sessions s
       INNER JOIN users u ON u.id = s.user_id
       LEFT JOIN customer_profiles cp ON cp.user_id = u.id
@@ -159,6 +168,35 @@ export const resolveAuthMiddleware: MiddlewareHandler<AppEnv> = async (
       row.account_type === "WHOLESALE" &&
       wholesaleApplication?.status === "APPROVED";
 
+    let preferredLanguage: "en" | "te" | "hi" = row.preferred_language ?? "en";
+    try {
+      const prefRow = await c.env.DB.prepare(
+        `SELECT ui_language FROM customer_preferences WHERE user_id = ? LIMIT 1`,
+      )
+        .bind(row.user_id)
+        .first<{ ui_language: "en" | "te" | "hi" }>();
+      if (prefRow?.ui_language) {
+        preferredLanguage = prefRow.ui_language;
+      }
+    } catch {
+      // Optional customer_preferences table on mock DBs
+    }
+
+    let staffScope: AuthContext["staffScope"] = undefined;
+    if (row.role === "ADMIN" && row.admin_is_active === 1) {
+      if (row.admin_role === "SUPER_ADMIN") staffScope = "SUPER_ADMIN";
+      else if (row.admin_role === "CATALOG_MANAGER") staffScope = "INVENTORY_STAFF";
+      else if (row.admin_role === "OPERATIONS") staffScope = "ORDER_STAFF";
+      try {
+        const parsedPerms = JSON.parse(row.admin_permissions_json || "{}") as {
+          staffScope?: AuthContext["staffScope"];
+        };
+        if (parsedPerms?.staffScope) staffScope = parsedPerms.staffScope;
+      } catch {
+        // Default mapping stands
+      }
+    }
+
     const auth: AuthContext = {
       sessionId: row.session_id,
       user: {
@@ -166,7 +204,7 @@ export const resolveAuthMiddleware: MiddlewareHandler<AppEnv> = async (
         email: row.email,
         phone: row.phone,
         fullName: row.full_name ?? row.email ?? row.phone ?? "Customer",
-        preferredLanguage: row.preferred_language ?? "en",
+        preferredLanguage,
         role: row.role,
         accountType: row.account_type,
         status: row.status,
@@ -174,6 +212,7 @@ export const resolveAuthMiddleware: MiddlewareHandler<AppEnv> = async (
       },
       isAdminActive: row.role === "ADMIN" && row.admin_is_active === 1,
       adminRole: row.admin_role,
+      staffScope,
       wholesaleApplication,
     };
 
@@ -203,3 +242,25 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
   }
   return next();
 };
+
+export function requireAdminScope(
+  allowedScopes: Array<"SUPER_ADMIN" | "MANAGER" | "INVENTORY_STAFF" | "ORDER_STAFF">,
+): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const auth = c.get("auth");
+    if (!auth) {
+      return c.json({ ok: false, error: "Authentication required" }, 401);
+    }
+    if (!auth.isAdminActive || auth.user.role !== "ADMIN") {
+      return c.json({ ok: false, error: "Administrator access required" }, 403);
+    }
+    const scope = auth.staffScope ?? "SUPER_ADMIN";
+    if (scope === "SUPER_ADMIN" || allowedScopes.includes(scope)) {
+      return next();
+    }
+    return c.json(
+      { ok: false, error: `Insufficient permissions for staff role (${scope})` },
+      403,
+    );
+  };
+}

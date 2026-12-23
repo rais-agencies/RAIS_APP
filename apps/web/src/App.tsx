@@ -7,6 +7,7 @@ import { Layout } from "./components/Layout";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { DeliveryProvider } from "./context/DeliveryContext";
+import { ThemeLanguageProvider } from "./context/ThemeLanguageContext";
 import { CatalogPage } from "./pages/CatalogPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
@@ -14,6 +15,9 @@ import { SearchPage } from "./pages/SearchPage";
 
 const AccountPage = lazy(() =>
   import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })),
+);
+const AiAssistantPage = lazy(() =>
+  import("./pages/AiAssistantPage").then((m) => ({ default: m.AiAssistantPage })),
 );
 const CartPage = lazy(() =>
   import("./pages/CartPage").then((m) => ({ default: m.CartPage })),
@@ -24,6 +28,11 @@ const CheckoutPage = lazy(() =>
 const OrderDetailPage = lazy(() =>
   import("./pages/OrderDetailPage").then((m) => ({
     default: m.OrderDetailPage,
+  })),
+);
+const OrderInvoicePage = lazy(() =>
+  import("./pages/OrderInvoicePage").then((m) => ({
+    default: m.OrderInvoicePage,
   })),
 );
 const OrdersPage = lazy(() =>
@@ -123,63 +132,67 @@ function NativeBackButtonBridge() {
 export function App() {
   return (
     <ErrorBoundary>
-      <DeliveryProvider>
-        <AuthProvider>
-          <CartProvider>
-            <BrowserRouter>
-              <NativeBackButtonBridge />
-              <Layout>
-                <Suspense fallback={<RouteLoadingFallback />}>
-                  <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/catalog" element={<CatalogPage />} />
-                    <Route path="/categories/:slug" element={<CatalogPage />} />
-                    <Route
-                      path="/products/:slug"
-                      element={<ProductDetailPage />}
-                    />
-                    <Route path="/search" element={<SearchPage />} />
-                    <Route path="/cart" element={<CartPage />} />
-                    <Route path="/checkout" element={<CheckoutPage />} />
-                    <Route path="/orders" element={<OrdersPage />} />
-                    <Route path="/orders/:id" element={<OrderDetailPage />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<LoginPage />} />
-                    <Route path="/account" element={<AccountPage />} />
-                    <Route path="/wholesale" element={<WholesalePage />} />
-                    <Route path="/privacy" element={<PrivacyPolicyPage />} />
-                    <Route path="/terms" element={<TermsPage />} />
-                    <Route path="/delete-account" element={<DeleteAccountPage />} />
-                    <Route path="/admin" element={<AdminDashboardPage />} />
-                    <Route
-                      path="/admin/products"
-                      element={<AdminProductsPage />}
-                    />
-                    <Route path="/admin/orders" element={<AdminOrdersPage />} />
-                    <Route
-                      path="/admin/customers"
-                      element={<AdminCustomersPage />}
-                    />
-                    <Route
-                      path="/admin/wholesale"
-                      element={<AdminCustomersPage defaultTab="wholesale" />}
-                    />
-                    <Route
-                      path="/admin/catalog"
-                      element={<AdminCatalogMetaPage />}
-                    />
-                    <Route
-                      path="/admin/settings"
-                      element={<AdminSettingsPage />}
-                    />
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                  </Routes>
-                </Suspense>
-              </Layout>
-            </BrowserRouter>
-          </CartProvider>
-        </AuthProvider>
-      </DeliveryProvider>
+      <ThemeLanguageProvider>
+        <DeliveryProvider>
+          <AuthProvider>
+            <CartProvider>
+              <BrowserRouter>
+                <NativeBackButtonBridge />
+                <Layout>
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <Routes>
+                      <Route path="/" element={<HomePage />} />
+                      <Route path="/catalog" element={<CatalogPage />} />
+                      <Route path="/categories/:slug" element={<CatalogPage />} />
+                      <Route
+                        path="/products/:slug"
+                        element={<ProductDetailPage />}
+                      />
+                      <Route path="/search" element={<SearchPage />} />
+                      <Route path="/assistant" element={<AiAssistantPage />} />
+                      <Route path="/cart" element={<CartPage />} />
+                      <Route path="/checkout" element={<CheckoutPage />} />
+                      <Route path="/orders" element={<OrdersPage />} />
+                      <Route path="/orders/:id" element={<OrderDetailPage />} />
+                      <Route path="/orders/:id/invoice" element={<OrderInvoicePage />} />
+                      <Route path="/login" element={<LoginPage />} />
+                      <Route path="/register" element={<LoginPage />} />
+                      <Route path="/account" element={<AccountPage />} />
+                      <Route path="/wholesale" element={<WholesalePage />} />
+                      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                      <Route path="/terms" element={<TermsPage />} />
+                      <Route path="/delete-account" element={<DeleteAccountPage />} />
+                      <Route path="/admin" element={<AdminDashboardPage />} />
+                      <Route
+                        path="/admin/products"
+                        element={<AdminProductsPage />}
+                      />
+                      <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                      <Route
+                        path="/admin/customers"
+                        element={<AdminCustomersPage />}
+                      />
+                      <Route
+                        path="/admin/wholesale"
+                        element={<AdminCustomersPage defaultTab="wholesale" />}
+                      />
+                      <Route
+                        path="/admin/catalog"
+                        element={<AdminCatalogMetaPage />}
+                      />
+                      <Route
+                        path="/admin/settings"
+                        element={<AdminSettingsPage />}
+                      />
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                    </Routes>
+                  </Suspense>
+                </Layout>
+              </BrowserRouter>
+            </CartProvider>
+          </AuthProvider>
+        </DeliveryProvider>
+      </ThemeLanguageProvider>
     </ErrorBoundary>
   );
 }

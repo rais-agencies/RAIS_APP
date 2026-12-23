@@ -533,8 +533,13 @@ export function CartPage() {
                       </div>
                     )}
                     <div className="flex justify-between text-xs text-slate-500">
-                      <dt>Taxes (GST)</dt>
-                      <dd>Inclusive per HSN</dd>
+                      <dt>Included Taxes (GST per HSN)</dt>
+                      <dd className="font-semibold text-[#070A11]">
+                        {summaryTotals.includedTaxPaise !== undefined &&
+                        summaryTotals.includedTaxPaise > 0
+                          ? formatPaiseToInr(summaryTotals.includedTaxPaise)
+                          : "Inclusive per HSN"}
+                      </dd>
                     </div>
                     <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-[#070A11]">
                       <dt>

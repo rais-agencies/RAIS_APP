@@ -5,6 +5,7 @@ import type {
   AdminDashboardSummary,
   AdminDeliveryConfig,
   AdminProductRecord,
+  AssistantChatResponse,
   AuthUser,
   BusinessType,
   CartSummaryResponse,
@@ -15,14 +16,21 @@ import type {
   CatalogTagFilter,
   CategorySummary,
   CustomerAddress,
+  CustomerPriceGroup,
   DeliveryCheckResult,
   FulfilmentType,
   OrderDetail,
+  OrderInvoiceData,
+  OrderReturnRequestItem,
   OrderSummary,
+  PersonalizedStorefrontResponse,
   PincodeQuickOption,
+  PreferredLanguage,
   ProductDetail,
+  PromotionCampaign,
   SearchSuggestionsResponse,
   StorefrontHomeResponse,
+  UserNotificationItem,
   WholesaleApplicationSummary,
 } from "@rais/shared";
 
@@ -56,6 +64,8 @@ export interface CatalogFilterInput {
   availability?: CatalogAvailabilityFilter;
   minPrice?: number;
   maxPrice?: number;
+  deliverableOnly?: boolean;
+  pincode?: string;
   sort?: CatalogSortOption;
   page?: number;
   limit?: number;
@@ -214,6 +224,12 @@ function buildCatalogSearchParams(params: CatalogFilterInput): string {
   if (params.maxPrice !== undefined && !Number.isNaN(params.maxPrice)) {
     search.set("maxPrice", String(params.maxPrice));
   }
+  if (params.deliverableOnly) {
+    search.set("deliverableOnly", "true");
+  }
+  if (params.pincode && /^[1-9][0-9]{5}$/.test(params.pincode.trim())) {
+    search.set("pincode", params.pincode.trim());
+  }
   if (params.sort) search.set("sort", params.sort);
   if (params.page && params.page > 1) search.set("page", String(params.page));
   if (params.limit) search.set("limit", String(params.limit));
@@ -327,7 +343,7 @@ export async function registerUser(input: {
   email?: string;
   phone?: string;
   password: string;
-  preferredLanguage?: "en" | "te";
+  preferredLanguage?: PreferredLanguage;
 }): Promise<AuthSessionPayload> {
   const res = await requestJson<AuthSessionPayload>("/api/v1/auth/register", {
     method: "POST",
@@ -365,8 +381,11 @@ export function fetchMyAccount(): Promise<AccountProfileResponse> {
 
 export function updateMyProfile(input: {
   fullName: string;
-  preferredLanguage?: "en" | "te";
-}): Promise<{ fullName: string; preferredLanguage: "en" | "te" }> {
+  preferredLanguage?: PreferredLanguage;
+  themeMode?: "light" | "dark";
+  notifOrders?: boolean;
+  notifOffers?: boolean;
+}): Promise<{ fullName: string; preferredLanguage: PreferredLanguage }> {
   return requestJson("/api/v1/me", {
     method: "PATCH",
     body: JSON.stringify(input),
@@ -1071,4 +1090,182 @@ export function formatPaiseToInr(paise: number): string {
     currency: "INR",
     maximumFractionDigits: paise % 100 === 0 ? 0 : 2,
   }).format(paise / 100);
+}
+
+// --- NEXUS Extensions: Promotions, Personalized Feed, AI Assistant, Visual Search, Notifications, Invoices & Returns ---
+
+export function fetchStorefrontPromotions(): Promise<{
+  items: PromotionCampaign[];
+}> {
+  return requestJson("/api/v1/storefront/promotions");
+}
+
+export function fetchPersonalizedStorefront(
+  pincode?: string | null,
+): Promise<PersonalizedStorefrontResponse> {
+  const qs =
+    pincode && /^[1-9][0-9]{5}$/.test(pincode.trim())
+      ? `?pincode=${encodeURIComponent(pincode.trim())}`
+      : "";
+  return requestJson<PersonalizedStorefrontResponse>(
+    `/api/v1/storefront/personalized${qs}`,
+  );
+}
+
+export function sendAssistantChat(input: {
+  message: string;
+  pincode?: string | null;
+  sessionKey?: string;
+}): Promise<AssistantChatResponse> {
+  return requestJson<AssistantChatResponse>("/api/v1/assistant/chat", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function runVisualProductSearch(input: {
+  imageBase64?: string;
+  hint?: string;
+}): Promise<{
+  aiVisionAvailable: boolean;
+  extractedKeywords: string[];
+  note: string;
+  items: CatalogPreviewItem[];
+}> {
+  return requestJson("/api/v1/catalog/visual-search", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchMyNotifications(): Promise<{
+  items: UserNotificationItem[];
+  unreadCount: number;
+}> {
+  return requestJson("/api/v1/me/notifications");
+}
+
+export function markNotificationRead(id?: string): Promise<{ updated: boolean }> {
+  return requestJson("/api/v1/me/notifications/read", {
+    method: "PATCH",
+    body: JSON.stringify(id ? { id } : {}),
+  });
+}
+
+export function recordRecentlyViewedItem(
+  productId: string,
+): Promise<{ recorded: boolean }> {
+  return requestJson(
+    `/api/v1/me/recently-viewed/${encodeURIComponent(productId)}`,
+    { method: "POST" },
+  );
+}
+
+export function fetchOrderInvoice(orderId: string): Promise<OrderInvoiceData> {
+  return requestJson<OrderInvoiceData>(
+    `/api/v1/orders/${encodeURIComponent(orderId)}/invoice`,
+  );
+}
+
+export function submitOrderReturnRequest(
+  orderId: string,
+  input: { reason: string; details?: string },
+): Promise<OrderReturnRequestItem> {
+  return requestJson<OrderReturnRequestItem>(
+    `/api/v1/orders/${encodeURIComponent(orderId)}/return-request`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+// Admin NEXUS endpoints
+export function fetchAdminPromotions(): Promise<{
+  items: PromotionCampaign[];
+}> {
+  return requestJson("/api/v1/admin/promotions");
+}
+
+export function createAdminPromotion(input: {
+  title: string;
+  subtitle: string;
+  badgeText?: string;
+  imageUrl?: string | null;
+  targetUrl?: string;
+  ctaLabel?: string;
+  termsText?: string;
+  fulfilmentScope?: "ALL" | "NATIONAL_PACKAGING" | "LOCAL_FROZEN";
+  endsAt?: string | null;
+}): Promise<{ id: string }> {
+  return requestJson("/api/v1/admin/promotions", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function toggleAdminPromotion(
+  id: string,
+): Promise<{ id: string; isActive: boolean }> {
+  return requestJson(`/api/v1/admin/promotions/${encodeURIComponent(id)}/toggle`, {
+    method: "PATCH",
+  });
+}
+
+export function fetchAdminPriceGroups(): Promise<{
+  items: CustomerPriceGroup[];
+}> {
+  return requestJson("/api/v1/admin/price-groups");
+}
+
+export function createAdminPriceGroup(input: {
+  code: string;
+  name: string;
+  description?: string;
+  defaultDiscountPct: number;
+}): Promise<{ id: string; code: string }> {
+  return requestJson("/api/v1/admin/price-groups", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function assignAdminCustomerPriceGroup(
+  userId: string,
+  priceGroupId: string | null,
+): Promise<{ userId: string; priceGroupId: string | null }> {
+  return requestJson(
+    `/api/v1/admin/customers/${encodeURIComponent(userId)}/price-group`,
+    {
+      method: "POST",
+      body: JSON.stringify({ priceGroupId }),
+    },
+  );
+}
+
+export function fetchAdminReturns(): Promise<{
+  items: OrderReturnRequestItem[];
+}> {
+  return requestJson("/api/v1/admin/returns");
+}
+
+export function updateAdminReturnStatus(
+  id: string,
+  input: { status: "APPROVED" | "REJECTED" | "COMPLETED"; adminNotes?: string },
+): Promise<{ id: string; status: string }> {
+  return requestJson(`/api/v1/admin/returns/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function uploadAdminProductImage(input: {
+  filename?: string;
+  mimeType: string;
+  base64Data: string;
+}): Promise<{ key: string; imageUrl: string }> {
+  return requestJson("/api/v1/admin/upload-image", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }

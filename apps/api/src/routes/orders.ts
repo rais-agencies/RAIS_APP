@@ -9,6 +9,10 @@ import {
   listUserOrders,
   reorderToCart,
 } from "../services/orders";
+import {
+  buildOrderInvoice,
+  createOrderReturnRequest,
+} from "../services/nexus";
 import type { AppEnv } from "../types";
 
 export const orderRoutes = new Hono<AppEnv>();
@@ -128,6 +132,56 @@ orderRoutes.post("/:id/reorder", async (c) => {
         error: error instanceof Error ? error.message : "Reorder failed",
       },
       404,
+    );
+  }
+});
+
+orderRoutes.get("/:id/invoice", async (c) => {
+  const auth = c.get("auth")!;
+  const orderId = c.req.param("id");
+  const invoice = await buildOrderInvoice(c.env.DB, orderId, auth);
+  if (!invoice) {
+    return c.json({ ok: false, error: "Invoice not found" }, 404);
+  }
+  return c.json({ ok: true, data: invoice });
+});
+
+const returnReqSchema = z.object({
+  reason: z.string().trim().min(4).max(120),
+  details: z.string().trim().max(400).optional(),
+});
+
+orderRoutes.post("/:id/return-request", async (c) => {
+  const auth = c.get("auth")!;
+  const orderId = c.req.param("id");
+  const body = await c.req.json().catch(() => null);
+  const parsed = returnReqSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json(
+      {
+        ok: false,
+        error: parsed.error.issues[0]?.message ?? "Provide a valid return reason",
+      },
+      400,
+    );
+  }
+  try {
+    const created = await createOrderReturnRequest(
+      c.env.DB,
+      orderId,
+      auth.user.id,
+      parsed.data.reason,
+      parsed.data.details,
+    );
+    return c.json({ ok: true, data: created }, 201);
+  } catch (error) {
+    return c.json(
+      {
+        ok: false,
+        error:
+          error instanceof Error ? error.message : "Return request failed",
+      },
+      400,
     );
   }
 });

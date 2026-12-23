@@ -1,0 +1,94 @@
+import type { PreferredLanguage } from "./types";
+
+export const LANGUAGE_LABELS: Record<PreferredLanguage, string> = {
+  en: "English",
+  te: "తెలుగు",
+  hi: "हिन्दी",
+};
+
+export interface UiDictionary {
+  navHome: string;
+  navExplore: string;
+  navAssistant: string;
+  navCart: string;
+  navAccount: string;
+  navWishlist: string;
+  shopByCategory: string;
+  searchPlaceholder: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  shopPackaging: string;
+  shopFrozen: string;
+  frozenZoneTag: string;
+  packagingZoneTag: string;
+  addToCart: string;
+  addedToCart: string;
+  aiWelcomeTitle: string;
+  aiInputPlaceholder: string;
+}
+
+export const UI_TRANSLATIONS: Record<PreferredLanguage, UiDictionary> = {
+  en: {
+    navHome: "Home",
+    navExplore: "Explore",
+    navAssistant: "AI Help",
+    navCart: "Cart",
+    navAccount: "Account",
+    navWishlist: "Wishlist",
+    shopByCategory: "Shop by Category",
+    searchPlaceholder: "Search products, brands or ask anything...",
+    heroTitle: "Everything Your Food Business Needs.",
+    heroSubtitle:
+      "Pan-India corrugated packaging paired with -18°C frozen snacks, fries & dairy delivered within 50 km of Rayachoty.",
+    shopPackaging: "Shop Packaging",
+    shopFrozen: "Shop Frozen Foods",
+    frozenZoneTag: "50 km Frozen",
+    packagingZoneTag: "Pan-India",
+    addToCart: "Add to Cart",
+    addedToCart: "Added",
+    aiWelcomeTitle: "RAIS Shopping Companion",
+    aiInputPlaceholder: "Ask for fries, momos, cafe boxes, or under ₹500...",
+  },
+  te: {
+    navHome: "హోమ్",
+    navExplore: "కేటగిరీలు",
+    navAssistant: "AI సహాయం",
+    navCart: "కార్ట్",
+    navAccount: "ఖాతా",
+    navWishlist: "కోరికల జాబితా",
+    shopByCategory: "వర్గాల వారీగా షాపింగ్",
+    searchPlaceholder: "వస్తువులు, బ్రాండ్లు లేదా ఏదైనా వెతకండి...",
+    heroTitle: "మీ ఫుడ్ బిజినెస్‌కు కావలసినవన్నీ ఒకే చోట.",
+    heroSubtitle:
+      "భారతదేశం అంతటా ప్యాకేజింగ్ మరియు రాయచోటి చుట్టుపక్కల 50 కి.మీ పరిధిలో -18°C ఫ్రోజెన్ ఫుడ్ డెలివరీ.",
+    shopPackaging: "ప్యాకేజింగ్ చూడండి",
+    shopFrozen: "ఫ్రోజెన్ ఫుడ్ చూడండి",
+    frozenZoneTag: "50 కి.మీ ఫ్రోజెన్",
+    packagingZoneTag: "దేశవ్యాప్తంగా",
+    addToCart: "కార్ట్‌లో వేయండి",
+    addedToCart: "జోడించబడింది",
+    aiWelcomeTitle: "RAIS AI షాపింగ్ సహాయకుడు",
+    aiInputPlaceholder: "ఫ్రెంచ్ ఫ్రైస్, మోమోస్, బాక్సులు లేదా ₹500 లోపు అడగండి...",
+  },
+  hi: {
+    navHome: "होम",
+    navExplore: "खोजें",
+    navAssistant: "AI सहायक",
+    navCart: "कार्ट",
+    navAccount: "खाता",
+    navWishlist: "पसंदीदा",
+    shopByCategory: "श्रेणी के अनुसार खरीदें",
+    searchPlaceholder: "प्रोडक्ट्स, ब्रांड खोजें या कुछ भी पूछें...",
+    heroTitle: "आपके फ़ूड बिज़नेस की हर ज़रूरत एक जगह।",
+    heroSubtitle:
+      "पूरे भारत में फूड पैकेजिंग और रायचोटी के 50 किमी दायरे में -18°C फ्रोज़न फूड डिलीवरी।",
+    shopPackaging: "पैकेजिंग देखें",
+    shopFrozen: "फ्रोज़न फूड देखें",
+    frozenZoneTag: "50 किमी फ्रोज़न",
+    packagingZoneTag: "पैन-इंडिया",
+    addToCart: "कार्ट में जोड़ें",
+    addedToCart: "जुड़ गया",
+    aiWelcomeTitle: "RAIS शॉपिंग सहायक",
+    aiInputPlaceholder: "फ्राइज़, मोमोज़, कैफ़े बॉक्स या ₹500 के अंदर पूछें...",
+  },
+};

@@ -13,7 +13,7 @@ import type {
   StorefrontHomeResponse,
   WholesaleBulkSlab,
 } from "@rais/shared";
-import { getDeliverySettings } from "./delivery";
+import { checkDeliveryByPincode, getDeliverySettings } from "./delivery";
 
 export interface ViewerPricingContext {
   wholesaleApproved: boolean;
@@ -80,12 +80,64 @@ interface ProductRow {
   promo_price_paise: number | null;
   wholesale_price_paise?: number | null;
   wholesale_promo_price_paise?: number | null;
+  variant_group_id?: string | null;
+  variant_label?: string | null;
+  hsn_code?: string | null;
+  gst_rate_bps?: number | null;
   stock_qty: number | null;
   reserved_qty: number | null;
 }
 
+const SYNONYM_FALLBACK_MAP: Record<string, string[]> = {
+  chips: ["french fries", "potato"],
+  "finger chips": ["french fries", "6mm", "9mm"],
+  dumplings: ["momos", "momo"],
+  clamshell: ["burger box", "4x4", "5x5"],
+  "takeaway box": ["pizza box", "burger box", "container", "bucket"],
+  cheese: ["mozzarella", "slice", "cheesy", "paneer"],
+  mayo: ["mayonnaise", "dip", "spread"],
+  mocktail: ["mojito", "syrup", "crush"],
+  "wrapping paper": ["butter paper", "ogr", "tissue"],
+  fish: ["seafood", "prawns", "fish fingers"],
+  icecream: ["ice cream", "tub", "vanilla", "chocolate"],
+};
+
+async function resolveExpandedSearchTerms(
+  db: D1Database,
+  rawQuery?: string,
+): Promise<string[]> {
+  const q = rawQuery?.trim().toLowerCase() ?? "";
+  if (!q) return [];
+  const terms = new Set<string>([q]);
+
+  for (const [key, canonical] of Object.entries(SYNONYM_FALLBACK_MAP)) {
+    if (q.includes(key)) {
+      for (const c of canonical) terms.add(c);
+    }
+  }
+
+  try {
+    const { results } = await db
+      .prepare(`SELECT term, canonical_terms_csv FROM search_synonyms`)
+      .all<{ term: string; canonical_terms_csv: string }>();
+    for (const row of results ?? []) {
+      if (q.includes(row.term.toLowerCase())) {
+        for (const t of row.canonical_terms_csv.split(",")) {
+          const clean = t.trim().toLowerCase();
+          if (clean) terms.add(clean);
+        }
+      }
+    }
+  } catch {
+    // Fallback map above stands
+  }
+
+  return Array.from(terms).slice(0, 6);
+}
+
 export interface CatalogQueryParams {
   q?: string;
+  expandedTerms?: string[];
   fulfilment?: FulfilmentType | "ALL";
   categorySlug?: string;
   brandSlug?: string;
@@ -93,6 +145,8 @@ export interface CatalogQueryParams {
   availability?: CatalogAvailabilityFilter;
   minPricePaise?: number;
   maxPricePaise?: number;
+  deliverableOnly?: boolean;
+  pincode?: string;
   sort?: CatalogSortOption;
   page?: number;
   limit?: number;
@@ -112,6 +166,7 @@ function getProductSelectAndJoins(viewer: ViewerPricingContext): {
     b.description AS brand_description, b.is_featured AS brand_is_featured,
     p.short_description, p.description, p.specifications_json,
     p.pack_size, p.unit, p.weight_grams, p.min_order_qty, p.carton_quantity,
+    p.variant_group_id, p.variant_label, p.hsn_code, p.gst_rate_bps,
     p.is_sample_placeholder, p.is_featured, p.is_best_seller, p.is_new_arrival,
     p.is_temporarily_unavailable,
     pi.image_url, pi.is_placeholder,
@@ -214,6 +269,10 @@ function mapProductRow(
     pricingStatus: hasRetailPrice ? "CONFIGURED" : "PENDING_ADMIN_ENTRY",
     retailPricePaise: hasRetailPrice ? row.retail_price_paise : null,
     promoPricePaise: hasRetailPrice ? row.promo_price_paise : null,
+    variantGroupId: row.variant_group_id ?? null,
+    variantLabel: row.variant_label ?? null,
+    hsnCode: row.hsn_code ?? null,
+    gstRateBps: Number(row.gst_rate_bps ?? 0),
     stockStatus,
   };
 
@@ -290,11 +349,19 @@ function buildCatalogFilterSql(filters: CatalogQueryParams): {
   }
 
   if (filters.q && filters.q.trim().length > 0) {
-    const pattern = `%${filters.q.trim()}%`;
-    conditions.push(
-      "(p.name LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR c.name LIKE ? OR COALESCE(b.name, '') LIKE ? OR p.sku LIKE ?)",
-    );
-    bindings.push(pattern, pattern, pattern, pattern, pattern, pattern);
+    const terms =
+      filters.expandedTerms && filters.expandedTerms.length > 0
+        ? filters.expandedTerms
+        : [filters.q.trim()];
+    const perTermClauses: string[] = [];
+    for (const term of terms) {
+      const pattern = `%${term}%`;
+      perTermClauses.push(
+        "(p.name LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR c.name LIKE ? OR COALESCE(b.name, '') LIKE ? OR p.sku LIKE ?)",
+      );
+      bindings.push(pattern, pattern, pattern, pattern, pattern, pattern);
+    }
+    conditions.push(`(${perTermClauses.join(" OR ")})`);
   }
 
   return {
@@ -486,15 +553,81 @@ export async function queryCatalogPage(
   const limit = Math.min(Math.max(filters.limit ?? 12, 1), 48);
   const offset = (page - 1) * limit;
 
-  const { selectCols, joinsSql, joinBindings } = getProductSelectAndJoins(viewer);
-  const { whereClause, bindings } = buildCatalogFilterSql(filters);
-  const orderBy = getOrderBySql(filters.sort);
+  const effectiveFilters: CatalogQueryParams = { ...filters };
+  if (filters.q && !filters.expandedTerms) {
+    effectiveFilters.expandedTerms = await resolveExpandedSearchTerms(
+      db,
+      filters.q,
+    );
+  }
 
-  const countSql = `
-    SELECT COUNT(*) AS total
-    ${joinsSql}
-    WHERE ${whereClause}
-  `;
+  if (
+    effectiveFilters.deliverableOnly &&
+    effectiveFilters.pincode &&
+    /^[1-9][0-9]{5}$/.test(effectiveFilters.pincode.trim())
+  ) {
+    const check = await checkDeliveryByPincode(
+      db,
+      effectiveFilters.pincode.trim(),
+    ).catch(() => null);
+    if (check && !check.frozen.eligible) {
+      if (effectiveFilters.fulfilment === "LOCAL_FROZEN") {
+        const [categories, brands] = await Promise.all([
+          listActiveCategoriesWithCounts(db),
+          listActiveBrandsWithCounts(db),
+        ]);
+        return {
+          items: [],
+          pagination: { page: 1, limit, total: 0, totalPages: 1 },
+          facets: {
+            categories,
+            brands,
+            fulfilmentCounts: { all: 0, packaging: 0, frozen: 0 },
+          },
+        };
+      }
+      effectiveFilters.fulfilment = "NATIONAL_PACKAGING";
+    }
+  }
+
+  const { selectCols, joinsSql, joinBindings } = getProductSelectAndJoins(viewer);
+  let { whereClause, bindings } = buildCatalogFilterSql(effectiveFilters);
+  const orderBy = getOrderBySql(effectiveFilters.sort);
+
+  let countRow = await db
+    .prepare(
+      `SELECT COUNT(*) AS total
+       ${joinsSql}
+       WHERE ${whereClause}`,
+    )
+    .bind(...joinBindings, ...bindings)
+    .first<{ total: number }>();
+
+  if (Number(countRow?.total ?? 0) === 0 && filters.q && filters.q.trim().length >= 4) {
+    const prefixTokens = filters.q
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length >= 4)
+      .map((w) => w.slice(0, 3))
+      .slice(0, 3);
+    if (prefixTokens.length > 0) {
+      const relaxed = buildCatalogFilterSql({
+        ...effectiveFilters,
+        expandedTerms: prefixTokens,
+      });
+      whereClause = relaxed.whereClause;
+      bindings = relaxed.bindings;
+      countRow = await db
+        .prepare(
+          `SELECT COUNT(*) AS total
+           ${joinsSql}
+           WHERE ${whereClause}`,
+        )
+        .bind(...joinBindings, ...bindings)
+        .first<{ total: number }>();
+    }
+  }
 
   const itemsSql = `
     SELECT ${selectCols}
@@ -504,33 +637,28 @@ export async function queryCatalogPage(
     LIMIT ? OFFSET ?
   `;
 
-  const [countRow, itemsRes, categories, brands, fulfilmentRow] =
-    await Promise.all([
-      db
-        .prepare(countSql)
-        .bind(...joinBindings, ...bindings)
-        .first<{ total: number }>(),
-      db
-        .prepare(itemsSql)
-        .bind(...joinBindings, ...bindings, limit, offset)
-        .all<ProductRow>(),
-      listActiveCategoriesWithCounts(db),
-      listActiveBrandsWithCounts(db),
-      db
-        .prepare(
-          `SELECT
-            COUNT(*) AS all_count,
-            SUM(CASE WHEN fulfilment_type = 'NATIONAL_PACKAGING' THEN 1 ELSE 0 END) AS packaging_count,
-            SUM(CASE WHEN fulfilment_type = 'LOCAL_FROZEN' THEN 1 ELSE 0 END) AS frozen_count
-           FROM products
-           WHERE is_active = 1 AND is_sample_placeholder = 0`,
-        )
-        .first<{
-          all_count: number;
-          packaging_count: number | null;
-          frozen_count: number | null;
-        }>(),
-    ]);
+  const [itemsRes, categories, brands, fulfilmentRow] = await Promise.all([
+    db
+      .prepare(itemsSql)
+      .bind(...joinBindings, ...bindings, limit, offset)
+      .all<ProductRow>(),
+    listActiveCategoriesWithCounts(db),
+    listActiveBrandsWithCounts(db),
+    db
+      .prepare(
+        `SELECT
+          COUNT(*) AS all_count,
+          SUM(CASE WHEN fulfilment_type = 'NATIONAL_PACKAGING' THEN 1 ELSE 0 END) AS packaging_count,
+          SUM(CASE WHEN fulfilment_type = 'LOCAL_FROZEN' THEN 1 ELSE 0 END) AS frozen_count
+         FROM products
+         WHERE is_active = 1 AND is_sample_placeholder = 0`,
+      )
+      .first<{
+        all_count: number;
+        packaging_count: number | null;
+        frozen_count: number | null;
+      }>(),
+  ]);
 
   const total = Number(countRow?.total ?? 0);
   const totalPages = Math.max(Math.ceil(total / limit), 1);
@@ -664,6 +792,36 @@ export async function getProductDetailBySlug(
     ],
   );
   const mapped = mappedWithSlabs ?? mapProductRow(row, viewer);
+
+  let variantSiblings: ProductDetail["variants"] = [];
+  if (row.variant_group_id) {
+    try {
+      const { results: varRows } = await db
+        .prepare(
+          `SELECT ${selectCols}
+           ${joinsSql}
+           WHERE p.variant_group_id = ? AND p.is_active = 1
+           ORDER BY p.weight_grams ASC, p.name ASC`,
+        )
+        .bind(...joinBindings, row.variant_group_id)
+        .all<ProductRow>();
+
+      variantSiblings = (varRows ?? []).map((vr) => {
+        const mv = mapProductRow(vr, viewer);
+        return {
+          id: mv.id,
+          name: mv.name,
+          slug: mv.slug,
+          variantLabel: mv.variantLabel || mv.packSize,
+          retailPricePaise: mv.retailPricePaise,
+          promoPricePaise: mv.promoPricePaise,
+          stockStatus: mv.stockStatus,
+        };
+      });
+    } catch {
+      variantSiblings = [];
+    }
+  }
   const images: ProductImageItem[] = imageRows.map((img) => ({
     id: img.id,
     imageUrl: img.image_url,
@@ -717,6 +875,7 @@ export async function getProductDetailBySlug(
         : null,
     wholesaleAccess,
     relatedItems: relatedWithSlabs,
+    variants: variantSiblings,
   };
 }
 

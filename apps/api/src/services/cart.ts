@@ -1,5 +1,6 @@
 import {
   calculateFrozenDeliveryPaise,
+  calculateIncludedGstPaise,
   calculatePackagingShippingPaise,
   evaluateFrozenZone,
   type AppliedCouponView,
@@ -76,6 +77,34 @@ export async function resolveUnitPriceForViewer(
           wholesaleRow.promo_price_paise ?? wholesaleRow.unit_price_paise,
         pricingTierApplied: "WHOLESALE",
       };
+    }
+
+    // Check Customer Price Group tier if user belongs to a named partner group
+    try {
+      const groupRow = await db
+        .prepare(
+          `SELECT pp.unit_price_paise, pp.promo_price_paise
+           FROM user_price_group_members m
+           INNER JOIN customer_price_groups g ON g.id = m.price_group_id AND g.is_active = 1
+           INNER JOIN product_prices pp ON pp.price_group_id = g.id
+           WHERE m.user_id = ?
+             AND pp.product_id = ?
+             AND pp.min_qty <= ?
+             AND pp.is_active = 1
+           ORDER BY pp.min_qty DESC
+           LIMIT 1`,
+        )
+        .bind(viewer.userId ?? "", productId, quantity)
+        .first<{ unit_price_paise: number; promo_price_paise: number | null }>();
+
+      if (groupRow && groupRow.unit_price_paise > 0) {
+        return {
+          unitPricePaise: groupRow.promo_price_paise ?? groupRow.unit_price_paise,
+          pricingTierApplied: "WHOLESALE",
+        };
+      }
+    } catch {
+      // Price groups optional in unit test mocks
     }
   }
 
@@ -244,6 +273,8 @@ interface CartJoinedRow {
   is_active: number;
   is_sample_placeholder: number;
   image_url: string | null;
+  hsn_code?: string | null;
+  gst_rate_bps?: number | null;
   stock_qty: number | null;
   reserved_qty: number | null;
 }
@@ -397,6 +428,7 @@ export async function evaluateCartSummary(
         frozenDeliveryPaise: 0,
         shippingPaise: 0,
         taxPaise: 0,
+        includedTaxPaise: 0,
         grandTotalPaise: 0,
         checkoutAllowedAll: false,
         checkoutPackagingOnlyAllowed: false,
@@ -412,6 +444,7 @@ export async function evaluateCartSummary(
          ci.quantity,
          p.sku, p.name, p.slug, p.fulfilment_type,
          p.pack_size, p.unit, p.weight_grams, p.min_order_qty,
+         p.hsn_code, p.gst_rate_bps,
          p.is_temporarily_unavailable, p.is_active, p.is_sample_placeholder,
          pi.image_url,
          inv.stock_qty, inv.reserved_qty
@@ -440,6 +473,11 @@ export async function evaluateCartSummary(
         ? Math.max(0, row.stock_qty - (row.reserved_qty ?? 0))
         : 0;
     const lineTotalPaise = resolvedPrice.unitPricePaise * row.quantity;
+    const gstRateBps = Number(row.gst_rate_bps ?? 0);
+    const includedTaxPaise = calculateIncludedGstPaise(
+      lineTotalPaise,
+      gstRateBps,
+    );
 
     const itemView: CartItemView = {
       id: row.cart_item_id,
@@ -460,6 +498,9 @@ export async function evaluateCartSummary(
       availableStock,
       isTemporarilyUnavailable: row.is_temporarily_unavailable === 1,
       isSampleListing: row.is_sample_placeholder === 1,
+      gstRateBps,
+      hsnCode: row.hsn_code ?? null,
+      includedTaxPaise,
     };
 
     const targetGroup =
@@ -603,7 +644,14 @@ export async function evaluateCartSummary(
     ? 0
     : frozenGroup.deliveryChargePaise;
   const shippingPaise = packagingShippingPaise + frozenDeliveryPaise;
-  const taxPaise = 0; // Product unit prices are GST-inclusive display rates until Stage 5 tax breakdown mode
+  const taxPaise = 0; // Product unit prices are GST-inclusive display rates
+  const activeCartItems = params.packagingOnly
+    ? packagingGroup.items
+    : [...packagingGroup.items, ...frozenGroup.items];
+  const includedTaxPaise = activeCartItems.reduce(
+    (sum, item) => sum + (item.includedTaxPaise ?? 0),
+    0,
+  );
   const grandTotalPaise = Math.max(0, subtotalPaise - discountPaise + shippingPaise + taxPaise);
 
   const hasPackaging = packagingGroup.items.length > 0;
@@ -633,6 +681,7 @@ export async function evaluateCartSummary(
       frozenDeliveryPaise,
       shippingPaise,
       taxPaise,
+      includedTaxPaise,
       grandTotalPaise,
       checkoutAllowedAll,
       checkoutPackagingOnlyAllowed,

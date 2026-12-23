@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
+  AlertTriangle,
   CheckCircle2,
   ChevronRight,
+  FileText,
   MapPin,
   Package,
   RotateCcw,
@@ -25,7 +27,16 @@ import {
   fetchOrderDetail,
   formatPaiseToInr,
   reorderOrderRequest,
+  submitOrderReturnRequest,
 } from "../lib/api";
+
+const ORDER_STEPS = [
+  { key: "PENDING", label: "Placed" },
+  { key: "CONFIRMED", label: "Confirmed" },
+  { key: "PROCESSING", label: "Packed" },
+  { key: "PARTIALLY_DISPATCHED", label: "Dispatched" },
+  { key: "COMPLETED", label: "Delivered" },
+] as const;
 
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +51,13 @@ export function OrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
+  const [returnReason, setReturnReason] = useState("Damaged packaging / leak");
+  const [returnDetails, setReturnDetails] = useState("");
+  const [submittingReturn, setSubmittingReturn] = useState(false);
+  const [returnBanner, setReturnBanner] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!loadingAuth && !user) {
@@ -66,6 +84,32 @@ export function OrderDetailPage() {
       navigate("/cart");
     } finally {
       setReordering(false);
+    }
+  };
+
+  const handleReturnSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!order) return;
+    setSubmittingReturn(true);
+    setReturnBanner(null);
+    try {
+      await submitOrderReturnRequest(order.id, {
+        reason: returnReason.trim(),
+        details: returnDetails.trim() || undefined,
+      });
+      setReturnDetails("");
+      setReturnBanner({
+        type: "ok",
+        text: "Return / damage claim recorded. RAIS support will review and notify you shortly.",
+      });
+    } catch (err) {
+      setReturnBanner({
+        type: "err",
+        text:
+          err instanceof Error ? err.message : "Could not submit return request",
+      });
+    } finally {
+      setSubmittingReturn(false);
     }
   };
 
@@ -145,16 +189,64 @@ export function OrderDetailPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          disabled={reordering}
-          onClick={handleReorder}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-xs font-bold text-[#070A11] hover:bg-[#f0c75a] cursor-pointer"
-        >
-          <RotateCcw className="h-4 w-4" />
-          {reordering ? "Adding to Cart..." : "Reorder Items"}
-        </button>
+        <div className="flex flex-wrap gap-2.5">
+          <Link
+            to={`/orders/${order.id}/invoice`}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/10"
+          >
+            <FileText className="h-4 w-4 text-[#E5B842]" />
+            GST Invoice
+          </Link>
+          <button
+            type="button"
+            disabled={reordering}
+            onClick={handleReorder}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-xs font-bold text-[#070A11] hover:bg-[#f0c75a] cursor-pointer"
+          >
+            <RotateCcw className="h-4 w-4" />
+            {reordering ? "Adding to Cart..." : "Reorder Items"}
+          </button>
+        </div>
       </div>
+
+      {/* Live Order Lifecycle Stepper */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-5">
+        {order.status === "CANCELLED" || order.status === "REFUNDED" ? (
+          <div className="text-xs font-bold text-rose-700">
+            Order status: {formatOrderStatus(order.status)}
+          </div>
+        ) : (
+          (() => {
+            const activeIdx = Math.max(
+              0,
+              ORDER_STEPS.findIndex((s) => s.key === order.status),
+            );
+            return (
+              <ol className="grid grid-cols-5 gap-2">
+                {ORDER_STEPS.map((st, idx) => {
+                  const done = idx <= activeIdx;
+                  return (
+                    <li key={st.key} className="space-y-1.5 text-center">
+                      <div
+                        className={`mx-auto h-2 w-full rounded-full ${
+                          done ? "bg-[#E5B842]" : "bg-slate-200"
+                        }`}
+                      />
+                      <span
+                        className={`block text-[10px] sm:text-xs font-bold ${
+                          done ? "text-[#070A11]" : "text-slate-400"
+                        }`}
+                      >
+                        {st.label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            );
+          })()
+        )}
+      </section>
 
       {/* Independent Fulfilments */}
       <div className="space-y-5">
@@ -300,6 +392,62 @@ export function OrderDetailPage() {
           </dl>
         </section>
       </div>
+
+      {/* Return / Damage Claim Request */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4">
+        <div className="flex items-center gap-2 text-sm font-extrabold text-[#070A11]">
+          <AlertTriangle className="h-4 w-4 text-[#C59824]" />
+          Need Help, Replacement or Return?
+        </div>
+        <p className="text-xs text-slate-600">
+          Report transit box damage or thawed frozen goods directly for RAIS team review, or call{" "}
+          <a href="tel:9347453135" className="font-bold text-[#070A11] underline">
+            9347453135
+          </a>
+          .
+        </p>
+
+        {returnBanner && (
+          <div
+            className={`rounded-xl px-4 py-2.5 text-xs font-semibold ${
+              returnBanner.type === "ok"
+                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                : "bg-rose-50 text-rose-800 border border-rose-200"
+            }`}
+          >
+            {returnBanner.text}
+          </div>
+        )}
+
+        <form onSubmit={handleReturnSubmit} className="grid gap-3 sm:grid-cols-12">
+          <select
+            aria-label="Return reason"
+            value={returnReason}
+            onChange={(e) => setReturnReason(e.target.value)}
+            className="sm:col-span-4 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-[#070A11]"
+          >
+            <option value="Damaged packaging / leak">Damaged packaging / leak</option>
+            <option value="Wrong pack size or item sent">Wrong pack size or item sent</option>
+            <option value="Short quantity in carton">Short quantity in carton</option>
+            <option value="Frozen cold-chain quality issue">Frozen cold-chain quality issue</option>
+            <option value="Other order issue">Other order issue</option>
+          </select>
+          <input
+            type="text"
+            value={returnDetails}
+            onChange={(e) => setReturnDetails(e.target.value)}
+            placeholder="Describe affected SKU & quantity..."
+            className="sm:col-span-6 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs text-[#070A11]"
+          />
+          <button
+            type="submit"
+            disabled={submittingReturn}
+            className="sm:col-span-2 rounded-xl bg-[#070A11] px-4 py-2.5 text-xs font-bold text-[#E5B842] disabled:opacity-50 cursor-pointer"
+          >
+            {submittingReturn ? "Sending..." : "Submit Request"}
+          </button>
+        </form>
+      </section>
     </div>
   );
 }
