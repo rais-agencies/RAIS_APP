@@ -20,16 +20,16 @@ export function MobileBottomNav() {
     location.pathname === "/search";
 
   const itemClass = (isActive: boolean) =>
-    `flex flex-1 flex-col items-center justify-center gap-0.5 py-2 min-h-[56px] text-[10px] font-semibold transition ${
+    `relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 min-h-[52px] text-[10px] font-semibold tracking-tight transition ${
       isActive
-        ? "text-[#070A11] dark:text-[#E5B842]"
+        ? "text-[#070A11] dark:text-white"
         : "text-[#737373] dark:text-[#94A3B8]"
     }`;
 
   return (
     <nav
       aria-label="Mobile app navigation"
-      className="fixed inset-x-0 bottom-0 z-40 flex items-center border-t border-[#E6E5E1] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-[#1E293B] dark:bg-[#070A11]/95 md:hidden"
+      className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-between rounded-[22px] border border-black/10 bg-white/88 px-1.5 py-1 shadow-[0_14px_40px_rgba(0,0,0,0.34)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#0B101C]/86 md:hidden"
     >
       <NavLink
         to="/"
@@ -40,9 +40,12 @@ export function MobileBottomNav() {
         {({ isActive }) => (
           <>
             <Home
-              className={`h-5 w-5 ${isActive ? "text-[#C59824] dark:text-[#E5B842]" : ""}`}
+              className={`h-[19px] w-[19px] ${isActive ? "text-[#C59824] dark:text-[#E5B842]" : ""}`}
             />
             <span>{t.navHome}</span>
+            {isActive && (
+              <span className="h-0.5 w-3.5 rounded-full bg-[#C59824] dark:bg-[#E5B842]" />
+            )}
           </>
         )}
       </NavLink>
@@ -53,30 +56,33 @@ export function MobileBottomNav() {
         className={itemClass(isExploreActive)}
       >
         <Compass
-          className={`h-5 w-5 ${isExploreActive ? "text-[#C59824] dark:text-[#E5B842]" : ""}`}
+          className={`h-[19px] w-[19px] ${isExploreActive ? "text-[#C59824] dark:text-[#E5B842]" : ""}`}
         />
         <span>{t.navExplore}</span>
+        {isExploreActive && (
+          <span className="h-0.5 w-3.5 rounded-full bg-[#C59824] dark:bg-[#E5B842]" />
+        )}
       </Link>
 
       <Link
         to="/assistant"
-        onClick={() => triggerHapticTap("light")}
-        className="flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-bold"
+        onClick={() => triggerHapticTap("medium")}
+        className="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold"
       >
         <span
-          className={`flex h-8 w-11 items-center justify-center rounded-xl transition ${
+          className={`flex h-8 w-12 items-center justify-center rounded-2xl transition ${
             isAssistantActive
-              ? "bg-[#E5B842] text-[#070A11] shadow-sm"
-              : "bg-[#070A11] text-[#E5B842] dark:bg-[#171F2B] dark:text-[#E5B842] dark:ring-1 dark:ring-[#E5B842]/40"
+              ? "bg-gradient-to-br from-[#F7D364] to-[#D4A11F] text-[#05070C] shadow-[0_4px_18px_rgba(229,184,66,0.45)] keep-dark-ink"
+              : "bg-gradient-to-br from-[#F2CA55] to-[#C8971C] text-[#05070C] shadow-[0_4px_16px_rgba(229,184,66,0.28)] keep-dark-ink"
           }`}
         >
-          <Sparkles className="h-4 w-4" />
+          <Sparkles className="h-4 w-4 keep-dark-ink" />
         </span>
         <span
           className={
             isAssistantActive
-              ? "text-[#070A11] dark:text-[#E5B842]"
-              : "text-[#737373] dark:text-[#94A3B8]"
+              ? "text-[#C59824] dark:text-[#E5B842]"
+              : "text-[#171717] dark:text-slate-200"
           }
         >
           {t.navAssistant}
@@ -90,11 +96,11 @@ export function MobileBottomNav() {
           openDrawer();
         }}
         aria-label={`Open shopping cart (${cartCount} ${cartCount === 1 ? "item" : "items"})`}
-        className="flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-[#171717] dark:text-[#F8FAFC]"
+        className="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-semibold text-[#171717] dark:text-slate-200 cursor-pointer"
       >
         <div className="relative">
-          <ShoppingBag className="h-5 w-5" />
-          <span className="absolute -right-2 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#E5B842] px-1 text-[9px] font-extrabold text-[#070A11]">
+          <ShoppingBag className="h-[19px] w-[19px]" />
+          <span className="font-mono-tech absolute -right-2 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#E5B842] px-1 text-[9px] font-extrabold text-[#05070C] keep-dark-ink">
             {cartCount}
           </span>
         </div>
@@ -107,9 +113,12 @@ export function MobileBottomNav() {
         className={itemClass(isAccountActive)}
       >
         <User
-          className={`h-5 w-5 ${isAccountActive ? "text-[#C59824] dark:text-[#E5B842]" : ""}`}
+          className={`h-[19px] w-[19px] ${isAccountActive ? "text-[#C59824] dark:text-[#E5B842]" : ""}`}
         />
         <span>{loadingAuth ? t.navAccount : user ? t.navAccount : "Login"}</span>
+        {isAccountActive && (
+          <span className="h-0.5 w-3.5 rounded-full bg-[#C59824] dark:bg-[#E5B842]" />
+        )}
       </Link>
     </nav>
   );

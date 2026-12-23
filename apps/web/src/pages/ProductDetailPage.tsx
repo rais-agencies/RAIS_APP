@@ -218,7 +218,7 @@ export function ProductDetailPage() {
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
           {/* Gallery */}
           <div className="lg:col-span-6 space-y-3.5">
-            <div className="keep-light-photo relative aspect-square overflow-hidden rounded-2xl border border-[#EAE9E4] bg-white p-6 shadow-xs">
+            <div className="studio-plinth keep-light-photo relative aspect-square overflow-hidden rounded-[24px] p-6 shadow-xs">
               <img
                 src={activeImage?.imageUrl ?? fallbackImg}
                 alt={activeImage?.altText || product.name}
@@ -295,7 +295,7 @@ export function ProductDetailPage() {
                     type="button"
                     onClick={() => setSelectedImageIdx(idx)}
                     aria-label={`View image ${idx + 1}`}
-                    className={`keep-light-photo h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1.5 transition cursor-pointer ${
+                    className={`studio-plinth keep-light-photo h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 p-1.5 transition cursor-pointer ${
                       selectedImageIdx === idx
                         ? "border-[#070A11] ring-2 ring-[#E5B842]/50"
                         : "border-[#EAE9E4] opacity-75 hover:opacity-100"
@@ -371,7 +371,7 @@ export function ProductDetailPage() {
                               : "bg-[#F7F7F5] text-[#171717] hover:bg-[#EAE9E4]"
                           }`}
                         >
-                          <span className="truncate">{v.variantLabel}</span>
+                          <span className="leading-snug line-clamp-2">{v.variantLabel}</span>
                           {eff !== null && (
                             <span className="text-[11px] opacity-80">
                               {formatPaiseToInr(eff)}
@@ -746,12 +746,12 @@ export function ProductDetailPage() {
 
       {/* Sleek Floating Mobile Quick-Add Dock */}
       {purchasable && product.retailPricePaise !== null && (
-        <div className="fixed inset-x-3 bottom-[calc(4.1rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#070A11]/95 px-4 py-2.5 text-white shadow-2xl backdrop-blur-md md:hidden">
+        <div className="fixed inset-x-3 bottom-[calc(5.4rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#0A0F1A]/92 px-4 py-2.5 text-white shadow-[0_14px_38px_rgba(0,0,0,0.45)] backdrop-blur-2xl md:hidden">
           <div className="min-w-0">
             <div className="truncate text-[11px] font-semibold text-slate-300">
               {product.name}
             </div>
-            <div className="text-sm font-extrabold text-[#E5B842]">
+            <div className="font-mono-tech text-sm font-bold text-[#E5B842]">
               {formatPaiseToInr(
                 (activeUnitPrice ?? product.retailPricePaise) * quantity,
               )}
@@ -761,9 +761,9 @@ export function ProductDetailPage() {
             type="button"
             disabled={addingCart}
             onClick={() => void handleAddToCartClick()}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#E5B842] px-4 text-xs font-extrabold text-[#070A11] cursor-pointer"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-br from-[#F3CA52] to-[#C8971C] px-4 text-xs font-extrabold text-[#05070C] keep-dark-ink cursor-pointer"
           >
-            <ShoppingBag className="h-3.5 w-3.5" />
+            <ShoppingBag className="h-3.5 w-3.5 keep-dark-ink" />
             {addingCart ? "Adding..." : "Add to Cart"}
           </button>
         </div>

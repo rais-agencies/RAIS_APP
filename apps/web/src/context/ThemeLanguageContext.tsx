@@ -29,7 +29,7 @@ interface ThemeLanguageContextValue {
   trackProductView: (productId: string, isLoggedIn: boolean) => void;
 }
 
-const THEME_KEY = "rais_theme_mode";
+const THEME_KEY = "rais_theme_v2";
 const LANG_KEY = "rais_ui_language";
 const SEARCHES_KEY = "rais_recent_searches";
 const VIEWED_KEY = "rais_recently_viewed";
@@ -40,8 +40,8 @@ const ThemeLanguageContext = createContext<ThemeLanguageContextValue | null>(
 
 export function ThemeLanguageProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<AppThemeMode>(() => {
-    if (typeof window === "undefined") return "light";
-    return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+    if (typeof window === "undefined") return "dark";
+    return window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
   });
 
   const [language, setLanguageState] = useState<PreferredLanguage>(() => {

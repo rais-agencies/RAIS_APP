@@ -7,13 +7,10 @@ import {
   ChevronRight,
   ChevronUp,
   Clock,
-  Flame,
   MapPin,
   Mic,
   MicOff,
   RefreshCw,
-  RotateCcw,
-  Search,
   Snowflake,
   Sparkles,
   Tag,
@@ -193,13 +190,207 @@ export function HomePage() {
 
   return (
     <div>
-      {/* Mobile-First Quick Department Story Strip (Instant App Navigation) */}
+      {/* 2050 Above-The-Fold Spatial Hero & Split-Zone Bento Launchpad */}
+      <section className="nexus-dot-grid relative overflow-hidden bg-[#05070C] text-white border-b border-white/[0.08]">
+        {/* Atmospheric Ambient Lighting */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-28 top-6 h-80 w-80 rounded-full bg-[#E5B842]/16 blur-[90px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-[#38BDF8]/16 blur-[90px]"
+        />
+
+        <div className="relative mx-auto max-w-7xl px-3.5 pt-3 pb-6 sm:px-6 sm:pt-8 sm:pb-10">
+          <div className="grid gap-5 lg:grid-cols-12 lg:items-center lg:gap-10">
+            {/* Cinematic Studio Stage — Featured Directly Above the Fold on Mobile & Desktop Right */}
+            <div className="lg:col-span-6 lg:order-2">
+              <div className="relative overflow-hidden rounded-[24px] border border-white/[0.12] bg-[#0B111E] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.85)]">
+                <img
+                  src="/assets/editorial/hero-editorial.jpg"
+                  alt="Food-service packaging boxes paired with golden fries and steamed momos"
+                  className="h-52 sm:h-72 lg:h-[400px] w-full object-cover object-center scale-[1.01]"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070C] via-[#05070C]/30 to-black/25" />
+
+                {/* Top Spatial HUD Telemetry Chips */}
+                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                  <span className="font-mono-tech inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[#05070C]/80 px-2.5 py-1 text-[9.5px] sm:text-[10px] font-bold tracking-wider text-[#38BDF8] backdrop-blur-xl">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
+                    -18°C COLD CHAIN
+                  </span>
+                  <span className="font-mono-tech inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#E5B842]/30 bg-[#05070C]/80 px-2.5 py-1 text-[9.5px] sm:text-[10px] font-bold tracking-wider text-[#E5B842] backdrop-blur-xl">
+                    PAN-INDIA
+                  </span>
+                </div>
+
+                {/* Overlapping Editorial Status Strip Inside Bottom Scrim */}
+                <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-3">
+                  <div>
+                    <div className="font-mono-tech text-[9.5px] uppercase tracking-[0.18em] text-slate-300">
+                      RAIS AGENCIES · RAYACHOTY
+                    </div>
+                    <div className="text-xs sm:text-sm font-bold text-white">
+                      Dual-Zone Commercial Storefront
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPinModalOpen(true)}
+                    className="font-mono-tech inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md hover:border-[#E5B842] cursor-pointer"
+                  >
+                    <MapPin className="h-3 w-3 text-[#E5B842]" />
+                    {activeDelivery?.pincode ?? "516269"}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Left Column: Geometric Headline + Neural AI Command Bar + Bento Zone Launchpad */}
+            <div className="relative z-10 lg:col-span-6 lg:order-1 space-y-4 sm:space-y-5">
+              <div className="space-y-2">
+                <h1 className="font-display text-[28px] sm:text-5xl font-bold leading-[1.04] tracking-[-0.03em] text-white">
+                  {t.heroTitle}
+                </h1>
+                <p className="max-w-lg text-xs sm:text-base leading-relaxed text-slate-300/90">
+                  {t.heroSubtitle}
+                </p>
+              </div>
+
+              {/* 2050 Neural AI Command Bar */}
+              <div className="space-y-2">
+                <form
+                  onSubmit={handleHomeSearchSubmit}
+                  className="command-ring rounded-2xl p-[1px] shadow-[0_12px_36px_-10px_rgba(229,184,66,0.2)]"
+                >
+                  <div className="flex items-center gap-1.5 rounded-[15px] bg-[#0B101B]/95 p-1.5 backdrop-blur-2xl">
+                    <span className="ml-2 flex h-2 w-2 shrink-0 rounded-full bg-[#E5B842] shadow-[0_0_8px_#E5B842]" />
+                    <input
+                      type="search"
+                      value={homeSearchDraft}
+                      onChange={(e) => setHomeSearchDraft(e.target.value)}
+                      placeholder={t.searchPlaceholder}
+                      aria-label="Search RAIS products from home"
+                      className="min-w-0 flex-1 bg-transparent! border-none! px-2 py-1.5 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleHomeVoice}
+                      aria-label="Voice search"
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
+                        listening
+                          ? "bg-rose-600 text-white animate-pulse"
+                          : "bg-white/[0.07] text-slate-200 hover:bg-white/15"
+                      }`}
+                    >
+                      {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                    </button>
+                    <Link
+                      to="/assistant"
+                      onClick={() => triggerHapticTap("light")}
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-br from-[#F3CA52] to-[#C8971C] px-3 text-[11px] font-extrabold text-[#05070C] keep-dark-ink hover:brightness-105"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 keep-dark-ink" />
+                      <span>{t.navAssistant}</span>
+                    </Link>
+                  </div>
+                </form>
+
+                {/* Instant AI Command Chips */}
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {[
+                    { label: "Items under ₹500", q: "Show products under ₹500" },
+                    { label: "Burger cafe kit", q: "I need packaging for a burger cafe" },
+                    { label: "Chicken momos", q: "Find chicken momos" },
+                  ].map((chip) => (
+                    <Link
+                      key={chip.label}
+                      to={`/assistant?q=${encodeURIComponent(chip.q)}`}
+                      className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10.5px] font-medium text-slate-300 hover:border-[#E5B842]/50 hover:text-[#E5B842] transition"
+                    >
+                      ✦ {chip.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* 2050 Bento Split-Zone Launchpad */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-0.5">
+                <Link
+                  to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                  className="tap-spring group relative overflow-hidden rounded-2xl border border-[#E5B842]/30 bg-gradient-to-br from-[#19150C] via-[#111521] to-[#0B0F1A] p-3.5 sm:p-4 text-left hover:border-[#E5B842]/70 transition"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#E5B842]">
+                      {t.packagingZoneTag}
+                    </span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E5B842]/15 text-[#E5B842]">
+                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                  <div className="mt-2 font-display text-sm sm:text-base font-bold text-white leading-tight">
+                    {t.shopPackaging}
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] text-slate-400 line-clamp-1">
+                    {t.shopPackagingSub}
+                  </div>
+                </Link>
+
+                <Link
+                  to="/catalog?fulfilment=LOCAL_FROZEN"
+                  className="tap-spring group relative overflow-hidden rounded-2xl border border-[#38BDF8]/30 bg-gradient-to-br from-[#091827] via-[#0E1624] to-[#0B0F1A] p-3.5 sm:p-4 text-left hover:border-[#38BDF8]/70 transition"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                      {t.frozenZoneTag}
+                    </span>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8]/15 text-[#38BDF8]">
+                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                  <div className="mt-2 font-display text-sm sm:text-base font-bold text-white leading-tight">
+                    {t.shopFrozen}
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] text-slate-400 line-clamp-1">
+                    {t.shopFrozenSub}
+                  </div>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Nothing-Inspired Monospace Precision Telemetry Strip */}
+          <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/[0.08] bg-white/[0.03] py-2.5 text-center backdrop-blur-sm">
+            <div className="px-2">
+              <div className="font-mono-tech text-xs sm:text-sm font-bold text-white">
+                {storeData?.stats.totalCategories ?? 15} DEPTS
+              </div>
+              <div className="text-[9.5px] text-slate-400">Food &amp; Packaging</div>
+            </div>
+            <div className="px-2">
+              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#E5B842]">
+                {storeData?.stats.verifiedPincodesCount ?? 23}+ PINS
+              </div>
+              <div className="text-[9.5px] text-slate-400">Live Delivery Check</div>
+            </div>
+            <div className="px-2">
+              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#38BDF8]">
+                B2B SLABS
+              </div>
+              <div className="text-[9.5px] text-slate-400">Retail + Trade</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Horizontal Department Quick-Jump Rail (Clean Below Hero) */}
       {storeData && storeData.categories.length > 0 && (
         <section
           aria-label="Quick category stories"
-          className="border-b border-black/5 bg-white/95 py-2.5"
+          className="border-b border-black/5 bg-white/90 py-3.5"
         >
-          <div className="mx-auto max-w-7xl px-3 sm:px-6">
+          <div className="mx-auto max-w-7xl px-3.5 sm:px-6">
             <div className="no-scrollbar flex items-start gap-3 overflow-x-auto pb-0.5 scroll-smooth">
               {storeData.categories.map((cat) => {
                 const isFrozen = cat.fulfilmentType === "LOCAL_FROZEN";
@@ -207,9 +398,9 @@ export function HomePage() {
                   <Link
                     key={cat.id}
                     to={`/categories/${cat.slug}`}
-                    className="tap-spring group flex w-[64px] sm:w-[74px] shrink-0 flex-col items-center gap-1 text-center"
+                    className="tap-spring group flex w-[68px] sm:w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
                   >
-                    <div className="relative h-12 w-12 sm:h-14 sm:w-14 overflow-hidden rounded-2xl bg-[#F4F4F5] p-1 ring-1 ring-black/5 dark:bg-white/95 transition-transform duration-300 group-hover:-translate-y-0.5 keep-light-photo">
+                    <div className="studio-plinth relative h-13 w-13 sm:h-15 sm:w-15 overflow-hidden rounded-2xl p-1.5 transition-transform duration-300 group-hover:-translate-y-0.5">
                       <img
                         src={
                           cat.imageUrl ||
@@ -223,12 +414,12 @@ export function HomePage() {
                       />
                       <span
                         aria-hidden="true"
-                        className={`absolute bottom-1 right-1 h-2 w-2 rounded-full ring-2 ring-white ${
+                        className={`absolute bottom-1 right-1 h-2 w-2 rounded-full ring-2 ring-white/90 ${
                           isFrozen ? "bg-[#38BDF8]" : "bg-[#E5B842]"
                         }`}
                       />
                     </div>
-                    <span className="line-clamp-2 text-[10px] sm:text-[11px] font-semibold leading-tight text-[#171717] group-hover:text-[#B98916]">
+                    <span className="line-clamp-2 text-[10px] sm:text-[11px] font-semibold leading-tight text-[#171717] group-hover:text-[#E5B842]">
                       {cat.name}
                     </span>
                   </Link>
@@ -238,223 +429,6 @@ export function HomePage() {
           </div>
         </section>
       )}
-
-      {/* Editorial Obsidian Hero Stage */}
-      <section className="relative overflow-hidden bg-[#070A11] text-white">
-        {/* Ambient Luxury Glow Orbs */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#E5B842]/18 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-12 h-80 w-80 rounded-full bg-[#38BDF8]/15 blur-3xl"
-        />
-
-        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
-          <div className="grid lg:grid-cols-12 lg:items-center gap-8">
-            {/* Hero Editorial Copy */}
-            <div className="relative z-10 lg:col-span-6 space-y-5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#E5B842]/35 bg-[#E5B842]/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#E5B842] backdrop-blur-sm">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  RAIS Agencies · Rayachoty
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPinModalOpen(true)}
-                  className="tap-spring inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-slate-200 hover:border-[#38BDF8]/60 cursor-pointer"
-                >
-                  <MapPin className="h-3 w-3 text-[#38BDF8]" />
-                  {activeDelivery?.pincode
-                    ? `PIN ${activeDelivery.pincode}`
-                    : "Verify 50 km PIN"}
-                </button>
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.06] text-white">
-                {t.heroTitle}
-              </h1>
-
-              <p className="max-w-lg text-sm sm:text-base leading-relaxed text-slate-300">
-                {t.heroSubtitle}
-              </p>
-
-              {/* Intelligent Search + Voice + AI Bar */}
-              <form
-                onSubmit={handleHomeSearchSubmit}
-                className="flex items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-md"
-              >
-                <Search className="ml-2 h-4 w-4 shrink-0 text-[#E5B842]" />
-                <input
-                  type="search"
-                  value={homeSearchDraft}
-                  onChange={(e) => setHomeSearchDraft(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  aria-label="Search RAIS products from home"
-                  className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs sm:text-sm text-white placeholder:text-slate-300 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleHomeVoice}
-                  aria-label="Voice search"
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
-                    listening
-                      ? "bg-rose-600 text-white animate-pulse"
-                      : "bg-white/10 text-slate-200 hover:bg-white/20"
-                  }`}
-                >
-                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                </button>
-                <Link
-                  to="/assistant"
-                  onClick={() => triggerHapticTap("light")}
-                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl bg-[#E5B842] px-3 text-[11px] font-extrabold text-[#070A11] hover:bg-[#f0c75a]"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t.navAssistant}</span>
-                </Link>
-              </form>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <Link
-                  to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                  className="tap-spring group inline-flex items-center justify-between gap-3 rounded-2xl bg-[#E5B842] px-4 py-3.5 text-left text-[#070A11] hover:bg-[#f0c75a] shadow-lg shadow-[#E5B842]/10"
-                >
-                  <div>
-                    <div className="text-xs sm:text-sm font-extrabold tracking-wide uppercase">
-                      {t.shopPackaging}
-                    </div>
-                    <div className="text-[11px] font-bold text-[#070A11]/75">
-                      {t.shopPackagingSub}
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
-                </Link>
-
-                <Link
-                  to="/catalog?fulfilment=LOCAL_FROZEN"
-                  className="tap-spring group inline-flex items-center justify-between gap-3 rounded-2xl border border-[#38BDF8]/55 bg-[#0D1A2B]/90 px-4 py-3.5 text-left text-white hover:border-[#38BDF8] hover:bg-[#132640]"
-                >
-                  <div>
-                    <div className="text-xs sm:text-sm font-extrabold tracking-wide uppercase text-[#38BDF8]">
-                      {t.shopFrozen}
-                    </div>
-                    <div className="text-[11px] text-slate-300">
-                      {t.shopFrozenSub}
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[#38BDF8] transition-transform group-hover:translate-x-1" />
-                </Link>
-              </div>
-            </div>
-
-            {/* 3D Perspective Studio Stack Right */}
-            <div className="lg:col-span-6 hero-3d-stage relative">
-              <div className="hero-3d-card relative overflow-hidden rounded-3xl border border-white/15 bg-[#0D1322] shadow-2xl">
-                <img
-                  src="/assets/editorial/hero-editorial.jpg"
-                  alt="Food-service packaging boxes paired with golden fries and steamed momos"
-                  className="h-60 sm:h-80 lg:h-[380px] w-full object-cover object-center"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070A11]/90 via-[#070A11]/20 to-transparent" />
-
-                {/* Dual-Zone Precision Callout Cards */}
-                <div className="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4 grid grid-cols-2 gap-2.5">
-                  <Link
-                    to="/categories/pizza-boxes-liners"
-                    className="rounded-2xl border border-[#E5B842]/45 bg-[#070A11]/85 p-2.5 sm:p-3 backdrop-blur-md hover:-translate-y-0.5 hover:border-[#E5B842] transition"
-                  >
-                    <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#E5B842]">
-                      <Truck className="h-3 w-3" />
-                      {t.packagingZoneTag}
-                    </div>
-                    <div className="mt-0.5 text-xs sm:text-sm font-extrabold text-white">
-                      Boxes &amp; Pantry
-                    </div>
-                  </Link>
-
-                  <Link
-                    to="/categories/french-fries"
-                    className="rounded-2xl border border-[#38BDF8]/45 bg-[#070A11]/85 p-2.5 sm:p-3 backdrop-blur-md hover:-translate-y-0.5 hover:border-[#38BDF8] transition"
-                  >
-                    <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
-                      <Snowflake className="h-3 w-3" />
-                      {t.frozenZoneTag}
-                    </div>
-                    <div className="mt-0.5 text-xs sm:text-sm font-extrabold text-white">
-                      Fries &amp; Momos
-                    </div>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Service-Benefit Strip */}
-      <section className="border-b border-black/5 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBF7EB] text-[#C59824]">
-                <Truck className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-[#171717]">
-                  Pan-India Packaging
-                </div>
-                <div className="text-[11px] text-[#737373]">
-                  Nationwide courier shipping
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F0F9FF] text-[#0284C7]">
-                <Snowflake className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-[#171717]">
-                  50 km Cold Chain
-                </div>
-                <div className="text-[11px] text-[#737373]">
-                  Frozen delivery around Rayachoty
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF8F6] text-[#C83E2B]">
-                <Flame className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-[#171717]">
-                  Multi-Pack Slab Rates
-                </div>
-                <div className="text-[11px] text-[#737373]">
-                  Instant savings on 5+ packs
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F7F7F5] text-[#070A11]">
-                <RotateCcw className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-[#171717]">
-                  Retail &amp; B2B Reorders
-                </div>
-                <div className="text-[11px] text-[#737373]">
-                  One-tap repeat kitchen orders
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <div className="mx-auto max-w-7xl space-y-10 sm:space-y-14 px-3.5 pt-6 sm:px-6 sm:pt-10">
         {homeError && (

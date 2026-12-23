@@ -235,24 +235,17 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-black/5 bg-white/95 backdrop-blur-lg">
-        {/* Top Utility & PIN Location Bar — Always Single Slim Row */}
-        <div className="bg-[#070A11] pt-[env(safe-area-inset-top)] text-white text-xs overflow-hidden">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-black/5 bg-white/88 backdrop-blur-2xl">
+        {/* Desktop Utility Strip — Hidden on Mobile for Single Slim 54px App Header */}
+        <div className="hidden lg:block bg-[#05070C] border-b border-white/[0.06] text-white text-xs">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-6 py-1.5">
             <button
               type="button"
               onClick={() => setPinModalOpen(true)}
-              className="inline-flex h-7 min-w-0 flex-1 items-center gap-1 font-medium text-slate-200 hover:text-[#E5B842] transition cursor-pointer"
+              className="inline-flex h-7 items-center gap-1.5 font-medium text-slate-200 hover:text-[#E5B842] transition cursor-pointer"
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E5B842]" />
-              <span className="truncate text-[11px] sm:hidden">
-                {activeDelivery?.location
-                  ? `${activeDelivery.location.city} ${activeDelivery.pincode} · ${
-                      activeDelivery.frozen.eligible ? "All" : "Pkg"
-                    }`
-                  : "Set PIN"}
-              </span>
-              <span className="hidden truncate sm:inline">
+              <span className="truncate">
                 {activeDelivery?.location
                   ? `Delivering to ${activeDelivery.location.city} (${activeDelivery.pincode}) · ${
                       activeDelivery.frozen.eligible
@@ -264,8 +257,7 @@ export function Header() {
               <ChevronDown className="h-3 w-3 shrink-0 text-[#E5B842]" />
             </button>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3.5">
-              {/* Compact Frameless Language Selector */}
+            <div className="flex shrink-0 items-center gap-4">
               <label className="inline-flex h-7 items-center gap-1 text-[11px] font-semibold text-slate-300 hover:text-white">
                 <Globe className="h-3 w-3 text-[#38BDF8]" aria-hidden="true" />
                 <span className="sr-only">Language</span>
@@ -279,7 +271,7 @@ export function Header() {
                 >
                   {(Object.keys(LANGUAGE_LABELS) as PreferredLanguage[]).map(
                     (code) => (
-                      <option key={code} value={code} className="bg-[#070A11] text-white">
+                      <option key={code} value={code} className="bg-[#05070C] text-white">
                         {LANGUAGE_LABELS[code]}
                       </option>
                     ),
@@ -287,30 +279,26 @@ export function Header() {
                 </select>
               </label>
 
-              {/* Frameless Theme Toggle */}
               <button
                 type="button"
                 onClick={handleToggleTheme}
                 aria-label={
                   theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
                 }
-                title={theme === "dark" ? "Light mode" : "Obsidian Dark mode"}
-                className="inline-flex h-7 w-7 sm:w-auto items-center justify-center gap-1 rounded-full text-[11px] font-bold text-slate-200 hover:bg-white/10 hover:text-[#E5B842] cursor-pointer"
+                className="inline-flex h-7 items-center gap-1 rounded-full text-[11px] font-bold text-slate-200 hover:text-[#E5B842] cursor-pointer"
               >
                 {theme === "dark" ? (
                   <Sun className="h-3.5 w-3.5 text-[#E5B842]" />
                 ) : (
                   <Moon className="h-3.5 w-3.5 text-[#38BDF8]" />
                 )}
-                <span className="hidden md:inline">
-                  {theme === "dark" ? "Light" : "Dark"}
-                </span>
+                <span>{theme === "dark" ? "Light" : "Dark"}</span>
               </button>
 
               {user && (
                 <Link
                   to="/orders"
-                  className="hidden sm:inline font-medium text-slate-300 hover:text-white"
+                  className="font-medium text-slate-300 hover:text-white"
                 >
                   My Orders
                 </Link>
@@ -318,16 +306,15 @@ export function Header() {
               {user?.role === "ADMIN" && (
                 <Link
                   to="/admin"
-                  className="inline-flex items-center gap-1 rounded bg-[#E5B842] px-2 py-0.5 text-[11px] font-bold text-[#070A11] hover:bg-[#f0c75a]"
+                  className="inline-flex items-center gap-1 rounded bg-[#E5B842] px-2 py-0.5 text-[11px] font-bold text-[#05070C] hover:bg-[#f0c75a]"
                 >
                   <Shield className="h-3 w-3" />
-                  <span className="hidden sm:inline">Admin Dashboard</span>
-                  <span className="sm:hidden">Admin</span>
+                  <span>Admin Dashboard</span>
                 </Link>
               )}
               <a
                 href="tel:9347453135"
-                className="hidden sm:inline-flex h-7 items-center gap-1.5 font-semibold text-slate-200 hover:text-[#E5B842] transition"
+                className="inline-flex h-7 items-center gap-1.5 font-semibold text-slate-200 hover:text-[#E5B842] transition"
               >
                 <Phone className="h-3 w-3 text-[#38BDF8]" />
                 <span>9347453135</span>
@@ -336,13 +323,32 @@ export function Header() {
           </div>
         </div>
 
-        {/* Main Navigation Row — Clean & Unboxed */}
-        <div className="mx-auto max-w-7xl px-3 py-2 sm:px-5 lg:px-6 sm:py-2.5">
-          <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
-            {/* Left: RAIS Crown Brand Logo */}
-            <Link to="/" className="min-w-0 shrink focus:outline-none">
-              <RaisLogo />
-            </Link>
+        {/* Single Sleek Glass Header Bar */}
+        <div className="mx-auto max-w-7xl px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:px-6 lg:py-2.5">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            {/* Left: RAIS Emblem + Compact Mobile Live PIN Radar */}
+            <div className="flex items-center gap-2 min-w-0">
+              <Link to="/" className="shrink-0 focus:outline-none">
+                <RaisLogo />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setPinModalOpen(true)}
+                className="inline-flex lg:hidden shrink-0 items-center gap-1 rounded-full bg-black/5 dark:bg-white/[0.08] px-2 py-1 text-[11px] font-semibold text-[#171717] dark:text-slate-200 cursor-pointer whitespace-nowrap"
+              >
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    activeDelivery?.frozen.eligible === false
+                      ? "bg-[#E5B842]"
+                      : "bg-[#38BDF8]"
+                  }`}
+                />
+                <span className="font-mono-tech">
+                  {activeDelivery?.pincode ?? "516269"}
+                </span>
+                <ChevronDown className="h-3 w-3 shrink-0 opacity-65" />
+              </button>
+            </div>
 
             {/* Centre: Nyork-inspired Shop By Category Dropdown + Links */}
             <nav
@@ -478,15 +484,44 @@ export function Header() {
               </NavLink>
             </nav>
 
-            {/* Right: Search, Notifications, Wishlist, Account, Cart, Drawer */}
-            <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
+            {/* Right: Mobile Ghost Quick Controls + Desktop Action Bar */}
+            <div className="flex items-center gap-1 shrink-0">
+              {/* Mobile Quick Language Pill Cycler (Clean Non-Select Control) */}
+              <button
+                type="button"
+                onClick={() => {
+                  const order: PreferredLanguage[] = ["en", "te", "hi"];
+                  const next = order[(order.indexOf(language) + 1) % order.length] ?? "en";
+                  handleLanguageChange(next);
+                }}
+                aria-label="Switch store language"
+                className="inline-flex lg:hidden h-7 items-center justify-center rounded-full bg-black/5 dark:bg-white/[0.08] px-2 text-[10.5px] font-mono-tech font-bold text-[#171717] dark:text-slate-100 cursor-pointer"
+              >
+                {language === "en" ? "EN" : language === "te" ? "తె" : "हि"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={
+                  theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+                }
+                className="inline-flex lg:hidden h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#171717] dark:text-slate-200 cursor-pointer"
+              >
+                {theme === "dark" ? (
+                  <Sun className="h-3.5 w-3.5 text-[#E5B842]" />
+                ) : (
+                  <Moon className="h-3.5 w-3.5 text-[#0284C7]" />
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search RAIS products"
-                className="tap-spring inline-flex h-9 w-9 sm:min-h-[38px] sm:w-auto sm:min-w-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:px-2.5 text-xs font-medium text-[#171717] cursor-pointer"
+                className="tap-spring inline-flex h-7 w-7 sm:min-h-[38px] sm:w-auto sm:min-w-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:px-2.5 text-xs font-medium text-[#171717] cursor-pointer"
               >
-                <Search className="h-[18px] w-[18px] shrink-0" />
+                <Search className="h-4 w-4 shrink-0" />
                 <span className="hidden 2xl:inline">Search</span>
               </button>
 
@@ -497,7 +532,7 @@ export function Header() {
                   onClick={handleOpenNotifications}
                   aria-label="Notifications"
                   aria-expanded={notifOpen}
-                  className="tap-spring relative inline-flex h-9 w-9 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:p-2 text-[#171717] cursor-pointer"
+                  className="tap-spring relative inline-flex h-7 w-7 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:p-2 text-[#171717] cursor-pointer"
                 >
                   <Bell className="h-4 w-4" />
                   {unreadCount > 0 && (
@@ -619,11 +654,11 @@ export function Header() {
                 type="button"
                 onClick={openDrawer}
                 aria-label={cartAria}
-                className="tap-spring relative inline-flex h-9 sm:min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#070A11] px-2.5 sm:px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-900 dark:bg-[#171F2B] dark:ring-1 dark:ring-[#E5B842]/45 cursor-pointer"
+                className="tap-spring relative hidden md:inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full bg-[#070A11] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-900 dark:bg-[#171F2B] dark:ring-1 dark:ring-[#E5B842]/45 cursor-pointer"
               >
                 <ShoppingBag className="h-4 w-4 text-[#E5B842]" />
-                <span className="hidden sm:inline">Cart</span>
-                <span className="inline-flex min-w-[1.2rem] items-center justify-center rounded-full bg-[#E5B842] px-1.5 py-0.5 text-[10px] font-extrabold text-[#070A11] keep-dark-ink">
+                <span>Cart</span>
+                <span className="font-mono-tech inline-flex min-w-[1.2rem] items-center justify-center rounded-full bg-[#E5B842] px-1.5 py-0.5 text-[10px] font-extrabold text-[#05070C] keep-dark-ink">
                   {cartCount}
                 </span>
               </button>
@@ -633,7 +668,7 @@ export function Header() {
                 onClick={() => setMobileMenuOpen((v) => !v)}
                 aria-label="Toggle navigation menu"
                 aria-expanded={mobileMenuOpen}
-                className="tap-spring inline-flex lg:hidden h-9 w-9 sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:p-2 text-[#171717]"
+                className="tap-spring inline-flex lg:hidden h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1 text-[#171717]"
               >
                 {mobileMenuOpen ? (
                   <X className="h-5 w-5" />

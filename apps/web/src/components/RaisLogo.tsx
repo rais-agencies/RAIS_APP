@@ -25,11 +25,11 @@ export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
         <div className="leading-none min-w-0">
           <div className="flex items-baseline gap-1.5">
             <span
-              className={`font-display text-base sm:text-xl font-extrabold tracking-tight ${primaryText}`}
+              className={`font-display text-base sm:text-xl font-bold tracking-tight ${primaryText}`}
             >
               RAIS
             </span>
-            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.12em] text-[#C59824]">
+            <span className="hidden sm:inline text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-[#E5B842]">
               Agencies
             </span>
           </div>

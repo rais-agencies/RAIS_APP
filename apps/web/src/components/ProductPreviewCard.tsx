@@ -122,12 +122,12 @@ export function ProductPreviewCard({
         frozenBlocked ? "ring-1 ring-rose-300/70" : ""
       }`}
     >
-      {/* Inset Studio Image Stage — Zero overlapping clutter */}
+      {/* Sculpted Studio Plinth — seamless melt for product photography */}
       <div
-        className={`keep-light-photo relative shrink-0 overflow-hidden bg-[#F8FAFC] ${
+        className={`studio-plinth keep-light-photo relative shrink-0 overflow-hidden ${
           isList
             ? "m-2.5 w-24 sm:w-32 rounded-xl p-2"
-            : "m-2 mb-0 aspect-[5/4] rounded-xl p-3 sm:p-4"
+            : "m-2 mb-0 aspect-[5/4] rounded-xl p-2.5 sm:p-3.5"
         }`}
       >
         <Link to={`/products/${item.slug}`} className="block h-full w-full">
@@ -147,19 +147,19 @@ export function ProductPreviewCard({
           <>
             <div className="pointer-events-none absolute left-2 top-2">
               {discountPct !== null ? (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[9.5px] font-extrabold text-white shadow-xs">
-                  {discountPct}% OFF
+                <span className="font-mono-tech inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[9.5px] font-bold text-white shadow-xs">
+                  -{discountPct}%
                 </span>
               ) : bestBulkSavingsPct >= 2 ? (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#070A11] px-2 py-0.5 text-[9.5px] font-extrabold text-[#E5B842] shadow-xs">
-                  Bulk -{bestBulkSavingsPct}%
+                <span className="font-mono-tech inline-flex items-center gap-0.5 rounded-full bg-[#070A11] px-2 py-0.5 text-[9.5px] font-bold text-[#E5B842] shadow-xs">
+                  BULK -{bestBulkSavingsPct}%
                 </span>
               ) : (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-bold backdrop-blur-xs ${
+                  className={`font-mono-tech inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold backdrop-blur-xs ${
                     isFrozen
-                      ? "bg-[#F0F9FF]/95 text-[#0284C7]"
-                      : "bg-[#FBF7EB]/95 text-[#8F6B13]"
+                      ? "bg-[#070A11]/85 text-[#38BDF8]"
+                      : "bg-[#070A11]/85 text-[#E5B842]"
                   }`}
                 >
                   {isFrozen ? (
@@ -167,7 +167,7 @@ export function ProductPreviewCard({
                   ) : (
                     <Truck className="h-2.5 w-2.5" aria-hidden="true" />
                   )}
-                  {isFrozen ? "50 km" : "India"}
+                  {isFrozen ? "50 KM" : "INDIA"}
                 </span>
               )}
             </div>
@@ -240,12 +240,12 @@ export function ProductPreviewCard({
           </div>
 
           <Link to={`/products/${item.slug}`} className="block">
-            <h3 className="line-clamp-2 text-[12.5px] sm:text-sm font-bold leading-snug text-[#171717] group-hover:text-[#B98916] transition-colors">
+            <h3 className="font-display line-clamp-2 text-[12.5px] sm:text-sm font-bold leading-snug text-[#171717] group-hover:text-[#E5B842] transition-colors">
               {item.name}
             </h3>
           </Link>
 
-          <p className="text-[10.5px] sm:text-xs font-medium text-[#737373] truncate">
+          <p className="font-mono-tech text-[10px] sm:text-[11px] font-medium text-[#737373] truncate">
             {item.packSize}
           </p>
         </div>
@@ -291,10 +291,10 @@ export function ProductPreviewCard({
                     className="flex items-center justify-between gap-1.5 rounded-lg px-1.5 py-0.5 text-[11px]"
                   >
                     <div className="min-w-0 leading-tight">
-                      <span className="font-extrabold text-[#070A11]">
+                      <span className="font-mono-tech font-bold text-[#070A11]">
                         {formatPaiseToInr(effPaise)}
                       </span>{" "}
-                      <span className="text-[10px] font-semibold text-[#737373]">
+                      <span className="font-mono-tech text-[10px] font-medium text-[#737373]">
                         · {slab.minQty}+
                       </span>
                     </div>
@@ -319,7 +319,7 @@ export function ProductPreviewCard({
           ) : canAddToCart && item.retailPricePaise !== null ? (
             <div className="flex items-center justify-between gap-1.5 pt-1">
               <div className="min-w-0">
-                <div className="text-sm sm:text-base font-extrabold text-[#070A11]">
+                <div className="font-mono-tech text-sm sm:text-base font-bold text-[#070A11]">
                   {formatPaiseToInr(
                     item.promoPricePaise ?? item.retailPricePaise,
                   )}

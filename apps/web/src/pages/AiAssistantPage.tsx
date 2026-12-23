@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   ArrowRight,
   Bot,
@@ -57,6 +57,7 @@ type BrowserSpeechRecognition = {
 };
 
 export function AiAssistantPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { activeDelivery, setPinModalOpen } = useDelivery();
   const { addToCart, openDrawer } = useCart();
@@ -80,6 +81,7 @@ export function AiAssistantPage() {
   const [addedId, setAddedId] = useState<string | null>(null);
   const [sessionKey] = useState(() => `chat-${Date.now()}`);
   const endRef = useRef<HTMLDivElement>(null);
+  const initialQueryRan = useRef(false);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -139,6 +141,15 @@ export function AiAssistantPage() {
     [activeDelivery?.pincode, sending, sessionKey],
   );
 
+  useEffect(() => {
+    const q = searchParams.get("q")?.trim();
+    if (q && !initialQueryRan.current) {
+      initialQueryRan.current = true;
+      setSearchParams(new URLSearchParams(), { replace: true });
+      void sendPrompt(q);
+    }
+  }, [searchParams, setSearchParams, sendPrompt]);
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     void sendPrompt(input);
@@ -195,32 +206,33 @@ export function AiAssistantPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-3.5 py-5 sm:px-6 sm:py-8 space-y-5">
-      {/* Assistant Header Banner */}
-      <section className="rounded-3xl border border-[#EAE9E4] bg-[#070A11] p-5 text-white shadow-lg">
+      {/* Assistant Neural Console Header Banner */}
+      <section className="nexus-dot-grid rounded-[24px] border border-white/10 bg-[#05070C] p-5 text-white shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E5B842]/15 text-[#E5B842] ring-1 ring-[#E5B842]/40">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F3CA52]/25 to-[#C8971C]/10 text-[#E5B842] ring-1 ring-[#E5B842]/45">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight">
+              <div className="font-mono-tech flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-widest text-[#38BDF8]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
+                LIVE D1 GROUNDED · NEURAL CATALOG
+              </div>
+              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight">
                 {t.aiWelcomeTitle}
               </h1>
-              <p className="text-xs text-slate-300">
-                Grounded strictly in live RAIS inventory, prices &amp; 50 km cold-chain rules.
-              </p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => setPinModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-slate-100 hover:border-[#E5B842] cursor-pointer"
+            className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-slate-100 hover:border-[#E5B842] cursor-pointer"
           >
             <MapPin className="h-3.5 w-3.5 text-[#E5B842]" />
             {activeDelivery?.pincode
-              ? `PIN ${activeDelivery.pincode} (${activeDelivery.frozen.eligible ? "Frozen OK" : "Pkg Only"})`
-              : "Set PIN"}
+              ? `PIN ${activeDelivery.pincode} · ${activeDelivery.frozen.eligible ? "FROZEN OK" : "PKG ONLY"}`
+              : "SET PIN"}
           </button>
         </div>
 
@@ -304,7 +316,7 @@ export function AiAssistantPage() {
                       >
                         <Link
                           to={`/products/${item.slug}`}
-                          className="keep-light-photo h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 shadow-2xs"
+                          className="studio-plinth keep-light-photo h-16 w-16 shrink-0 overflow-hidden rounded-xl p-1.5"
                         >
                           <img
                             src={
@@ -421,10 +433,10 @@ export function AiAssistantPage() {
         <div ref={endRef} />
       </section>
 
-      {/* Voice + Text Composer */}
+      {/* Floating Glass Voice + Text Composer */}
       <form
         onSubmit={handleSubmit}
-        className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-4 z-30 rounded-2xl border border-[#EAE9E4] bg-white/95 p-2.5 shadow-xl backdrop-blur-md space-y-2"
+        className="sticky bottom-[calc(5.4rem+env(safe-area-inset-bottom))] md:bottom-4 z-30 rounded-[22px] border border-black/10 bg-white/92 p-2 shadow-[0_14px_38px_rgba(0,0,0,0.22)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#0D1322]/90 space-y-2"
       >
         {voiceNote && (
           <p className="px-2 text-[11px] font-medium text-amber-700">
@@ -451,7 +463,7 @@ export function AiAssistantPage() {
             onChange={(e) => setInput(e.target.value)}
             placeholder={t.aiInputPlaceholder}
             aria-label="Ask RAIS shopping assistant"
-            className="h-10 min-w-0 flex-1 rounded-xl border border-[#E6E5E1] bg-[#FAF9F6] px-3.5 text-sm text-[#171717] placeholder:text-[#737373] focus:border-[#070A11] focus:outline-none"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-[#E6E5E1] bg-[#FAF9F6] px-3 text-xs sm:text-sm text-[#171717] placeholder:text-[#737373] focus:border-[#070A11] focus:outline-none"
           />
 
           <button
