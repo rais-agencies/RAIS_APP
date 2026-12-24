@@ -83,6 +83,9 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   COUPON_CREATED: "Coupon Created",
   COUPON_TOGGLED: "Coupon Status Toggled",
   ACCOUNT_DELETION_REQUESTED: "Account Deletion Requested",
+  BILL_SETTINGS_UPDATED: "Bill Template & Brand Settings Updated",
+  CUSTOMER_LEDGER_ENTRY_RECORDED: "Customer Khata Ledger Updated",
+  CUSTOMER_CODE_UPDATED: "Customer Account Code Updated",
 };
 
 function fallbackHumanize(value: string): string {
@@ -192,4 +195,86 @@ export function formatDedupedAddressLine(
   if (!cleanPin) return base;
   if (base.toLowerCase().includes(cleanPin.toLowerCase())) return base;
   return base ? `${base} – ${cleanPin}` : cleanPin;
+}
+
+const ONES = [
+  "",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
+];
+
+const TENS = [
+  "",
+  "",
+  "Twenty",
+  "Thirty",
+  "Forty",
+  "Fifty",
+  "Sixty",
+  "Seventy",
+  "Eighty",
+  "Ninety",
+];
+
+function twoDigitsToWords(n: number): string {
+  if (n < 20) return ONES[n] ?? "";
+  const ten = Math.floor(n / 10);
+  const one = n % 10;
+  return `${TENS[ten] ?? ""}${one > 0 ? ` ${ONES[one]}` : ""}`.trim();
+}
+
+function integerToIndianWords(num: number): string {
+  if (num <= 0) return "Zero";
+  const parts: string[] = [];
+
+  const crore = Math.floor(num / 10_000_000);
+  let rem = num % 10_000_000;
+  if (crore > 0) parts.push(`${integerToIndianWords(crore)} Crore`);
+
+  const lakh = Math.floor(rem / 100_000);
+  rem %= 100_000;
+  if (lakh > 0) parts.push(`${twoDigitsToWords(lakh)} Lakh`);
+
+  const thousand = Math.floor(rem / 1000);
+  rem %= 1000;
+  if (thousand > 0) parts.push(`${twoDigitsToWords(thousand)} Thousand`);
+
+  const hundred = Math.floor(rem / 100);
+  rem %= 100;
+  if (hundred > 0) parts.push(`${ONES[hundred]} Hundred`);
+
+  if (rem > 0) parts.push(twoDigitsToWords(rem));
+
+  return parts.join(" ").trim();
+}
+
+/**
+ * Formats paise in Indian Rupees words ("Rupees Eleven Thousand Seventy One Only").
+ */
+export function formatInrPaiseInWords(paise: number): string {
+  const safe = Math.max(0, Math.round(paise));
+  const rupees = Math.floor(safe / 100);
+  const remainderPaise = safe % 100;
+  const rupeePart = `Rupees ${integerToIndianWords(rupees)}`;
+  if (remainderPaise > 0) {
+    return `${rupeePart} and ${integerToIndianWords(remainderPaise)} Paise Only`;
+  }
+  return `${rupeePart} Only`;
 }

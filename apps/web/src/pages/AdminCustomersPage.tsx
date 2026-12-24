@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import {
   ArrowUpRight,
   Ban,
+  BookOpen,
   Building2,
   CheckCircle2,
   History,
@@ -24,6 +25,7 @@ import {
   type WholesaleApplicationSummary,
 } from "@rais/shared";
 import { AdminLayout } from "../components/AdminLayout";
+import { CustomerLedgerModal } from "../components/CustomerLedgerModal";
 import { useAuth } from "../context/AuthContext";
 import {
   assignAdminCustomerPriceGroup,
@@ -66,6 +68,9 @@ export function AdminCustomersPage({
   } | null>(null);
 
   const [historyTarget, setHistoryTarget] = useState<AdminCustomerRecord | null>(
+    null,
+  );
+  const [ledgerTarget, setLedgerTarget] = useState<AdminCustomerRecord | null>(
     null,
   );
   const [customerOrders, setCustomerOrders] = useState<OrderSummary[]>([]);
@@ -353,6 +358,7 @@ export function AdminCustomersPage({
                     <th className="px-3 py-3">Business / B2B Status</th>
                     <th className="px-3 py-3">Orders</th>
                     <th className="px-3 py-3">Spent</th>
+                    <th className="px-3 py-3">Khata Due</th>
                     <th className="px-3 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
@@ -361,7 +367,14 @@ export function AdminCustomersPage({
                   {customers.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3">
-                        <p className="font-bold text-[#070A11]">{c.fullName}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-bold text-[#070A11]">{c.fullName}</p>
+                          {c.customerCode && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600">
+                              {c.customerCode}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-slate-500">
                           {[c.email, c.phone].filter(Boolean).join(" · ") ||
                             c.id}
@@ -394,6 +407,15 @@ export function AdminCustomersPage({
                       </td>
                       <td className="px-3 py-3 font-bold text-[#070A11]">
                         {formatPaiseToInr(c.totalSpentPaise)}
+                      </td>
+                      <td className="px-3 py-3 font-mono font-bold">
+                        {(c.outstandingDuePaise ?? 0) > 0 ? (
+                          <span className="text-rose-700">
+                            {formatPaiseToInr(c.outstandingDuePaise ?? 0)}
+                          </span>
+                        ) : (
+                          <span className="text-emerald-700">₹0</span>
+                        )}
                       </td>
                       <td className="px-3 py-3">
                         <span
@@ -445,6 +467,14 @@ export function AdminCustomersPage({
                               ))}
                             </select>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => setLedgerTarget(c)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5B842] bg-[#FBF7EB] px-2.5 py-1 text-[11px] font-bold text-[#070A11] hover:bg-[#f5ebd0] cursor-pointer"
+                          >
+                            <BookOpen className="h-3 w-3 text-[#9A7110]" />
+                            Khata
+                          </button>
                           <button
                             type="button"
                             onClick={() => void openOrderHistory(c)}
@@ -683,6 +713,14 @@ export function AdminCustomersPage({
             )}
           </div>
         </div>
+      )}
+
+      {ledgerTarget && (
+        <CustomerLedgerModal
+          customer={ledgerTarget}
+          onClose={() => setLedgerTarget(null)}
+          onUpdated={loadData}
+        />
       )}
     </AdminLayout>
   );

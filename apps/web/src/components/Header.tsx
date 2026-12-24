@@ -235,7 +235,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-black/5 bg-white/88 backdrop-blur-2xl">
+      <header className="sticky top-0 z-40 border-b border-black/5 bg-white/88 backdrop-blur-2xl print:hidden">
         {/* Desktop Utility Strip — Hidden on Mobile for Single Slim 54px App Header */}
         <div className="hidden lg:block bg-[#05070C] border-b border-white/[0.06] text-white text-xs">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-6 py-1.5">

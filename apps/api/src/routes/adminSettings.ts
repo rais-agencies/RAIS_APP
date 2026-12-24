@@ -8,6 +8,7 @@ import {
 } from "@rais/shared";
 import { getClientIpHash, recordAuditLog } from "../lib/audit";
 import { generateId } from "../lib/crypto";
+import { deriveFallbackCustomerCode } from "../services/billing";
 import { listUserOrders } from "../services/orders";
 import type { AppEnv } from "../types";
 
@@ -30,20 +31,53 @@ adminSettingsRoutes.get("/customers", async (c) => {
      ORDER BY u.created_at DESC`,
   ).all<any>();
 
-  const customers: AdminCustomerRecord[] = results.map((r) => ({
-    id: r.id,
-    email: r.email,
-    phone: r.phone,
-    fullName: r.full_name ?? r.email ?? r.phone ?? "Customer",
-    role: r.role,
-    accountType: r.account_type,
-    status: r.status,
-    wholesaleStatus: r.wholesale_status,
-    businessName: r.business_name,
-    orderCount: Number(r.order_count ?? 0),
-    totalSpentPaise: Number(r.total_spent_paise ?? 0),
-    createdAt: r.created_at,
-  }));
+  const extraByUserId = new Map<
+    string,
+    { customerCode: string | null; outstandingDuePaise: number }
+  >();
+  try {
+    const extraRes = await c.env.DB.prepare(
+      `SELECT u.id, u.customer_code,
+              COALESCE((
+                SELECT SUM(o2.total_paise) FROM orders o2
+                WHERE o2.user_id = u.id
+                  AND o2.status NOT IN ('CANCELLED', 'REFUNDED')
+                  AND o2.payment_status IN ('PENDING', 'AWAITING_CONFIRMATION', 'FAILED')
+              ), 0) + COALESCE((
+                SELECT SUM(cle.amount_paise) FROM customer_ledger_entries cle
+                WHERE cle.user_id = u.id
+              ), 0) AS outstanding_due_paise
+       FROM users u`,
+    ).all<any>();
+    for (const row of extraRes.results) {
+      extraByUserId.set(row.id, {
+        customerCode: row.customer_code ?? deriveFallbackCustomerCode(row.id),
+        outstandingDuePaise: Math.max(0, Number(row.outstanding_due_paise ?? 0)),
+      });
+    }
+  } catch {
+    // Graceful fallback if ledger migration not yet applied in mock DB
+  }
+
+  const customers: AdminCustomerRecord[] = results.map((r) => {
+    const extra = extraByUserId.get(r.id);
+    return {
+      id: r.id,
+      email: r.email,
+      phone: r.phone,
+      fullName: r.full_name ?? r.email ?? r.phone ?? "Customer",
+      role: r.role,
+      accountType: r.account_type,
+      status: r.status,
+      wholesaleStatus: r.wholesale_status,
+      businessName: r.business_name,
+      orderCount: Number(r.order_count ?? 0),
+      totalSpentPaise: Number(r.total_spent_paise ?? 0),
+      customerCode: extra?.customerCode ?? deriveFallbackCustomerCode(r.id),
+      outstandingDuePaise: extra?.outstandingDuePaise ?? 0,
+      createdAt: r.created_at,
+    };
+  });
 
   return c.json({ ok: true, data: { customers } });
 });

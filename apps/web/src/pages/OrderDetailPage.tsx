@@ -195,7 +195,7 @@ export function OrderDetailPage() {
             className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/10"
           >
             <FileText className="h-4 w-4 text-[#E5B842]" />
-            GST Invoice
+            Branded Bill / PDF
           </Link>
           <button
             type="button"

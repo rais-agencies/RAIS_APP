@@ -11,6 +11,12 @@ import {
 import { generateId } from "../lib/crypto";
 import type { AuthContext } from "../types";
 import {
+  computeOrderBillLedger,
+  deriveFallbackCustomerCode,
+  getBillSettings,
+  queryBillCrossSellItems,
+} from "./billing";
+import {
   queryCatalogItemsByIds,
   queryCatalogPreview,
   type ViewerPricingContext,
@@ -286,7 +292,7 @@ export async function buildOrderInvoice(
 ): Promise<OrderInvoiceData | null> {
   const orderRow = await db
     .prepare(
-      `SELECT id, order_number, user_id, customer_tier, payment_method, payment_status,
+      `SELECT id, order_number, user_id, customer_tier, status, payment_method, payment_status,
               subtotal_paise, discount_paise, shipping_paise, total_paise,
               shipping_address_snapshot_json, created_at
        FROM orders
@@ -299,6 +305,7 @@ export async function buildOrderInvoice(
       order_number: string;
       user_id: string;
       customer_tier: "RETAIL" | "WHOLESALE";
+      status: string;
       payment_method: string;
       payment_status: string;
       subtotal_paise: number;
@@ -327,7 +334,9 @@ export async function buildOrderInvoice(
 
   const { results: itemRows } = await db
     .prepare(
-      `SELECT oi.sku_snapshot, oi.product_name_snapshot, oi.unit_snapshot,
+      `SELECT oi.product_id, oi.sku_snapshot, oi.product_name_snapshot,
+              COALESCE(oi.pack_size_snapshot, '') AS pack_size_snapshot,
+              oi.unit_snapshot,
               oi.quantity, oi.unit_price_paise, oi.line_total_paise,
               COALESCE(p.hsn_code, '21069099') AS hsn_code,
               COALESCE(p.gst_rate_bps, 0) AS gst_rate_bps
@@ -338,8 +347,10 @@ export async function buildOrderInvoice(
     )
     .bind(orderRow.id)
     .all<{
+      product_id: string;
       sku_snapshot: string;
       product_name_snapshot: string;
+      pack_size_snapshot: string;
       unit_snapshot: string;
       quantity: number;
       unit_price_paise: number;
@@ -347,6 +358,47 @@ export async function buildOrderInvoice(
       hsn_code: string;
       gst_rate_bps: number;
     }>();
+
+  const [billConfig, buyerMeta] = await Promise.all([
+    getBillSettings(db),
+    db
+      .prepare(
+        `SELECT u.customer_code, u.phone AS user_phone, cp.full_name,
+                (SELECT business_name FROM business_applications ba
+                 WHERE ba.user_id = u.id AND ba.status = 'APPROVED'
+                 ORDER BY ba.created_at DESC LIMIT 1) AS business_name
+         FROM users u
+         LEFT JOIN customer_profiles cp ON cp.user_id = u.id
+         WHERE u.id = ?
+         LIMIT 1`,
+      )
+      .bind(orderRow.user_id)
+      .first<{
+        customer_code: string | null;
+        user_phone: string | null;
+        full_name: string | null;
+        business_name: string | null;
+      }>()
+      .catch(() => null),
+  ]);
+
+  const [ledger, crossSellItems] = await Promise.all([
+    computeOrderBillLedger(db, {
+      userId: orderRow.user_id,
+      orderId: orderRow.id,
+      orderCreatedAt: orderRow.created_at,
+      orderTotalPaise: orderRow.total_paise,
+      orderStatus: orderRow.status ?? "CONFIRMED",
+      paymentStatus: orderRow.payment_status,
+      enableKhata: billConfig.showKhataPreviousDue,
+    }),
+    billConfig.showCrossSell
+      ? queryBillCrossSellItems(
+          db,
+          itemRows.map((it) => it.product_id).filter(Boolean),
+        )
+      : Promise.resolve([]),
+  ]);
 
   let taxableTotalPaise = 0;
   let cgstTotalPaise = 0;
@@ -370,6 +422,7 @@ export async function buildOrderInvoice(
       name: it.product_name_snapshot,
       hsnCode: it.hsn_code,
       qty: it.quantity,
+      packSize: it.pack_size_snapshot || it.unit_snapshot,
       unit: it.unit_snapshot,
       ratePaise: it.unit_price_paise,
       gstRateBps: gstBps,
@@ -384,28 +437,53 @@ export async function buildOrderInvoice(
   const addressParts = [
     addr.line1,
     addr.line2,
+    addr.landmark,
     addr.city,
     addr.district,
     buyerState,
   ].filter(Boolean);
 
+  const billStatusStamp: OrderInvoiceData["billStatusStamp"] =
+    orderRow.status === "CANCELLED"
+      ? "CANCELLED"
+      : orderRow.status === "REFUNDED" || orderRow.payment_status === "REFUNDED"
+        ? "REFUNDED"
+        : orderRow.payment_status === "PAID"
+          ? "PAID"
+          : "ISSUED";
+
   return {
     invoiceNumber: `INV-${orderRow.order_number}`,
     orderNumber: orderRow.order_number,
     issuedAt: orderRow.created_at,
+    billType:
+      orderRow.customer_tier === "WHOLESALE" ? "WHOLESALE BILL" : "RETAIL BILL",
+    billStatusStamp,
     seller: {
       name: RAIS_BUSINESS_INFO.brandName,
-      address: `${RAIS_BUSINESS_INFO.addressLine}`,
+      subtitle: billConfig.headerSubtitle,
+      address: RAIS_BUSINESS_INFO.addressLine,
       phone: RAIS_BUSINESS_INFO.phone,
+      secondaryPhone: billConfig.secondaryPhone,
+      email: billConfig.contactEmail,
+      websiteUrl: billConfig.websiteUrl,
+      gstNumber: billConfig.gstNumber,
+      upiId: billConfig.upiId,
+      upiPayeeName: billConfig.upiPayeeName,
       state: RAIS_BUSINESS_INFO.state,
     },
     buyer: {
-      name: addr.recipientName ?? auth.user.fullName,
-      phone: addr.phone ?? auth.user.phone ?? "",
+      name: addr.recipientName ?? buyerMeta?.full_name ?? auth.user.fullName,
+      businessName: buyerMeta?.business_name ?? null,
+      customerCode:
+        buyerMeta?.customer_code ?? deriveFallbackCustomerCode(orderRow.user_id),
+      phone: addr.phone ?? buyerMeta?.user_phone ?? auth.user.phone ?? "",
       addressLine: addressParts.join(", "),
       pincode: addr.pincode ?? RAIS_BUSINESS_INFO.pincode,
       state: buyerState,
       customerTier: orderRow.customer_tier,
+      termsText: billConfig.defaultTermsText,
+      payByDate: orderRow.created_at,
     },
     isInterState,
     items: invoiceItems,
@@ -420,6 +498,9 @@ export async function buildOrderInvoice(
       includedTaxTotalPaise: cgstTotalPaise + sgstTotalPaise + igstTotalPaise,
       grandTotalPaise: orderRow.total_paise,
     },
+    ledger,
+    crossSellItems,
+    billConfig,
     paymentMethod: orderRow.payment_method,
     paymentStatus: orderRow.payment_status,
   };

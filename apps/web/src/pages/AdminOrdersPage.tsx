@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   CheckCircle2,
   Download,
+  FileText,
   MapPin,
   Search,
   Snowflake,
@@ -551,7 +552,14 @@ export function AdminOrdersPage() {
                       {formatCustomerTier(detail.customerTier)}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="flex flex-col items-end gap-1.5 text-right">
+                    <Link
+                      to={`/orders/${detail.id}/invoice`}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#070A11] px-3 py-1.5 text-[11px] font-bold text-[#E5B842] hover:bg-slate-900"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      Branded Bill / PDF
+                    </Link>
                     <p className="text-xl font-extrabold text-[#070A11]">
                       {formatPaiseToInr(detail.totalPaise)}
                     </p>

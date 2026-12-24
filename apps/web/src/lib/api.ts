@@ -7,6 +7,7 @@ import type {
   AdminProductRecord,
   AssistantChatResponse,
   AuthUser,
+  BillSettingsConfig,
   BusinessType,
   CartSummaryResponse,
   CatalogAvailabilityFilter,
@@ -16,6 +17,7 @@ import type {
   CatalogTagFilter,
   CategorySummary,
   CustomerAddress,
+  CustomerLedgerSummary,
   CustomerPriceGroup,
   DeliveryCheckResult,
   FulfilmentType,
@@ -1268,4 +1270,56 @@ export function uploadAdminProductImage(input: {
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export function fetchAdminBillSettings(): Promise<BillSettingsConfig> {
+  return requestJson<BillSettingsConfig>("/api/v1/admin/bill-settings");
+}
+
+export function saveAdminBillSettings(
+  input: BillSettingsConfig,
+): Promise<BillSettingsConfig> {
+  return requestJson<BillSettingsConfig>("/api/v1/admin/bill-settings", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchAdminCustomerLedger(
+  userId: string,
+): Promise<CustomerLedgerSummary> {
+  return requestJson<CustomerLedgerSummary>(
+    `/api/v1/admin/customers/${encodeURIComponent(userId)}/ledger`,
+  );
+}
+
+export function recordAdminCustomerLedgerEntry(
+  userId: string,
+  input: {
+    entryType: "OPENING_BALANCE" | "CREDIT_ADJUSTMENT" | "PAYMENT_RECEIVED";
+    amountInr: number;
+    note: string;
+    orderId?: string | null;
+  },
+): Promise<CustomerLedgerSummary> {
+  return requestJson<CustomerLedgerSummary>(
+    `/api/v1/admin/customers/${encodeURIComponent(userId)}/ledger`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function updateAdminCustomerCode(
+  userId: string,
+  customerCode: string,
+): Promise<{ userId: string; customerCode: string }> {
+  return requestJson<{ userId: string; customerCode: string }>(
+    `/api/v1/admin/customers/${encodeURIComponent(userId)}/code`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ customerCode }),
+    },
+  );
 }

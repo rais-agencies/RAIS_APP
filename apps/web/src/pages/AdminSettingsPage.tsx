@@ -17,6 +17,7 @@ import {
   type AdminCouponRecord,
   type AdminDeliveryConfig,
 } from "@rais/shared";
+import { AdminBillStudioSection } from "../components/AdminBillStudioSection";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -334,6 +335,9 @@ export function AdminSettingsPage() {
         </div>
       ) : (
         <div className="space-y-6">
+          {/* Bill Studio Customizer & Live Branded Preview */}
+          <AdminBillStudioSection />
+
           {/* Coupons Manager */}
           <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">

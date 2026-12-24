@@ -33,7 +33,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile app navigation"
-      className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-between rounded-[24px] border border-black/10 bg-white/88 px-1.5 py-1 shadow-[0_14px_40px_rgba(0,0,0,0.4)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#090E1A]/88 md:hidden"
+      className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-between rounded-[24px] border border-black/10 bg-white/88 px-1.5 py-1 shadow-[0_14px_40px_rgba(0,0,0,0.4)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#090E1A]/88 md:hidden print:hidden"
     >
       <NavLink
         to="/"

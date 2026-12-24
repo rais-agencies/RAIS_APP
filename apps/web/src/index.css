@@ -104,6 +104,7 @@ html.dark .bg-rose-50\/50 {
 html.dark .text-\[\#171717\]:not(.keep-dark-ink),
 html.dark .text-\[\#070A11\]:not(.keep-dark-ink),
 html.dark .text-slate-900:not(.keep-dark-ink),
+html.dark .text-slate-800:not(.keep-dark-ink),
 html.dark .text-slate-700:not(.keep-dark-ink) {
   color: #F8FAFC !important;
 }
@@ -136,6 +137,50 @@ html.dark .border-\[\#E2E1DC\],
 html.dark .border-\[\#F2F1EC\],
 html.dark .border-slate-200 {
   border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Printable White Paper Bill Sheet Lock (Immune to Obsidian Dark Overrides) */
+html.dark .branded-bill-sheet,
+html.dark .branded-bill-sheet .bill-paper {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 20px 55px -20px rgba(0, 0, 0, 0.5) !important;
+}
+html.dark .branded-bill-sheet .bill-paper-muted {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #334155 !important;
+}
+html.dark .branded-bill-sheet .bg-emerald-50\/75 {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+html.dark .branded-bill-sheet .text-white {
+  color: #ffffff !important;
+}
+html.dark .branded-bill-sheet .bill-paper .text-slate-500,
+html.dark .branded-bill-sheet .bill-paper .text-slate-600 {
+  color: #475569 !important;
+}
+html.dark .branded-bill-sheet .bill-paper .text-slate-700,
+html.dark .branded-bill-sheet .bill-paper .text-slate-800 {
+  color: #1e293b !important;
+}
+html.dark .branded-bill-sheet .bill-paper .border-slate-200,
+html.dark .branded-bill-sheet .bill-paper .border-slate-300 {
+  border-color: #cbd5e1 !important;
+}
+html.dark .branded-bill-sheet .bill-dark-band .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+html.dark .branded-bill-sheet .bill-dark-band .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+html.dark .branded-bill-sheet .bill-qr-card {
+  background-color: #ffffff !important;
+  color: #070a11 !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25) !important;
 }
 
 /* Sculpted Studio Plinth — melts white background JPEG boxes seamlessly */
@@ -316,5 +361,16 @@ html.dark textarea {
     animation: none !important;
     transition: none !important;
     transform: none !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .branded-bill-sheet {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
   }
 }

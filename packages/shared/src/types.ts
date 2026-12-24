@@ -399,7 +399,62 @@ export interface AdminCustomerRecord {
   businessName: string | null;
   orderCount: number;
   totalSpentPaise: number;
+  customerCode?: string | null;
+  outstandingDuePaise?: number;
   createdAt: string;
+}
+
+export interface BillSettingsConfig {
+  headerSubtitle: string;
+  secondaryPhone: string;
+  contactEmail: string;
+  websiteUrl: string;
+  gstNumber: string;
+  upiId: string;
+  upiPayeeName: string;
+  defaultTermsText: string;
+  dispatchScheduleText: string;
+  damagePolicyText: string;
+  signatoryLabel: string;
+  thankYouTemplate: string;
+  crossSellTitle: string;
+  scanBannerTitle: string;
+  scanBannerTelugu: string;
+  scanTargetUrl: string;
+  whatsappNumber: string;
+  googleReviewUrl: string;
+  instagramUrl: string;
+  youtubeUrl: string;
+  facebookUrl: string;
+  showGstColumns: boolean;
+  showCrossSell: boolean;
+  showKhataPreviousDue: boolean;
+  showUpiBox: boolean;
+  showQrSocialBanner: boolean;
+  showReceiverSignoff: boolean;
+  updatedAt?: string;
+}
+
+export interface CustomerLedgerEntry {
+  id: string;
+  userId: string;
+  orderId: string | null;
+  entryType: "OPENING_BALANCE" | "CREDIT_ADJUSTMENT" | "PAYMENT_RECEIVED";
+  amountPaise: number;
+  note: string;
+  recordedBy: string | null;
+  createdAt: string;
+}
+
+export interface CustomerLedgerSummary {
+  userId: string;
+  fullName: string;
+  customerCode: string | null;
+  phone: string | null;
+  unpaidOrdersPaise: number;
+  ledgerNetPaise: number;
+  totalOutstandingPaise: number;
+  entries: CustomerLedgerEntry[];
 }
 
 export interface AdminCouponRecord {
@@ -648,23 +703,47 @@ export interface OrderReturnRequestItem {
   createdAt: string;
 }
 
+export interface BillCrossSellItem {
+  id: string;
+  slug: string;
+  name: string;
+  packSize: string;
+  imageUrl: string | null;
+  inStock: boolean;
+  retailPricePaise: number | null;
+  whatsappText: string;
+}
+
 export interface OrderInvoiceData {
   invoiceNumber: string;
   orderNumber: string;
   issuedAt: string;
+  billType: "WHOLESALE BILL" | "RETAIL BILL";
+  billStatusStamp: "ISSUED" | "PAID" | "CANCELLED" | "REFUNDED";
   seller: {
     name: string;
+    subtitle: string;
     address: string;
     phone: string;
+    secondaryPhone: string;
+    email: string;
+    websiteUrl: string;
+    gstNumber: string;
+    upiId: string;
+    upiPayeeName: string;
     state: string;
   };
   buyer: {
     name: string;
+    businessName: string | null;
+    customerCode: string;
     phone: string;
     addressLine: string;
     pincode: string;
     state: string;
     customerTier: "RETAIL" | "WHOLESALE";
+    termsText: string;
+    payByDate: string;
   };
   isInterState: boolean;
   items: Array<{
@@ -672,6 +751,7 @@ export interface OrderInvoiceData {
     name: string;
     hsnCode: string;
     qty: number;
+    packSize: string;
     unit: string;
     ratePaise: number;
     gstRateBps: number;
@@ -692,6 +772,14 @@ export interface OrderInvoiceData {
     includedTaxTotalPaise: number;
     grandTotalPaise: number;
   };
+  ledger: {
+    billTotalPaise: number;
+    previousDuePaise: number;
+    currentBalanceDuePaise: number;
+    totalDueInWords: string;
+  };
+  crossSellItems: BillCrossSellItem[];
+  billConfig: BillSettingsConfig;
   paymentMethod: string;
   paymentStatus: string;
 }
