@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   Bot,
+  Camera,
   Check,
   MapPin,
   Mic,
@@ -29,11 +31,32 @@ interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
+  imagePreviewUrl?: string;
   items?: CatalogPreviewItem[];
   quickActions?: AssistantQuickAction[];
   pincodeEvaluated?: string | null;
   frozenEligible?: boolean | null;
   aiPowered?: boolean;
+}
+
+function analyzeImagePromptHint(fileName: string, canvasRgb: [number, number, number]): string {
+  const cleanName = fileName.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").toLowerCase();
+  const knownTerms = ["pizza", "burger", "fries", "momo", "cup", "box", "butter", "cheese", "nugget", "container", "sauce"];
+  const hit = knownTerms.find((k) => cleanName.includes(k));
+  if (hit) {
+    return `Find products matching "${hit}" from uploaded photo`;
+  }
+  const [r, g, b] = canvasRgb;
+  if (r > 150 && g > 110 && b < 95) {
+    return "Show golden fries, nuggets, and kraft packaging boxes";
+  }
+  if (r > 150 && g < 100 && b < 100) {
+    return "Find sauces, ketchups, and pizza supplies";
+  }
+  if (b >= r && b >= g) {
+    return "Show frozen food items";
+  }
+  return "Show packaging boxes and containers";
 }
 
 const QUICK_PROMPTS = [
@@ -82,6 +105,7 @@ export function AiAssistantPage() {
   const [sessionKey] = useState(() => `chat-${Date.now()}`);
   const endRef = useRef<HTMLDivElement>(null);
   const initialQueryRan = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -193,6 +217,59 @@ export function AiAssistantPage() {
     rec.start();
   };
 
+  const handleVisualSnap = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    triggerHapticTap("medium");
+
+    const previewUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      let avgRgb: [number, number, number] = [180, 140, 90];
+      try {
+        const cvs = document.createElement("canvas");
+        cvs.width = 24;
+        cvs.height = 24;
+        const ctx = cvs.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const data = ctx.getImageData(0, 0, 24, 24).data;
+          let rSum = 0;
+          let gSum = 0;
+          let bSum = 0;
+          const pixels = data.length / 4;
+          for (let i = 0; i < data.length; i += 4) {
+            rSum += data[i] ?? 0;
+            gSum += data[i + 1] ?? 0;
+            bSum += data[i + 2] ?? 0;
+          }
+          if (pixels > 0) {
+            avgRgb = [Math.round(rSum / pixels), Math.round(gSum / pixels), Math.round(bSum / pixels)];
+          }
+        }
+      } catch {
+        // fallback cleanly
+      }
+      const queryHint = analyzeImagePromptHint(file.name, avgRgb);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `vis-${Date.now()}`,
+          role: "user",
+          text: `Visual Scan: ${queryHint}`,
+          imagePreviewUrl: previewUrl,
+        },
+      ]);
+      void sendPrompt(queryHint);
+    };
+    img.onerror = () => {
+      const queryHint = analyzeImagePromptHint(file.name, [180, 140, 90]);
+      void sendPrompt(queryHint);
+    };
+    img.src = previewUrl;
+  };
+
   const handleAddProduct = async (item: CatalogPreviewItem) => {
     triggerHapticTap("medium");
     try {
@@ -206,12 +283,34 @@ export function AiAssistantPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-3.5 py-5 sm:px-6 sm:py-8 space-y-5">
-      {/* Assistant Neural Console Header Banner */}
+      {/* Assistant Neural Console Header Banner with Animated Harmonic Orb */}
       <section className="nexus-dot-grid rounded-[24px] border border-white/10 bg-[#05070C] p-5 text-white shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F3CA52]/25 to-[#C8971C]/10 text-[#E5B842] ring-1 ring-[#E5B842]/45">
-              <Sparkles className="h-5 w-5" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+              <motion.span
+                animate={{
+                  scale: sending || listening ? [1, 1.32, 1] : [1, 1.12, 1],
+                  opacity: sending || listening ? [0.45, 0.9, 0.45] : [0.22, 0.45, 0.22],
+                }}
+                transition={{
+                  duration: sending || listening ? 1.1 : 3.2,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="absolute inset-0 rounded-full bg-[#38BDF8]/30 blur-xs"
+              />
+              <motion.span
+                animate={{ rotate: sending || listening ? 360 : 0 }}
+                transition={{
+                  duration: 2.8,
+                  repeat: Infinity,
+                  ease: "linear",
+                }}
+                className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F3CA52]/30 via-[#0C1426] to-[#38BDF8]/25 text-[#E5B842] ring-1 ring-[#E5B842]/55"
+              >
+                <Sparkles className="h-5 w-5" />
+              </motion.span>
             </div>
             <div>
               <div className="font-mono-tech flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-widest text-[#38BDF8]">
@@ -290,6 +389,16 @@ export function AiAssistantPage() {
                   </span>
                 )}
               </div>
+
+              {msg.imagePreviewUrl && (
+                <div className="mb-2 overflow-hidden rounded-xl border border-white/15 max-w-[160px]">
+                  <img
+                    src={msg.imagePreviewUrl}
+                    alt="Uploaded visual scan reference"
+                    className="h-24 w-full object-cover"
+                  />
+                </div>
+              )}
 
               <p className="text-sm leading-relaxed whitespace-pre-line">
                 {msg.text}
@@ -433,7 +542,7 @@ export function AiAssistantPage() {
         <div ref={endRef} />
       </section>
 
-      {/* Floating Glass Voice + Text Composer */}
+      {/* Floating Glass Voice + Camera Snap + Text Composer */}
       <form
         onSubmit={handleSubmit}
         className="sticky bottom-[calc(5.4rem+env(safe-area-inset-bottom))] md:bottom-4 z-30 rounded-[22px] border border-black/10 bg-white/92 p-2 shadow-[0_14px_38px_rgba(0,0,0,0.22)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#0D1322]/90 space-y-2"
@@ -443,7 +552,26 @@ export function AiAssistantPage() {
             {voiceNote}
           </p>
         )}
-        <div className="flex items-center gap-2">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleVisualSnap}
+          className="hidden"
+          aria-hidden="true"
+        />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Visual snap product finder"
+            title="Upload or capture packaging/food photo"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E6E5E1] bg-[#F7F7F5] text-[#171717] hover:border-[#070A11] transition cursor-pointer"
+          >
+            <Camera className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={handleVoiceInput}

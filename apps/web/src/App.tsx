@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -92,9 +93,9 @@ const AdminSettingsPage = lazy(() =>
 
 function RouteLoadingFallback() {
   return (
-    <div className="space-y-4">
-      <div className="h-32 animate-pulse rounded-3xl bg-slate-200" />
-      <div className="h-64 animate-pulse rounded-3xl border border-slate-200 bg-white" />
+    <div className="mx-auto max-w-7xl space-y-4 px-3.5 py-6 sm:px-6">
+      <div className="h-32 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
+      <div className="h-64 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
     </div>
   );
 }
@@ -132,15 +133,16 @@ function NativeBackButtonBridge() {
 export function App() {
   return (
     <ErrorBoundary>
-      <ThemeLanguageProvider>
-        <DeliveryProvider>
-          <AuthProvider>
-            <CartProvider>
-              <BrowserRouter>
-                <NativeBackButtonBridge />
-                <Layout>
-                  <Suspense fallback={<RouteLoadingFallback />}>
-                    <Routes>
+      <MotionConfig reducedMotion="user">
+        <ThemeLanguageProvider>
+          <DeliveryProvider>
+            <AuthProvider>
+              <CartProvider>
+                <BrowserRouter>
+                  <NativeBackButtonBridge />
+                  <Layout>
+                    <Suspense fallback={<RouteLoadingFallback />}>
+                      <Routes>
                       <Route path="/" element={<HomePage />} />
                       <Route path="/catalog" element={<CatalogPage />} />
                       <Route path="/categories/:slug" element={<CatalogPage />} />
@@ -193,6 +195,7 @@ export function App() {
           </AuthProvider>
         </DeliveryProvider>
       </ThemeLanguageProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

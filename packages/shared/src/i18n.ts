@@ -51,7 +51,7 @@ export const UI_TRANSLATIONS: Record<PreferredLanguage, UiDictionary> = {
     addToCart: "Add to Cart",
     addedToCart: "Added",
     aiWelcomeTitle: "RAIS Shopping Companion",
-    aiInputPlaceholder: "Ask AI: fries, boxes, ₹500...",
+    aiInputPlaceholder: "Ask AI: fries, boxes...",
   },
   te: {
     navHome: "హోమ్",

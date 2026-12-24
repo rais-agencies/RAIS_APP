@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { motion } from "framer-motion";
 import {
   AlertCircle,
+  Box,
   Building2,
   Check,
   CheckCircle2,
   ChevronRight,
   Heart,
+  Image as ImageIcon,
   Lock,
   MapPin,
   Minus,
@@ -14,6 +17,7 @@ import {
   Plus,
   ShoppingBag,
   Snowflake,
+  Sparkles,
   Truck,
   X,
   XCircle,
@@ -28,6 +32,12 @@ import { useThemeLanguage } from "../context/ThemeLanguageContext";
 import { fetchProductDetail, formatPaiseToInr } from "../lib/api";
 import { triggerHapticTap } from "../lib/haptics";
 
+const NexusThreeCanvas = lazy(() =>
+  import("../components/three/NexusThreeCanvas").then((m) => ({
+    default: m.NexusThreeCanvas,
+  })),
+);
+
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -38,6 +48,8 @@ export function ProductDetailPage() {
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const [galleryView, setGalleryView] = useState<"photo" | "3d">("photo");
+  const [lidOpen, setLidOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -52,6 +64,8 @@ export function ProductDetailPage() {
     setLoading(true);
     setError(null);
     setSelectedImageIdx(0);
+    setGalleryView("photo");
+    setLidOpen(false);
 
     fetchProductDetail(slug, controller.signal)
       .then((detail) => {
@@ -157,9 +171,17 @@ export function ProductDetailPage() {
           .sort((a, b) => b.minQty - a.minQty)
           .find((slab) => quantity >= slab.minQty) ?? null)
       : null;
+  const matchingRetailSlab =
+    !product.wholesaleAccess.visible && product.bulkSlabs
+      ? ([...product.bulkSlabs]
+          .sort((a, b) => b.minQty - a.minQty)
+          .find((slab) => quantity >= slab.minQty) ?? null)
+      : null;
   const activeUnitPrice = matchingSlab
     ? (matchingSlab.promoPricePaise ?? matchingSlab.unitPricePaise)
-    : (wholesaleEffectivePaise ?? retailEffectivePaise);
+    : matchingRetailSlab
+      ? (matchingRetailSlab.promoPricePaise ?? matchingRetailSlab.unitPricePaise)
+      : (wholesaleEffectivePaise ?? retailEffectivePaise);
 
   const discountPct =
     product.promoPricePaise !== null &&
@@ -218,28 +240,106 @@ export function ProductDetailPage() {
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
           {/* Gallery */}
           <div className="lg:col-span-6 space-y-3.5">
-            <div className="studio-plinth keep-light-photo relative aspect-square overflow-hidden rounded-[24px] p-6 shadow-xs">
-              <img
-                src={activeImage?.imageUrl ?? fallbackImg}
-                alt={activeImage?.altText || product.name}
-                onClick={() => setZoomOpen(true)}
-                onError={(e) => {
-                  if (e.currentTarget.src !== fallbackImg) {
-                    e.currentTarget.src = fallbackImg;
+            <div
+              className={`relative aspect-square overflow-hidden rounded-[24px] shadow-xs ${
+                galleryView === "3d"
+                  ? "border border-white/15 bg-gradient-to-b from-[#0E1628] via-[#080D18] to-[#05070C]"
+                  : "studio-plinth keep-light-photo p-6"
+              }`}
+            >
+              {galleryView === "3d" ? (
+                <Suspense
+                  fallback={
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-slate-300">
+                      <Sparkles className="h-6 w-6 animate-pulse text-[#E5B842]" />
+                      <span className="font-mono-tech">LOADING 3D VIEWPORT...</span>
+                    </div>
                   }
-                }}
-                className="h-full w-full cursor-zoom-in object-contain"
-              />
+                >
+                  <NexusThreeCanvas
+                    mode={isFrozen ? "cold_radar" : "box_inspector"}
+                    frozenEligible={activeDelivery ? activeDelivery.frozen.eligible : true}
+                    pincode={activeDelivery?.pincode ?? "516269"}
+                    productName={product.name}
+                    lidOpen={lidOpen}
+                    hintPosition="bottom-right"
+                    className="h-full w-full"
+                  />
+                </Suspense>
+              ) : (
+                <img
+                  src={activeImage?.imageUrl ?? fallbackImg}
+                  alt={activeImage?.altText || product.name}
+                  onClick={() => setZoomOpen(true)}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== fallbackImg) {
+                      e.currentTarget.src = fallbackImg;
+                    }
+                  }}
+                  className="h-full w-full cursor-zoom-in object-contain"
+                />
+              )}
 
-              <button
-                type="button"
-                onClick={() => setZoomOpen(true)}
-                aria-label="Zoom product image"
-                className="absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-[#171717] ring-1 ring-[#EAE9E4] shadow-xs hover:bg-[#070A11] hover:text-[#E5B842] cursor-pointer"
-              >
-                <ZoomIn className="h-3.5 w-3.5" />
-                <span>Zoom</span>
-              </button>
+              {/* Bottom-Left 3D / Photo View Mode Switcher */}
+              <div className="absolute bottom-4 left-4 z-20 flex items-center gap-1.5">
+                <div className="inline-flex rounded-full border border-black/10 bg-white/95 p-0.5 shadow-sm backdrop-blur-md">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHapticTap("light");
+                      setGalleryView("photo");
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold transition cursor-pointer ${
+                      galleryView === "photo"
+                        ? "bg-[#070A11] text-[#E5B842]"
+                        : "text-[#171717]"
+                    }`}
+                  >
+                    <ImageIcon className="h-3 w-3" />
+                    Photo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHapticTap("light");
+                      setGalleryView("3d");
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold transition cursor-pointer ${
+                      galleryView === "3d"
+                        ? "bg-[#070A11] text-[#E5B842]"
+                        : "text-[#171717]"
+                    }`}
+                  >
+                    <Box className="h-3 w-3" />
+                    3D Lab
+                  </button>
+                </div>
+
+                {galleryView === "3d" && !isFrozen && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHapticTap("light");
+                      setLidOpen((v) => !v);
+                    }}
+                    className="rounded-full bg-[#E5B842] px-2.5 py-1 text-[10.5px] font-extrabold text-[#070A11] keep-dark-ink shadow-sm cursor-pointer"
+                  >
+                    {lidOpen ? "Seal Lid" : "Open Lid"}
+                  </button>
+                )}
+              </div>
+
+              {galleryView === "photo" && (
+                <button
+                  type="button"
+                  onClick={() => setZoomOpen(true)}
+                  aria-label="Zoom product image"
+                  className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-[#171717] ring-1 ring-[#EAE9E4] shadow-xs hover:bg-[#070A11] hover:text-[#E5B842] cursor-pointer"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                  <span>Zoom</span>
+                </button>
+              )}
 
               <div className="absolute left-4 top-4 flex flex-wrap gap-2">
                 <span
@@ -520,11 +620,12 @@ export function ProductDetailPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {product.bulkSlabs.map((slab) => (
-                    <button
+                    <motion.button
                       key={slab.minQty}
                       type="button"
+                      whileTap={{ scale: 0.95 }}
                       onClick={() => setQuantity(slab.minQty)}
-                      className={`tap-spring rounded-xl border px-3 py-2 text-xs font-extrabold cursor-pointer ${
+                      className={`rounded-xl border px-3 py-2 text-xs font-extrabold cursor-pointer transition ${
                         quantity >= slab.minQty
                           ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
                           : "border-[#F0B8AC] bg-white text-[#171717] hover:border-[#070A11]"
@@ -535,8 +636,28 @@ export function ProductDetailPage() {
                         slab.promoPricePaise ?? slab.unitPricePaise,
                       )}
                       /{product.unit.toLowerCase()}
-                    </button>
+                    </motion.button>
                   ))}
+                </div>
+                {/* Interactive Live Bulk Margin Slider */}
+                <div className="pt-2 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#737373]">
+                    <span>Simulate pack volume: {quantity} {product.unit}</span>
+                    {activeUnitPrice && product.retailPricePaise && activeUnitPrice < product.retailPricePaise && (
+                      <span className="font-mono-tech font-bold text-emerald-600">
+                        You save {formatPaiseToInr((product.retailPricePaise - activeUnitPrice) * quantity)}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="range"
+                    min={Math.max(1, product.minOrderQty)}
+                    max={Math.max(15, (product.bulkSlabs[product.bulkSlabs.length - 1]?.minQty ?? 5) * 3)}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Number(e.target.value))}
+                    aria-label="Simulate bulk order quantity"
+                    className="h-1.5 w-full cursor-pointer accent-[#E5B842]"
+                  />
                 </div>
               </div>
             )}

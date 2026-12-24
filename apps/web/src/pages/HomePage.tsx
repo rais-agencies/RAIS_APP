@@ -1,12 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useNavigate } from "react-router";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
+  Box,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Clock,
+  Globe,
+  Image as ImageIcon,
   MapPin,
   Mic,
   MicOff,
@@ -22,7 +32,9 @@ import type {
 } from "@rais/shared";
 import { CategoryCard } from "../components/CategoryCard";
 import { DeliveryChecker } from "../components/DeliveryChecker";
+import { KitchenKitArchitect } from "../components/KitchenKitArchitect";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
+import { SpatialProductCoverflow } from "../components/SpatialProductCoverflow";
 import { WholesaleCta } from "../components/WholesaleCta";
 import { useAuth } from "../context/AuthContext";
 import { useDelivery } from "../context/DeliveryContext";
@@ -36,7 +48,14 @@ import {
 } from "../lib/api";
 import { triggerHapticTap } from "../lib/haptics";
 
+const NexusThreeCanvas = lazy(() =>
+  import("../components/three/NexusThreeCanvas").then((m) => ({
+    default: m.NexusThreeCanvas,
+  })),
+);
+
 type HighlightTab = "best_sellers" | "offers" | "new_arrivals";
+type HeroStageMode = "box3d" | "radar3d" | "studio";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -60,14 +79,16 @@ export function HomePage() {
   const [homeError, setHomeError] = useState<string | null>(null);
   const [highlightTab, setHighlightTab] =
     useState<HighlightTab>("best_sellers");
+  const [heroStage, setHeroStage] = useState<HeroStageMode>("box3d");
+  const [boxLidOpen, setBoxLidOpen] = useState(false);
   const [homeSearchDraft, setHomeSearchDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [expandedPromoId, setExpandedPromoId] = useState<string | null>(null);
+  const [showAllDepts, setShowAllDepts] = useState(false);
   const [nativeUrlDraft, setNativeUrlDraft] = useState(() =>
     getConfiguredApiBase(),
   );
   const [showAdvancedEndpoint, setShowAdvancedEndpoint] = useState(false);
-  const brandsRailRef = useRef<HTMLDivElement>(null);
 
   const loadInitialData = useCallback(async () => {
     setLoadingHome(true);
@@ -156,24 +177,28 @@ export function HomePage() {
     rec.start();
   };
 
-  const continueShoppingItems = useMemo(() => {
-    if (personalized && personalized.recentlyViewed.length > 0) {
-      return personalized.recentlyViewed;
-    }
-    if (!storeData || recentlyViewedIds.length === 0) return [];
-    const pool = [
+  const fullCatalogPool = useMemo(() => {
+    if (!storeData) return [];
+    return [
       ...storeData.bestSellers,
       ...storeData.packagingPreviews,
       ...storeData.frozenPreviews,
       ...storeData.specialOffers,
       ...storeData.newArrivals,
     ];
-    const map = new Map(pool.map((p) => [p.id, p]));
+  }, [storeData]);
+
+  const continueShoppingItems = useMemo(() => {
+    if (personalized && personalized.recentlyViewed.length > 0) {
+      return personalized.recentlyViewed;
+    }
+    if (!storeData || recentlyViewedIds.length === 0) return [];
+    const map = new Map(fullCatalogPool.map((p) => [p.id, p]));
     return recentlyViewedIds
       .map((id) => map.get(id))
       .filter((x): x is NonNullable<typeof x> => Boolean(x))
-      .slice(0, 4);
-  }, [personalized, storeData, recentlyViewedIds]);
+      .slice(0, 6);
+  }, [personalized, storeData, fullCatalogPool, recentlyViewedIds]);
 
   const highlightItems = useMemo(() => {
     if (!storeData) return [];
@@ -185,60 +210,155 @@ export function HomePage() {
   const featuredBrands = useMemo(() => {
     if (!storeData) return [];
     const featured = storeData.brands.filter((b) => b.isFeatured);
-    return (featured.length > 0 ? featured : storeData.brands).slice(0, 10);
+    return (featured.length > 0 ? featured : storeData.brands).slice(0, 12);
   }, [storeData]);
+
+  const frozenEligible = activeDelivery ? activeDelivery.frozen.eligible : true;
 
   return (
     <div>
-      {/* 2050 Above-The-Fold Spatial Hero & Split-Zone Bento Launchpad */}
+      {/* 2050 Interactive Spatial Hero + Live 3D WebGL Lab + Neural Search */}
       <section className="nexus-dot-grid relative overflow-hidden bg-[#05070C] text-white border-b border-white/[0.08]">
-        {/* Atmospheric Ambient Lighting */}
+        {/* Animated Ambient Dual-Zone Aurora */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-28 top-6 h-80 w-80 rounded-full bg-[#E5B842]/16 blur-[90px]"
+          className="animate-nexus-aurora pointer-events-none absolute -left-28 top-4 h-80 w-80 rounded-full bg-[#E5B842]/18 blur-[95px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-[#38BDF8]/16 blur-[90px]"
+          className="animate-nexus-aurora pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-[#38BDF8]/18 blur-[95px]"
         />
 
-        <div className="relative mx-auto max-w-7xl px-3.5 pt-3 pb-6 sm:px-6 sm:pt-8 sm:pb-10">
+        <div className="relative mx-auto max-w-7xl min-w-0 px-3.5 pt-3 pb-6 sm:px-6 sm:pt-8 sm:pb-10">
           <div className="grid gap-5 lg:grid-cols-12 lg:items-center lg:gap-10">
-            {/* Cinematic Studio Stage — Featured Directly Above the Fold on Mobile & Desktop Right */}
-            <div className="lg:col-span-6 lg:order-2">
-              <div className="relative overflow-hidden rounded-[24px] border border-white/[0.12] bg-[#0B111E] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.85)]">
-                <img
-                  src="/assets/editorial/hero-editorial.jpg"
-                  alt="Food-service packaging boxes paired with golden fries and steamed momos"
-                  className="h-52 sm:h-72 lg:h-[400px] w-full object-cover object-center scale-[1.01]"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070C] via-[#05070C]/30 to-black/25" />
+            {/* Interactive 3D Viewport Stage (Live WebGL Box Lab / Cold-Chain Radar / Studio Photo) */}
+            <div className="min-w-0 lg:col-span-6 lg:order-2">
+              <div className="relative h-60 sm:h-76 lg:h-[420px] w-full overflow-hidden rounded-[26px] border border-white/[0.14] bg-gradient-to-b from-[#0C1322] via-[#080D18] to-[#05070C] shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)]">
+                {/* Corner Reticles */}
+                <div className="pointer-events-none absolute inset-3 rounded-[18px] border border-white/[0.06]" />
 
-                {/* Top Spatial HUD Telemetry Chips */}
-                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                  <span className="font-mono-tech inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[#05070C]/80 px-2.5 py-1 text-[9.5px] sm:text-[10px] font-bold tracking-wider text-[#38BDF8] backdrop-blur-xl">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
-                    -18°C COLD CHAIN
-                  </span>
-                  <span className="font-mono-tech inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#E5B842]/30 bg-[#05070C]/80 px-2.5 py-1 text-[9.5px] sm:text-[10px] font-bold tracking-wider text-[#E5B842] backdrop-blur-xl">
-                    PAN-INDIA
+                {/* Top Interactive 3D Mode Pill Switcher */}
+                <div className="absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-1.5">
+                  <div className="inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-[#05070C]/85 p-0.5 backdrop-blur-xl">
+                    {(
+                      [
+                        { key: "box3d", label: "3D Box", icon: Box },
+                        { key: "radar3d", label: "Globe", icon: Globe },
+                        { key: "studio", label: "Photo", icon: ImageIcon },
+                      ] as const
+                    ).map((m) => {
+                      const Icon = m.icon;
+                      const active = heroStage === m.key;
+                      return (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() => {
+                            triggerHapticTap("light");
+                            setHeroStage(m.key);
+                          }}
+                          className={`relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
+                            active
+                              ? "text-[#05070C] keep-dark-ink"
+                              : "text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="hero-3d-tab"
+                              transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                              className="absolute inset-0 rounded-full bg-[#E5B842]"
+                            />
+                          )}
+                          <Icon className={`relative z-10 h-3 w-3 ${active ? "keep-dark-ink" : ""}`} />
+                          <span className="relative z-10">{m.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <span
+                    className={`font-mono-tech inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[9.5px] font-bold backdrop-blur-xl ${
+                      frozenEligible
+                        ? "border-[#38BDF8]/40 bg-[#05070C]/85 text-[#38BDF8]"
+                        : "border-amber-500/40 bg-[#05070C]/85 text-[#E5B842]"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full animate-pulse ${
+                        frozenEligible ? "bg-[#38BDF8]" : "bg-[#E5B842]"
+                      }`}
+                    />
+                    {frozenEligible ? "-18°C ACTIVE" : "PAN-INDIA"}
                   </span>
                 </div>
 
-                {/* Overlapping Editorial Status Strip Inside Bottom Scrim */}
-                <div className="absolute inset-x-3.5 bottom-3 flex items-end justify-between gap-3">
-                  <div>
-                    <div className="font-mono-tech text-[9.5px] uppercase tracking-[0.18em] text-slate-300">
-                      RAIS AGENCIES · RAYACHOTY
-                    </div>
-                    <div className="text-xs sm:text-sm font-bold text-white">
-                      Dual-Zone Commercial Storefront
-                    </div>
+                {/* Stage Content */}
+                {heroStage === "studio" ? (
+                  <div className="relative h-full w-full">
+                    <img
+                      src="/assets/editorial/hero-editorial.jpg"
+                      alt="Food-service packaging boxes paired with golden fries and steamed momos"
+                      className="h-full w-full object-cover object-center"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070C] via-[#05070C]/20 to-black/25" />
                   </div>
+                ) : (
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-slate-400">
+                        <Sparkles className="h-6 w-6 animate-pulse text-[#E5B842]" />
+                        <span className="font-mono-tech">INITIALIZING 3D ENGINE...</span>
+                      </div>
+                    }
+                  >
+                    <NexusThreeCanvas
+                      mode={heroStage === "radar3d" ? "cold_radar" : "dual_showcase"}
+                      frozenEligible={frozenEligible}
+                      pincode={activeDelivery?.pincode ?? "516269"}
+                      lidOpen={boxLidOpen}
+                      className="h-full w-full"
+                    />
+                  </Suspense>
+                )}
+
+                {/* Bottom Interactive Action Strip */}
+                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-end justify-between gap-2">
+                  <div className="pointer-events-auto flex items-center gap-2">
+                    {heroStage === "box3d" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHapticTap("light");
+                          setBoxLidOpen((v) => !v);
+                        }}
+                        className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-[#E5B842]/45 bg-[#05070C]/85 px-3 py-1 text-[10px] font-bold text-[#E5B842] backdrop-blur-xl hover:bg-[#E5B842] hover:text-[#05070C] transition cursor-pointer"
+                      >
+                        <Box className="h-3 w-3" />
+                        {boxLidOpen ? "Close Lid" : "Open 3D Box"}
+                      </button>
+                    )}
+                    {heroStage === "radar3d" && (
+                      <span className="font-mono-tech rounded-full border border-[#38BDF8]/35 bg-[#05070C]/85 px-3 py-1 text-[10px] font-bold text-[#38BDF8] backdrop-blur-xl">
+                        Rayachoty · 50 km Cold Dome
+                      </span>
+                    )}
+                    {heroStage === "studio" && (
+                      <div>
+                        <div className="font-mono-tech text-[9.5px] uppercase tracking-[0.18em] text-slate-300">
+                          RAIS AGENCIES · RAYACHOTY
+                        </div>
+                        <div className="text-xs sm:text-sm font-bold text-white">
+                          Dual-Zone Commercial Storefront
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setPinModalOpen(true)}
-                    className="font-mono-tech inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md hover:border-[#E5B842] cursor-pointer"
+                    className="font-mono-tech pointer-events-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-[#05070C]/85 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md hover:border-[#E5B842] cursor-pointer"
                   >
                     <MapPin className="h-3 w-3 text-[#E5B842]" />
                     {activeDelivery?.pincode ?? "516269"}
@@ -247,24 +367,33 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Left Column: Geometric Headline + Neural AI Command Bar + Bento Zone Launchpad */}
-            <div className="relative z-10 lg:col-span-6 lg:order-1 space-y-4 sm:space-y-5">
-              <div className="space-y-2">
+            {/* Left Column: Geometric Headline + Neural AI Command + Dual Zone Bento */}
+            <div className="relative z-10 min-w-0 lg:col-span-6 lg:order-1 space-y-4 sm:space-y-5">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35 }}
+                className="space-y-2"
+              >
                 <h1 className="font-display text-[28px] sm:text-5xl font-bold leading-[1.04] tracking-[-0.03em] text-white">
                   {t.heroTitle}
                 </h1>
                 <p className="max-w-lg text-xs sm:text-base leading-relaxed text-slate-300/90">
                   {t.heroSubtitle}
                 </p>
-              </div>
+              </motion.div>
 
-              {/* 2050 Neural AI Command Bar */}
+              {/* Neural AI Command Bar with subtle scanning laser sweep */}
               <div className="space-y-2">
                 <form
                   onSubmit={handleHomeSearchSubmit}
-                  className="command-ring rounded-2xl p-[1px] shadow-[0_12px_36px_-10px_rgba(229,184,66,0.2)]"
+                  className="command-ring relative overflow-hidden rounded-2xl p-[1px] shadow-[0_12px_36px_-10px_rgba(229,184,66,0.22)]"
                 >
-                  <div className="flex items-center gap-1.5 rounded-[15px] bg-[#0B101B]/95 p-1.5 backdrop-blur-2xl">
+                  <div
+                    aria-hidden="true"
+                    className="animate-nexus-scan pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#E5B842]/35 to-transparent"
+                  />
+                  <div className="relative flex items-center gap-1.5 rounded-[15px] bg-[#0B101B]/95 p-1.5 backdrop-blur-2xl">
                     <span className="ml-2 flex h-2 w-2 shrink-0 rounded-full bg-[#E5B842] shadow-[0_0_8px_#E5B842]" />
                     <input
                       type="search"
@@ -307,7 +436,7 @@ export function HomePage() {
                     <Link
                       key={chip.label}
                       to={`/assistant?q=${encodeURIComponent(chip.q)}`}
-                      className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10.5px] font-medium text-slate-300 hover:border-[#E5B842]/50 hover:text-[#E5B842] transition"
+                      className="shrink-0 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10.5px] font-medium text-slate-300 hover:border-[#E5B842]/50 hover:text-[#E5B842] transition"
                     >
                       ✦ {chip.label}
                     </Link>
@@ -315,52 +444,56 @@ export function HomePage() {
                 </div>
               </div>
 
-              {/* 2050 Bento Split-Zone Launchpad */}
+              {/* Dual Spatial Zone Launchpad */}
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-0.5">
-                <Link
-                  to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                  className="tap-spring group relative overflow-hidden rounded-2xl border border-[#E5B842]/30 bg-gradient-to-br from-[#19150C] via-[#111521] to-[#0B0F1A] p-3.5 sm:p-4 text-left hover:border-[#E5B842]/70 transition"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#E5B842]">
-                      {t.packagingZoneTag}
-                    </span>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E5B842]/15 text-[#E5B842]">
-                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                  <div className="mt-2 font-display text-sm sm:text-base font-bold text-white leading-tight">
-                    {t.shopPackaging}
-                  </div>
-                  <div className="mt-0.5 text-[10.5px] text-slate-400 line-clamp-1">
-                    {t.shopPackagingSub}
-                  </div>
-                </Link>
+                <motion.div whileTap={{ scale: 0.97 }}>
+                  <Link
+                    to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                    className="group block relative overflow-hidden rounded-2xl border border-[#E5B842]/35 bg-gradient-to-br from-[#19150C] via-[#111521] to-[#0B0F1A] p-3.5 sm:p-4 text-left hover:border-[#E5B842]/80 transition"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#E5B842]">
+                        {t.packagingZoneTag}
+                      </span>
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E5B842]/15 text-[#E5B842]">
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                    <div className="mt-2 font-display text-sm sm:text-base font-bold text-white leading-tight">
+                      {t.shopPackaging}
+                    </div>
+                    <div className="mt-0.5 text-[10.5px] text-slate-400 line-clamp-1">
+                      {t.shopPackagingSub}
+                    </div>
+                  </Link>
+                </motion.div>
 
-                <Link
-                  to="/catalog?fulfilment=LOCAL_FROZEN"
-                  className="tap-spring group relative overflow-hidden rounded-2xl border border-[#38BDF8]/30 bg-gradient-to-br from-[#091827] via-[#0E1624] to-[#0B0F1A] p-3.5 sm:p-4 text-left hover:border-[#38BDF8]/70 transition"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                      {t.frozenZoneTag}
-                    </span>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8]/15 text-[#38BDF8]">
-                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                  <div className="mt-2 font-display text-sm sm:text-base font-bold text-white leading-tight">
-                    {t.shopFrozen}
-                  </div>
-                  <div className="mt-0.5 text-[10.5px] text-slate-400 line-clamp-1">
-                    {t.shopFrozenSub}
-                  </div>
-                </Link>
+                <motion.div whileTap={{ scale: 0.97 }}>
+                  <Link
+                    to="/catalog?fulfilment=LOCAL_FROZEN"
+                    className="group block relative overflow-hidden rounded-2xl border border-[#38BDF8]/35 bg-gradient-to-br from-[#091827] via-[#0E1624] to-[#0B0F1A] p-3.5 sm:p-4 text-left hover:border-[#38BDF8]/80 transition"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                        {t.frozenZoneTag}
+                      </span>
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8]/15 text-[#38BDF8]">
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                    <div className="mt-2 font-display text-sm sm:text-base font-bold text-white leading-tight">
+                      {t.shopFrozen}
+                    </div>
+                    <div className="mt-0.5 text-[10.5px] text-slate-400 line-clamp-1">
+                      {t.shopFrozenSub}
+                    </div>
+                  </Link>
+                </motion.div>
               </div>
             </div>
           </div>
 
-          {/* Nothing-Inspired Monospace Precision Telemetry Strip */}
+          {/* Monospace Precision Telemetry Bar */}
           <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/[0.08] bg-white/[0.03] py-2.5 text-center backdrop-blur-sm">
             <div className="px-2">
               <div className="font-mono-tech text-xs sm:text-sm font-bold text-white">
@@ -384,23 +517,23 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Horizontal Department Quick-Jump Rail (Clean Below Hero) */}
+      {/* Dark-Adaptive Spatial Department Capsule Strip */}
       {storeData && storeData.categories.length > 0 && (
         <section
-          aria-label="Quick category stories"
-          className="border-b border-black/5 bg-white/90 py-3.5"
+          aria-label="Spatial category launch rail"
+          className="border-b border-black/5 dark:border-white/[0.07] bg-white/75 dark:bg-[#070B14] py-3"
         >
           <div className="mx-auto max-w-7xl px-3.5 sm:px-6">
-            <div className="no-scrollbar flex items-start gap-3 overflow-x-auto pb-0.5 scroll-smooth">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 scroll-smooth">
               {storeData.categories.map((cat) => {
                 const isFrozen = cat.fulfilmentType === "LOCAL_FROZEN";
                 return (
                   <Link
                     key={cat.id}
                     to={`/categories/${cat.slug}`}
-                    className="tap-spring group flex w-[68px] sm:w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
+                    className="tap-spring group flex shrink-0 items-center gap-2 rounded-full border border-black/8 dark:border-white/12 bg-white dark:bg-[#101726] py-1.5 pl-1.5 pr-3 text-xs font-bold text-[#171717] dark:text-slate-100 hover:border-[#E5B842] transition"
                   >
-                    <div className="studio-plinth relative h-13 w-13 sm:h-15 sm:w-15 overflow-hidden rounded-2xl p-1.5 transition-transform duration-300 group-hover:-translate-y-0.5">
+                    <span className="studio-plinth keep-light-photo relative h-8 w-8 shrink-0 overflow-hidden rounded-full p-0.5">
                       <img
                         src={
                           cat.imageUrl ||
@@ -410,18 +543,16 @@ export function HomePage() {
                         }
                         alt={cat.name}
                         loading="lazy"
-                        className="h-full w-full rounded-xl object-contain transition duration-300 group-hover:scale-105"
+                        className="h-full w-full rounded-full object-contain"
                       />
-                      <span
-                        aria-hidden="true"
-                        className={`absolute bottom-1 right-1 h-2 w-2 rounded-full ring-2 ring-white/90 ${
-                          isFrozen ? "bg-[#38BDF8]" : "bg-[#E5B842]"
-                        }`}
-                      />
-                    </div>
-                    <span className="line-clamp-2 text-[10px] sm:text-[11px] font-semibold leading-tight text-[#171717] group-hover:text-[#E5B842]">
-                      {cat.name}
                     </span>
+                    <span className="whitespace-nowrap text-[11px]">{cat.name}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isFrozen ? "bg-[#38BDF8]" : "bg-[#E5B842]"
+                      }`}
+                    />
                   </Link>
                 );
               })}
@@ -430,7 +561,7 @@ export function HomePage() {
         </section>
       )}
 
-      <div className="mx-auto max-w-7xl space-y-10 sm:space-y-14 px-3.5 pt-6 sm:px-6 sm:pt-10">
+      <div className="mx-auto max-w-7xl min-w-0 space-y-10 sm:space-y-14 px-3.5 pt-6 sm:px-6 sm:pt-10">
         {homeError && (
           <div
             role="alert"
@@ -493,9 +624,215 @@ export function HomePage() {
           </div>
         )}
 
-        {/* Editorial Campaigns & Promotions (with validity + Terms) */}
+        {/* 1. Interactive 3D Spatial Spotlight Carousel & Swipe Deck */}
+        {storeData && (
+          <section className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <div className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.18em] text-[#E5B842]">
+                  INTERACTIVE SPATIAL SHOWCASE
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#171717]">
+                  Spotlight Stage &amp; Quick Procurement
+                </h2>
+              </div>
+
+              <div className="inline-flex rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D1322] p-1 self-start">
+                {(
+                  [
+                    { key: "best_sellers", label: "Best Sellers" },
+                    { key: "offers", label: "Pack Deals" },
+                    { key: "new_arrivals", label: "New Arrivals" },
+                  ] as const
+                ).map((tab) => {
+                  const active = highlightTab === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => {
+                        triggerHapticTap("light");
+                        setHighlightTab(tab.key);
+                      }}
+                      className={`relative rounded-xl px-3 py-1.5 text-xs font-extrabold cursor-pointer transition ${
+                        active
+                          ? "text-[#E5B842]"
+                          : "text-[#737373] hover:text-[#171717]"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="highlight-tab-pill"
+                          transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                          className="absolute inset-0 rounded-xl bg-[#070A11] dark:bg-white/10"
+                        />
+                      )}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <SpatialProductCoverflow
+              items={highlightItems}
+              activeDelivery={activeDelivery}
+            />
+          </section>
+        )}
+
+        {/* 2. 2026 Commercial Kit Architect (Split Packaging + Frozen Simulator) */}
+        {storeData && fullCatalogPool.length > 0 && (
+          <KitchenKitArchitect
+            catalogPool={fullCatalogPool}
+            activeDelivery={activeDelivery}
+          />
+        )}
+
+        {/* 3. Continuous Kinetic Brands Marquee */}
+        {featuredBrands.length > 0 && (
+          <section className="space-y-3 overflow-hidden">
+            <div className="flex items-center justify-between gap-4">
+              <div className="font-mono-tech text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#737373]">
+                VERIFIED PARTNER BRANDS
+              </div>
+              <Link
+                to="/catalog"
+                className="text-xs font-extrabold text-[#171717] hover:text-[#E5B842] transition"
+              >
+                Explore All Brands →
+              </Link>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white/60 dark:bg-[#0B101C]/70 py-3">
+              <div className="animate-nexus-marquee gap-3 px-3">
+                {[...featuredBrands, ...featuredBrands].map((brand, idx) => (
+                  <Link
+                    key={`${brand.id}-${idx}`}
+                    to={`/catalog?brand=${encodeURIComponent(brand.slug)}`}
+                    className="flex shrink-0 items-center gap-2.5 rounded-xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#121A2B] px-3.5 py-2 hover:border-[#E5B842] transition"
+                  >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#070A11] text-[10px] font-extrabold text-[#E5B842]">
+                      {brand.name.slice(0, 2).toUpperCase()}
+                    </span>
+                    <div>
+                      <div className="whitespace-nowrap text-xs font-bold text-[#171717]">
+                        {brand.name}
+                      </div>
+                      <div className="font-mono-tech text-[9.5px] text-[#737373]">
+                        {brand.productCount ?? 0} SKUs
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4. Compact Personalized Rail (Only When Relevant User Data Exists) */}
+        {(personalized?.frequentlyPurchased.length ||
+          continueShoppingItems.length ||
+          personalized?.popularNearYou.length) ? (
+          <section className="space-y-3">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="inline-flex items-center gap-2 font-display text-lg sm:text-xl font-bold text-[#171717]">
+                  <Clock className="h-4 w-4 text-[#E5B842]" />
+                  {personalized && personalized.frequentlyPurchased.length > 0
+                    ? "Quick Restock & Recent"
+                    : activeDelivery?.pincode
+                      ? `Curated for PIN ${activeDelivery.pincode}`
+                      : "Popular Near Rayachoty"}
+                </h2>
+              </div>
+              <Link
+                to="/catalog"
+                className="shrink-0 text-xs font-extrabold text-[#171717] hover:text-[#E5B842]"
+              >
+                View All →
+              </Link>
+            </div>
+            <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
+              {(personalized?.frequentlyPurchased.length
+                ? personalized.frequentlyPurchased
+                : continueShoppingItems.length > 0
+                  ? continueShoppingItems
+                  : personalized?.popularNearYou ?? []
+              )
+                .slice(0, 6)
+                .map((item) => (
+                  <div key={item.id} className="w-[180px] sm:w-[220px] shrink-0 snap-start">
+                    <ProductPreviewCard item={item} activeDelivery={activeDelivery} />
+                  </div>
+                ))}
+            </div>
+          </section>
+        ) : null}
+
+        {/* 5. Dual-Zone Architectural Portals (Packaging vs Frozen Vault Horizontal Snap) */}
+        {storeData && (
+          <div className="grid gap-5 lg:grid-cols-2 min-w-0">
+            <section
+              id="packaging-section"
+              className="scroll-mt-24 min-w-0 overflow-hidden rounded-3xl border border-[#E5B842]/25 bg-white dark:bg-[#0B101C] p-4 sm:p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF7EB] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#8F6B13]">
+                  <Truck className="h-3.5 w-3.5" />
+                  Pan-India Dispatch
+                </div>
+                <Link
+                  to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                  className="text-xs font-bold text-[#E5B842] hover:underline"
+                >
+                  All Packaging →
+                </Link>
+              </div>
+              <h2 className="font-display text-xl font-bold text-[#171717]">
+                Packaging Engineering
+              </h2>
+              <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
+                {storeData.packagingPreviews.map((item) => (
+                  <div key={item.id} className="w-[170px] shrink-0 snap-start">
+                    <ProductPreviewCard item={item} activeDelivery={activeDelivery} />
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section
+              id="frozen-section"
+              className="scroll-mt-24 min-w-0 overflow-hidden rounded-3xl border border-[#38BDF8]/25 bg-[#070B14] p-4 sm:p-6 text-white space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#38BDF8]/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
+                  <Snowflake className="h-3.5 w-3.5" />
+                  -18°C · {storeData.store.frozenRadiusKm} km Zone
+                </div>
+                <Link
+                  to="/catalog?fulfilment=LOCAL_FROZEN"
+                  className="text-xs font-bold text-[#38BDF8] hover:underline"
+                >
+                  All Frozen →
+                </Link>
+              </div>
+              <h2 className="font-display text-xl font-bold text-white">
+                Cold-Chain Frozen Vault
+              </h2>
+              <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
+                {storeData.frozenPreviews.map((item) => (
+                  <div key={item.id} className="w-[170px] shrink-0 snap-start">
+                    <ProductPreviewCard item={item} activeDelivery={activeDelivery} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* 6. Active Campaigns */}
         {personalized && personalized.promotions.length > 0 && (
-          <section aria-label="Editorial Campaigns" className="space-y-4">
+          <section aria-label="Editorial Campaigns" className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#9A7110]">
                 <Tag className="h-3.5 w-3.5" />
@@ -572,382 +909,39 @@ export function HomePage() {
           </section>
         )}
 
-        {/* Featured Highlights / Best Sellers / Pack Deals (Moved Higher for 2026 Mobile Conversion) */}
-        {storeData && (
-          <section className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        {/* 7. Collapsible Full 15-Department Index */}
+        {storeData && storeData.categories.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                  Top Movers &amp; Pack Deals
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#171717]">
+                  All {storeData.stats.totalCategories ?? 15} Store Departments
                 </h2>
-                <p className="text-xs sm:text-sm text-[#737373]">
-                  Tap Add 1 or save automatically with 5+ pack slab pricing
-                </p>
               </div>
-
-              <div className="inline-flex rounded-2xl border border-[#EAE9E4] bg-white p-1 self-start shadow-2xs">
-                {(
-                  [
-                    { key: "best_sellers", label: "Best Sellers" },
-                    { key: "offers", label: "Pack Deals" },
-                    { key: "new_arrivals", label: "New Arrivals" },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setHighlightTab(tab.key)}
-                    className={`tap-spring rounded-xl px-3.5 py-2 text-xs font-extrabold cursor-pointer ${
-                      highlightTab === tab.key
-                        ? "bg-[#070A11] text-[#E5B842] shadow-xs"
-                        : "text-[#737373] hover:text-[#171717]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowAllDepts((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-full border border-black/10 dark:border-white/15 px-3.5 py-1.5 text-xs font-bold text-[#171717] cursor-pointer"
+              >
+                <span>{showAllDepts ? "Collapse" : "Expand Grid"}</span>
+                {showAllDepts ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
             </div>
-
-            {highlightItems.length === 0 ? (
-              <div className="rounded-2xl border border-[#EAE9E4] bg-white p-8 text-center text-sm text-[#737373]">
-                No specials matching this filter right now.{" "}
-                <Link
-                  to="/catalog"
-                  className="font-bold text-[#171717] underline"
-                >
-                  Browse full catalogue
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-                {highlightItems.map((item) => (
-                  <ProductPreviewCard key={item.id} item={item} />
+            {showAllDepts && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
+                {storeData.categories.map((cat) => (
+                  <CategoryCard key={cat.id} category={cat} />
                 ))}
               </div>
             )}
           </section>
         )}
 
-        {/* Dynamic Personalized Sections (Only Shown When Relevant Items Exist) */}
-        {personalized && personalized.frequentlyPurchased.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                  Frequently Purchased by You
-                </h2>
-                <p className="text-xs sm:text-sm text-[#737373]">
-                  Quick restock from your past RAIS orders
-                </p>
-              </div>
-              <Link
-                to="/orders"
-                className="shrink-0 text-xs font-extrabold text-[#171717] hover:text-[#B98916]"
-              >
-                Order History →
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {personalized.frequentlyPurchased.slice(0, 4).map((item) => (
-                <ProductPreviewCard key={item.id} item={item} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {continueShoppingItems.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="inline-flex items-center gap-2 text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                  <Clock className="h-5 w-5 text-[#C59824]" />
-                  Continue Shopping
-                </h2>
-                <p className="text-xs sm:text-sm text-[#737373]">
-                  Recently inspected items picked up where you left off
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {continueShoppingItems.slice(0, 4).map((item) => (
-                <ProductPreviewCard key={item.id} item={item} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {personalized && personalized.popularNearYou.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                  {activeDelivery?.pincode
-                    ? `Popular Near ${activeDelivery.pincode}`
-                    : "Popular Near Rayachoty"}
-                </h2>
-                <p className="text-xs sm:text-sm text-[#737373]">
-                  Filtered for active delivery rules in your zone
-                </p>
-              </div>
-              <Link
-                to="/catalog"
-                className="shrink-0 text-xs font-extrabold text-[#171717] hover:text-[#B98916]"
-              >
-                Explore All →
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {personalized.popularNearYou.slice(0, 4).map((item) => (
-                <ProductPreviewCard key={item.id} item={item} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {personalized && personalized.bulkDeals.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                  Best Multi-Pack &amp; Bulk Deals
-                </h2>
-                <p className="text-xs sm:text-sm text-[#737373]">
-                  Lower per-unit slab pricing on cartons &amp; 5+ packs
-                </p>
-              </div>
-              <Link
-                to="/catalog?tag=offers"
-                className="shrink-0 text-xs font-extrabold text-[#171717] hover:text-[#B98916]"
-              >
-                View Deals →
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {personalized.bulkDeals.slice(0, 4).map((item) => (
-                <ProductPreviewCard key={item.id} item={item} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Explore All 15 Granular Categories */}
-        <section className="space-y-4">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                Shop by Department
-              </h2>
-              <p className="text-xs sm:text-sm text-[#737373]">
-                {storeData?.stats.totalCategories ?? 15} specialized frozen &amp;
-                packaging categories
-              </p>
-            </div>
-            <Link
-              to="/catalog"
-              className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#171717] hover:text-[#B98916] transition"
-            >
-              Browse All →
-            </Link>
-          </div>
-
-          {loadingHome ? (
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-5">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-56 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]"
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
-              {storeData?.categories.map((cat) => (
-                <CategoryCard key={cat.id} category={cat} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Brands You Trust Carousel */}
-        {featuredBrands.length > 0 && (
-          <section className="space-y-3.5">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-[#171717]">
-                  Brands You Trust
-                </h2>
-                <p className="text-xs sm:text-sm text-[#737373]">
-                  McCain, Amul, TRIKEN, ITC Master Chef, Milky Mist, Del Monte &amp; more
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <div className="hidden sm:flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      brandsRailRef.current?.scrollBy({
-                        left: -260,
-                        behavior: "smooth",
-                      })
-                    }
-                    aria-label="Scroll brands left"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E5E1] bg-white text-[#171717] hover:border-[#070A11] cursor-pointer"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      brandsRailRef.current?.scrollBy({
-                        left: 260,
-                        behavior: "smooth",
-                      })
-                    }
-                    aria-label="Scroll brands right"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E5E1] bg-white text-[#171717] hover:border-[#070A11] cursor-pointer"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-                <Link
-                  to="/catalog"
-                  className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#171717] hover:text-[#B98916] transition"
-                >
-                  All Brands →
-                </Link>
-              </div>
-            </div>
-
-            <div
-              ref={brandsRailRef}
-              className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 scroll-smooth"
-            >
-              {featuredBrands.map((brand) => (
-                <Link
-                  key={brand.id}
-                  to={`/catalog?brand=${encodeURIComponent(brand.slug)}`}
-                  className="card-3d flex shrink-0 items-center gap-3 rounded-2xl border border-[#EAE9E4] bg-white px-3.5 py-2.5 hover:border-[#070A11]"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#070A11] text-[11px] font-extrabold text-[#E5B842]">
-                    {brand.name.slice(0, 2).toUpperCase()}
-                  </span>
-                  <div>
-                    <div className="text-xs font-extrabold text-[#171717]">
-                      {brand.name}
-                    </div>
-                    <div className="text-[10.5px] text-[#737373]">
-                      {brand.productCount ?? 0} SKUs
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Distinct Experience 1: PACKAGING */}
-        {storeData && (
-          <section id="packaging-section" className="scroll-mt-24 space-y-5">
-            <div className="card-3d overflow-hidden rounded-3xl border border-[#EAE9E4] bg-white">
-              <div className="grid lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-6 p-5 sm:p-10 space-y-3.5">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF7EB] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#8F6B13]">
-                    <Truck className="h-3.5 w-3.5" />
-                    Nationwide Shipping Across India
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#171717]">
-                    Packaging That Represents Your Business.
-                  </h2>
-                  <p className="text-xs sm:text-sm leading-relaxed text-[#737373]">
-                    Corrugated pizza boxes, burger boxes, food containers, ripple
-                    paper cups, butter paper, dips, ketchups, syrups, and kitchen
-                    spices dispatched nationwide.
-                  </p>
-                  <div className="pt-1">
-                    <Link
-                      to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                      className="tap-spring inline-flex items-center gap-2 rounded-xl bg-[#070A11] px-5 py-2.5 text-xs font-extrabold text-[#E5B842] hover:bg-slate-900"
-                    >
-                      Explore All Packaging
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </div>
-                <div className="lg:col-span-6 h-52 sm:h-72 lg:h-80 overflow-hidden bg-[#F7F7F5]">
-                  <img
-                    src="/assets/editorial/packaging-editorial.jpg"
-                    alt="Pizza boxes, burger boxes, containers, paper cups, and butter wrapping paper"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {storeData.packagingPreviews.map((item) => (
-                <ProductPreviewCard key={item.id} item={item} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Distinct Experience 2: FROZEN FOODS */}
-        {storeData && (
-          <section id="frozen-section" className="scroll-mt-24 space-y-5">
-            <div className="card-3d overflow-hidden rounded-3xl border border-slate-800 bg-[#070A11] text-white">
-              <div className="grid lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-6 h-52 sm:h-72 lg:h-80 overflow-hidden order-2 lg:order-1">
-                  <img
-                    src="/assets/editorial/frozen-editorial.jpg"
-                    alt="Crispy French fries, nuggets, steamed momos, melted mozzarella pizza, and sweet corn"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="lg:col-span-6 p-5 sm:p-10 space-y-3.5 order-1 lg:order-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#38BDF8]/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
-                    <Snowflake className="h-3.5 w-3.5" />
-                    Local Delivery · Within {storeData.store.frozenRadiusKm} km
-                    of Rayachoty
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                    Your Favourite Frozen Food Essentials.
-                  </h2>
-                  <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
-                    French fries, frozen momos, burger buns, mozzarella &amp; dairy,
-                    chicken &amp; veg snacks, ice cream tubs, and seafood kept strictly
-                    at -18°C cold chain.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <Link
-                      to="/catalog?fulfilment=LOCAL_FROZEN"
-                      className="tap-spring inline-flex items-center gap-2 rounded-xl bg-[#38BDF8] px-5 py-2.5 text-xs font-extrabold text-[#070A11] hover:bg-[#5ecbfa]"
-                    >
-                      Explore Frozen Foods
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                    {activeDelivery && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
-                        <MapPin className="h-3.5 w-3.5 text-[#38BDF8]" />
-                        {activeDelivery.frozen.eligible
-                          ? `Eligible for ${activeDelivery.location?.city ?? activeDelivery.pincode}`
-                          : `PIN ${activeDelivery.pincode} outside 50 km`}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {storeData.frozenPreviews.map((item) => (
-                <ProductPreviewCard key={item.id} item={item} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Delivery Serviceability Checker */}
+        {/* Delivery Serviceability Checker & Wholesale CTA */}
         <section>
           <DeliveryChecker
             result={activeDelivery}
@@ -958,7 +952,6 @@ export function HomePage() {
           />
         </section>
 
-        {/* Business / Wholesale CTA */}
         <WholesaleCta />
       </div>
     </div>
