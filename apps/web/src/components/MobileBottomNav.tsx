@@ -16,11 +16,15 @@ export function MobileBottomNav() {
 
   const isHomeActive = location.pathname === "/";
   const isAccountActive =
-    location.pathname === "/account" || (!user && location.pathname === "/login");
+    location.pathname === "/account" ||
+    location.pathname.startsWith("/orders") ||
+    location.pathname === "/wholesale" ||
+    (!user && (location.pathname === "/login" || location.pathname === "/register"));
   const isAssistantActive = location.pathname === "/assistant";
   const isExploreActive =
     location.pathname === "/catalog" ||
     location.pathname.startsWith("/categories/") ||
+    location.pathname.startsWith("/products/") ||
     location.pathname === "/search";
 
   const itemClass = (isActive: boolean) =>
@@ -79,27 +83,21 @@ export function MobileBottomNav() {
       <Link
         to="/assistant"
         onClick={() => triggerHapticTap("medium")}
-        className="relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold"
+        className={itemClass(isAssistantActive)}
       >
-        <motion.span
-          whileTap={{ scale: 0.9 }}
-          className={`relative flex h-8 w-12 items-center justify-center rounded-2xl transition ${
-            isAssistantActive
-              ? "bg-gradient-to-br from-[#F7D364] to-[#D4A11F] text-[#05070C] shadow-[0_0_24px_rgba(229,184,66,0.65)] ring-2 ring-[#E5B842]/60 keep-dark-ink"
-              : "bg-gradient-to-br from-[#F2CA55] to-[#C8971C] text-[#05070C] shadow-[0_4px_18px_rgba(229,184,66,0.34)] keep-dark-ink"
+        {isAssistantActive && (
+          <motion.span
+            layoutId="nexus-dock-pill"
+            transition={DOCK_SPRING}
+            className="pointer-events-none absolute inset-x-1.5 inset-y-1 rounded-2xl bg-[#E5B842]/16 border border-[#E5B842]/35"
+          />
+        )}
+        <Sparkles
+          className={`relative z-10 h-[19px] w-[19px] ${
+            isAssistantActive ? "text-[#C59824] dark:text-[#E5B842]" : ""
           }`}
-        >
-          <Sparkles className="h-4 w-4 keep-dark-ink" />
-        </motion.span>
-        <span
-          className={
-            isAssistantActive
-              ? "text-[#C59824] dark:text-[#E5B842]"
-              : "text-[#171717] dark:text-slate-200"
-          }
-        >
-          {t.navAssistant}
-        </span>
+        />
+        <span className="relative z-10">{t.navAssistant}</span>
       </Link>
 
       <motion.button

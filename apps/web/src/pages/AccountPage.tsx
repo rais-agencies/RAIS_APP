@@ -173,10 +173,10 @@ export function AccountPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-8">
       {/* Header Banner */}
-      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[#E5E2D8] bg-white p-5 sm:p-8 text-[#171717] shadow-xs dark:border-white/10 dark:bg-[#070A11] dark:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#E5B842]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5B842]/40 bg-[#FBF7EB] px-3 py-1 text-xs font-bold text-[#8F6B13] dark:border-white/10 dark:bg-white/10 dark:text-[#E5B842]">
               <User className="h-3.5 w-3.5" />
               {user.wholesaleApproved
                 ? "Approved Wholesale Partner"
@@ -186,7 +186,7 @@ export function AccountPage() {
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold">{user.fullName}</h1>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-[#737373] dark:text-slate-300">
             {[user.email, user.phone].filter(Boolean).join(" · ")}
           </p>
         </div>
@@ -195,9 +195,9 @@ export function AccountPage() {
           {user.role === "ADMIN" && (
             <Link
               to="/admin"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-xs font-bold text-[#070A11]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-xs font-bold text-[#070A11] keep-dark-ink"
             >
-              <Shield className="h-4 w-4" />
+              <Shield className="h-4 w-4 keep-dark-ink" />
               Admin Wholesale Queue
             </Link>
           )}
@@ -207,7 +207,7 @@ export function AccountPage() {
               await logout();
               navigate("/");
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DFDBD0] bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-[#171717] hover:border-[#070A11] dark:border-white/20 dark:bg-transparent dark:text-white dark:hover:bg-white/10 cursor-pointer"
           >
             <LogOut className="h-4 w-4" />
             Sign Out

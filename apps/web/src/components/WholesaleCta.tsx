@@ -61,21 +61,21 @@ export function WholesaleCta() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-[#070A11] p-6 sm:p-10 text-white flex flex-col justify-center space-y-4">
-          <div className="text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+        <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-[#EAE9E4] bg-[#FBF7EB]/85 p-6 sm:p-10 text-[#171717] flex flex-col justify-center space-y-4 dark:border-white/10 dark:bg-[#0D1322] dark:text-white">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#8C680D] dark:text-[#38BDF8]">
             B2B Account Privileges
           </div>
-          <ul className="space-y-3 text-xs sm:text-sm text-slate-200">
+          <ul className="space-y-3 text-xs sm:text-sm text-[#3F3F46] dark:text-slate-200">
             <li className="flex items-start gap-2.5">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#E5B842]" />
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B48811] dark:text-[#E5B842]" />
               <span>Private server-verified wholesale &amp; carton rate slabs</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#E5B842]" />
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B48811] dark:text-[#E5B842]" />
               <span>Minimum order quantity &amp; bulk box discounts</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#E5B842]" />
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B48811] dark:text-[#E5B842]" />
               <span>Fast one-click repeat ordering from order history</span>
             </li>
           </ul>

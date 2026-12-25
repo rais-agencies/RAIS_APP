@@ -405,13 +405,13 @@ export function CatalogExplorer({
             id="brands"
             className="scroll-mt-36 space-y-2.5 rounded-2xl border border-black/5 bg-white p-3 sm:px-4 sm:py-3 shadow-xs"
           >
-            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex lg:hidden h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#F7F7F5] px-3 text-xs font-bold text-[#171717]"
+                className="inline-flex lg:hidden h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#F7F7F5] px-2.5 text-[11px] font-bold text-[#171717]"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-3 w-3" />
                 Filters
               </button>
 
@@ -419,20 +419,20 @@ export function CatalogExplorer({
                 <button
                   type="button"
                   onClick={() => setBrandModalOpen(true)}
-                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition cursor-pointer ${
+                  className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
                     state.brand
                       ? "bg-[#070A11] text-[#E5B842]"
                       : "bg-[#F7F7F5] text-[#171717]"
                   }`}
                 >
-                  <Tag className="h-3.5 w-3.5" />
+                  <Tag className="h-3 w-3" />
                   <span>
                     {state.brand
                       ? data.facets.brands.find((b) => b.slug === state.brand)
                           ?.name ?? state.brand
                       : "Brands"}
                   </span>
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <ChevronDown className="h-3 w-3" />
                 </button>
               )}
 
@@ -445,13 +445,13 @@ export function CatalogExplorer({
                   }
                   onUpdateState({ deliverableOnly: !state.deliverableOnly });
                 }}
-                className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
                   state.deliverableOnly
                     ? "bg-[#0284C7] text-white"
                     : "bg-[#F7F7F5] text-[#171717]"
                 }`}
               >
-                <MapPin className="h-3.5 w-3.5" />
+                <MapPin className="h-3 w-3" />
                 <span>
                   {activeDelivery?.pincode
                     ? `PIN ${activeDelivery.pincode}`
@@ -466,7 +466,7 @@ export function CatalogExplorer({
                     tag: state.tag === "best_seller" ? "all" : "best_seller",
                   })
                 }
-                className={`h-9 shrink-0 rounded-full px-3 text-xs font-bold transition cursor-pointer ${
+                className={`h-8 shrink-0 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
                   state.tag === "best_seller"
                     ? "bg-[#070A11] text-[#E5B842]"
                     : "bg-[#F7F7F5] text-[#737373] hover:text-[#171717]"
@@ -480,7 +480,9 @@ export function CatalogExplorer({
               <span className="text-xs font-semibold text-[#737373]">
                 {loading
                   ? "Updating..."
-                  : `${data?.pagination.total ?? 0} product(s)`}
+                  : `${data?.pagination.total ?? 0} ${
+                      (data?.pagination.total ?? 0) === 1 ? "item" : "items"
+                    }`}
               </span>
 
               <div className="flex items-center gap-2">

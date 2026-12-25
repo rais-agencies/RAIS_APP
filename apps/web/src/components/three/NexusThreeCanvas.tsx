@@ -255,27 +255,28 @@ export function NexusThreeCanvas({
         boxGroup.add(ringMesh);
 
         if (mode === "dual_showcase") {
-          boxGroup.position.set(-0.28, -0.1, 0);
+          boxGroup.position.set(-0.22, -0.08, 0);
           boxGroup.rotation.set(0.32, -0.45, 0.05);
 
-          // Orbiting -18°C cryo-crystal pod alongside the packaging box
+          // Precision frosted commercial tray paired cleanly beside the carton (no spiky wireframe)
           cryoOrbGroup = new THREE.Group();
-          cryoOrbGroup.position.set(0.95, 0.38, 0.28);
+          cryoOrbGroup.position.set(0.98, 0.08, 0.16);
 
-          const crystalGeo = new THREE.OctahedronGeometry(0.34, 0);
-          const crystalWireGeo = new THREE.IcosahedronGeometry(0.49, 1);
-          const crystalWireMat = new THREE.MeshBasicMaterial({
-            color: frozenEligible ? 0x38bdf8 : 0xe5b842,
-            wireframe: true,
+          const trayGeo = new THREE.BoxGeometry(0.72, 0.34, 0.56);
+          const sleeveGeo = new THREE.BoxGeometry(0.74, 0.14, 0.58);
+          const sleeveMat = new THREE.MeshLambertMaterial({
+            color: frozenEligible ? 0x0284c7 : 0xe5b842,
             transparent: true,
-            opacity: 0.42,
+            opacity: 0.9,
           });
-          disposableGeoms.push(crystalGeo, crystalWireGeo);
-          disposableMats.push(crystalWireMat);
+          disposableGeoms.push(trayGeo, sleeveGeo);
+          disposableMats.push(sleeveMat);
 
-          const crystalMesh = new THREE.Mesh(crystalGeo, frostMat);
-          const haloMesh = new THREE.Mesh(crystalWireGeo, crystalWireMat);
-          cryoOrbGroup.add(crystalMesh, haloMesh);
+          const trayMesh = new THREE.Mesh(trayGeo, frostMat);
+          const sleeveMesh = new THREE.Mesh(sleeveGeo, sleeveMat);
+          sleeveMesh.position.y = 0.02;
+          cryoOrbGroup.add(trayMesh, sleeveMesh);
+          cryoOrbGroup.rotation.set(0.24, 0.38, -0.05);
           rootGroup.add(cryoOrbGroup);
         } else {
           boxGroup.position.set(0, -0.04, 0);

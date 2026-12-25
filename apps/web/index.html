@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <script>
       try {
-        if (window.localStorage.getItem("rais_theme_v2") === "light") {
-          document.documentElement.classList.remove("dark");
-        } else {
+        if (window.localStorage.getItem("rais_theme_v2") === "dark") {
           document.documentElement.classList.add("dark");
+        } else {
+          document.documentElement.classList.remove("dark");
         }
       } catch {}
     </script>
@@ -15,7 +15,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#070A11" />
+    <meta name="theme-color" content="#F4F4F2" />
     <meta
       name="description"
       content="RAIS Agencies, Rayachoty — Food-service packaging delivered across India and cold-chain frozen foods delivered within 50 km of Rayachoty."
@@ -46,7 +46,7 @@
     </noscript>
     <title>RAIS Agencies — Food Packaging &amp; Frozen Store | Rayachoty</title>
   </head>
-  <body class="bg-[#05070C] text-[#F8FAFC] antialiased selection:bg-[#E5B842]/30">
+  <body class="bg-[#F4F4F2] text-[#12141A] dark:bg-[#05070C] dark:text-[#F8FAFC] antialiased selection:bg-[#E5B842]/30">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -6,7 +6,6 @@ import {
   Heart,
   ShoppingBag,
   Snowflake,
-  Sparkles,
   Truck,
 } from "lucide-react";
 import type { CatalogPreviewItem, DeliveryCheckResult } from "@rais/shared";
@@ -15,6 +14,59 @@ import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { formatPaiseToInr } from "../lib/api";
 import { triggerHapticTap } from "../lib/haptics";
+
+const KEEP_UPPER_WORDS = new Set([
+  "BBQ",
+  "B2B",
+  "QSR",
+  "PET",
+  "HDPE",
+  "LDPE",
+  "PVC",
+  "GSM",
+  "ITC",
+  "MRP",
+  "UHT",
+  "ML",
+  "KG",
+  "PCS",
+]);
+
+function formatProductDisplayName(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, " ");
+  if (!cleaned) return raw;
+  // Normalize ALL-CAPS product titles (even with lowercase unit tokens like 1kg)
+  const letters = cleaned.replace(/[^a-zA-Z]/g, "");
+  const upperCount = (cleaned.match(/[A-Z]/g) || []).length;
+  if (letters.length >= 6 && upperCount / letters.length >= 0.85) {
+    return cleaned
+      .split(" ")
+      .map((word) => {
+        const bare = word.replace(/[()]/g, "");
+        if (KEEP_UPPER_WORDS.has(bare)) return word;
+        if (/^\(?(\d+(?:\.\d+)?)(KG|G|GM|ML|L|LTR|MM|CM|INCH|PCS)\)?$/i.test(word)) {
+          return word.toLowerCase();
+        }
+        if (bare.length <= 2) return word;
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      })
+      .join(" ");
+  }
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function formatPackLabel(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/\bKGS?\b/gi, "kg")
+    .replace(/\bGMS?\b/gi, "g")
+    .replace(/\bML\b/gi, "ml")
+    .replace(/\bLTR?\b/gi, "L")
+    .replace(/\bPCS\b/gi, "pcs")
+    .replace(/\bPACKET\b/gi, "Pack");
+}
 
 interface ProductPreviewCardProps {
   item: CatalogPreviewItem;
@@ -121,10 +173,12 @@ export function ProductPreviewCard({
     }
   };
 
+  const displayName = formatProductDisplayName(item.name);
+  const displayPack = formatPackLabel(item.packSize);
+  const bulkSlab = slabs.length > 1 ? slabs[slabs.length - 1] : undefined;
   const singleEffective = item.promoPricePaise ?? item.retailPricePaise;
-  const lastSlab = slabs.length > 1 ? slabs[slabs.length - 1] : undefined;
-  const lastSlabPrice = lastSlab
-    ? (lastSlab.promoPricePaise ?? lastSlab.unitPricePaise)
+  const lastSlabPrice = bulkSlab
+    ? (bulkSlab.promoPricePaise ?? bulkSlab.unitPricePaise)
     : null;
   const bestBulkSavingsPct =
     lastSlabPrice !== null && singleEffective && singleEffective > 0
@@ -137,22 +191,70 @@ export function ProductPreviewCard({
     <article
       className={`card-3d group flex ${
         isList ? "flex-row items-stretch" : "flex-col"
-      } overflow-hidden rounded-2xl border border-black/5 bg-white shadow-xs ${
-        frozenBlocked ? "ring-1 ring-rose-300/70" : ""
+      } overflow-hidden rounded-2xl border border-black/8 bg-white dark:border-white/10 dark:bg-[#111827] shadow-xs ${
+        frozenBlocked ? "ring-1 ring-rose-300/80 dark:ring-rose-500/50" : ""
       }`}
     >
-      {/* Sculpted Studio Plinth — seamless melt for product photography */}
+      {/* Grid View: Header bar ABOVE the image so badges/heart never cover artwork */}
+      {!isList && (
+        <div className="flex items-center justify-between gap-1.5 px-2.5 pt-2.5 pb-1">
+          <div className="flex min-w-0 items-center gap-1">
+            <span
+              className={`font-mono-tech inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
+                isFrozen
+                  ? "bg-sky-50 text-[#0284C7] dark:bg-sky-950/60 dark:text-[#38BDF8]"
+                  : "bg-[#FBF7EB] text-[#7D5E0D] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
+              }`}
+            >
+              {isFrozen ? (
+                <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
+              ) : (
+                <Truck className="h-2.5 w-2.5" aria-hidden="true" />
+              )}
+              {isFrozen ? "50 KM" : "INDIA"}
+            </span>
+            {discountPct !== null ? (
+              <span className="font-mono-tech inline-flex shrink-0 items-center rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">
+                -{discountPct}%
+              </span>
+            ) : bestBulkSavingsPct >= 2 ? (
+              <span className="font-mono-tech inline-flex shrink-0 items-center rounded-full bg-[#070A11] px-1.5 py-0.5 text-[9px] font-bold text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11]">
+                -{bestBulkSavingsPct}% BULK
+              </span>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            disabled={savingWish}
+            onClick={() => void handleWishlistClick()}
+            aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+            className={`tap-spring flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer transition ${
+              isWishlisted
+                ? "bg-rose-600 text-white"
+                : "bg-[#F4F4F2] text-[#737373] hover:text-rose-600 dark:bg-white/10 dark:text-slate-300"
+            }`}
+          >
+            <Heart
+              className={`h-3.5 w-3.5 ${isWishlisted ? "fill-current" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      )}
+
+      {/* Clean Studio Plinth — totally unobstructed product photography */}
       <div
         className={`studio-plinth keep-light-photo relative shrink-0 overflow-hidden ${
           isList
             ? "m-2.5 w-24 sm:w-32 rounded-xl p-2"
-            : "m-2 mb-0 aspect-[5/4] rounded-xl p-2.5 sm:p-3.5"
+            : "mx-2.5 mt-0.5 mb-0 aspect-[5/4] rounded-xl p-2.5 sm:p-3.5"
         }`}
       >
         <Link to={`/products/${item.slug}`} className="block h-full w-full">
           <img
             src={imgSrc}
-            alt={item.name}
+            alt={displayName}
             width={240}
             height={192}
             loading="lazy"
@@ -163,55 +265,6 @@ export function ProductPreviewCard({
             className="h-full w-full object-contain transition duration-500 ease-out group-hover:scale-[1.05]"
           />
         </Link>
-
-        {/* Grid View: Max ONE crisp top-left pill + Heart top-right */}
-        {!isList && (
-          <>
-            <div className="pointer-events-none absolute left-2 top-2">
-              {discountPct !== null ? (
-                <span className="font-mono-tech inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[9.5px] font-bold text-white shadow-xs">
-                  -{discountPct}%
-                </span>
-              ) : bestBulkSavingsPct >= 2 ? (
-                <span className="font-mono-tech inline-flex items-center gap-0.5 rounded-full bg-[#070A11] px-2 py-0.5 text-[9.5px] font-bold text-[#E5B842] shadow-xs">
-                  BULK -{bestBulkSavingsPct}%
-                </span>
-              ) : (
-                <span
-                  className={`font-mono-tech inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold backdrop-blur-xs ${
-                    isFrozen
-                      ? "bg-[#070A11]/85 text-[#38BDF8]"
-                      : "bg-[#070A11]/85 text-[#E5B842]"
-                  }`}
-                >
-                  {isFrozen ? (
-                    <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
-                  ) : (
-                    <Truck className="h-2.5 w-2.5" aria-hidden="true" />
-                  )}
-                  {isFrozen ? "50 KM" : "INDIA"}
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              disabled={savingWish}
-              onClick={() => void handleWishlistClick()}
-              aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
-              className={`tap-spring absolute right-2 top-2 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full cursor-pointer shadow-2xs ${
-                isWishlisted
-                  ? "bg-rose-600 text-white"
-                  : "bg-white/95 text-[#737373] hover:text-rose-600"
-              }`}
-            >
-              <Heart
-                className={`h-3.5 w-3.5 ${isWishlisted ? "fill-current" : ""}`}
-                aria-hidden="true"
-              />
-            </button>
-          </>
-        )}
       </div>
 
       {/* Product Body */}
@@ -221,14 +274,14 @@ export function ProductPreviewCard({
         }`}
       >
         <div className="space-y-1">
-          <div className="flex items-center justify-between gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#737373]">
+          <div className="flex items-center justify-between gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#737373] dark:text-slate-400">
             <div className="flex items-center gap-1.5 min-w-0">
               {isList && (
                 <span
                   className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
                     isFrozen
-                      ? "bg-[#F0F9FF] text-[#0284C7]"
-                      : "bg-[#FBF7EB] text-[#8F6B13]"
+                      ? "bg-[#F0F9FF] text-[#0284C7] dark:bg-sky-950/60 dark:text-[#38BDF8]"
+                      : "bg-[#FBF7EB] text-[#8F6B13] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
                   }`}
                 >
                   {isFrozen ? "50 km" : "Pan-India"}
@@ -250,7 +303,7 @@ export function ProductPreviewCard({
                 className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer ${
                   isWishlisted
                     ? "bg-rose-600 text-white"
-                    : "text-[#737373] hover:text-rose-600"
+                    : "text-[#737373] hover:text-rose-600 dark:text-slate-300"
                 }`}
               >
                 <Heart
@@ -262,25 +315,25 @@ export function ProductPreviewCard({
           </div>
 
           <Link to={`/products/${item.slug}`} className="block">
-            <h3 className="font-display line-clamp-2 text-[12.5px] sm:text-sm font-bold leading-snug text-[#171717] group-hover:text-[#E5B842] transition-colors">
-              {item.name}
+            <h3 className="font-display line-clamp-2 min-h-[2.2rem] sm:min-h-[2.45rem] text-[12.5px] sm:text-sm font-bold leading-snug text-[#171717] dark:text-[#F8FAFC] group-hover:text-[#B98D1E] dark:group-hover:text-[#E5B842] transition-colors">
+              {displayName}
             </h3>
           </Link>
 
-          <p className="font-mono-tech text-[10px] sm:text-[11px] font-medium text-[#737373] truncate">
-            {item.packSize}
+          <p className="font-mono-tech text-[10px] sm:text-[11px] font-medium text-[#737373] dark:text-slate-400 truncate">
+            {displayPack || "\u00A0"}
           </p>
         </div>
 
         <div className="space-y-1.5">
           {/* Approved Wholesale Tier Badge */}
           {item.wholesalePricePaise !== undefined && (
-            <div className="flex items-center justify-between gap-1.5 rounded-lg bg-[#FBF7EB] px-2 py-1 text-[10.5px]">
-              <span className="inline-flex items-center gap-1 font-bold text-[#070A11]">
-                <Building2 className="h-3 w-3 text-[#C59824]" />
+            <div className="flex items-center justify-between gap-1.5 rounded-lg bg-[#FBF7EB] dark:bg-[#E5B842]/15 px-2 py-1 text-[10.5px]">
+              <span className="inline-flex items-center gap-1 font-bold text-[#070A11] dark:text-[#FDE68A]">
+                <Building2 className="h-3 w-3 text-[#C59824] dark:text-[#E5B842]" />
                 B2B
               </span>
-              <span className="font-extrabold text-[#070A11]">
+              <span className="font-extrabold text-[#070A11] dark:text-white">
                 {item.wholesalePricePaise !== null
                   ? formatPaiseToInr(
                       item.wholesalePromoPricePaise ?? item.wholesalePricePaise,
@@ -291,63 +344,49 @@ export function ProductPreviewCard({
           )}
 
           {frozenBlocked && (
-            <p className="text-[10px] font-semibold text-rose-600">
+            <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
               Outside {activeDelivery?.origin.frozenRadiusKm ?? 50} km zone
             </p>
           )}
 
           {addError && (
-            <p className="text-[10px] font-medium text-rose-600">{addError}</p>
+            <p className="text-[10px] font-medium text-rose-600 dark:text-rose-400">
+              {addError}
+            </p>
           )}
 
-          {/* Clean Single Action Surface: Multi-Slab Selector OR Simple Price + Add */}
-          {canAddToCart && slabs.length > 1 ? (
-            <div className="space-y-1 rounded-xl bg-[#F7F7F5] p-1.5">
-              {slabs.map((slab) => {
-                const effPaise = slab.promoPricePaise ?? slab.unitPricePaise;
-                const isJustAdded = addedQty === slab.minQty;
-                const isWorking = addingQty === slab.minQty;
-                return (
-                  <div
-                    key={slab.minQty}
-                    className="flex items-center justify-between gap-1.5 rounded-lg px-1.5 py-0.5 text-[11px]"
-                  >
-                    <div className="min-w-0 leading-tight">
-                      <span className="font-mono-tech font-bold text-[#070A11]">
-                        {formatPaiseToInr(effPaise)}
-                      </span>{" "}
-                      <span className="font-mono-tech text-[10px] font-medium text-[#737373]">
-                        · {slab.minQty}+
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={addingQty !== null}
-                      onClick={() => void handleAddQty(slab.minQty)}
-                      className={`tap-spring shrink-0 rounded-lg px-2.5 py-1 text-[10.5px] font-extrabold cursor-pointer transition ${
-                        isJustAdded
-                          ? "bg-emerald-600 text-white"
-                          : slab.minQty > 1
-                            ? "bg-[#070A11] text-[#E5B842] hover:bg-slate-800 dark:bg-[#E5B842] dark:text-[#070A11]"
-                            : "bg-white text-[#171717] shadow-2xs hover:bg-[#070A11] hover:text-white dark:bg-[#101722] dark:text-[#F8FAFC]"
-                      }`}
-                    >
-                      {isJustAdded ? "✓" : isWorking ? "..." : `Add ${slab.minQty}`}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : canAddToCart && item.retailPricePaise !== null ? (
+          {/* Optional compact clickable Bulk Rate chip — preserves sibling height parity */}
+          {canAddToCart && bulkSlab && lastSlabPrice !== null && (
+            <button
+              type="button"
+              disabled={addingQty !== null}
+              onClick={() => void handleAddQty(bulkSlab.minQty)}
+              className="tap-spring flex w-full items-center justify-between gap-1 rounded-lg border border-[#E5B842]/35 bg-[#FBF7EB] dark:bg-[#E5B842]/12 px-2 py-1 text-[10px] font-bold text-[#6E5109] dark:text-[#FDE68A] hover:border-[#E5B842] transition cursor-pointer"
+            >
+              <span className="font-mono-tech truncate">
+                {bulkSlab.minQty}+ rate: {formatPaiseToInr(lastSlabPrice)}/ea
+              </span>
+              <span className="shrink-0 font-extrabold">
+                {addedQty === bulkSlab.minQty
+                  ? "✓"
+                  : addingQty === bulkSlab.minQty
+                    ? "..."
+                    : `Add ${bulkSlab.minQty}`}
+              </span>
+            </button>
+          )}
+
+          {/* Uniform Single-Line Price + Add Action Row */}
+          {canAddToCart && item.retailPricePaise !== null ? (
             <div className="flex items-center justify-between gap-1.5 pt-1">
               <div className="min-w-0">
-                <div className="font-mono-tech text-sm sm:text-base font-bold text-[#070A11]">
+                <div className="font-mono-tech text-sm sm:text-base font-bold text-[#070A11] dark:text-[#F8FAFC]">
                   {formatPaiseToInr(
                     item.promoPricePaise ?? item.retailPricePaise,
                   )}
                 </div>
                 {item.promoPricePaise !== null && (
-                  <div className="text-[10.5px] text-[#737373] line-through">
+                  <div className="text-[10.5px] text-[#737373] dark:text-slate-400 line-through">
                     {formatPaiseToInr(item.retailPricePaise)}
                   </div>
                 )}
@@ -368,7 +407,11 @@ export function ProductPreviewCard({
                   <>
                     <ShoppingBag className="h-3.5 w-3.5 text-[#E5B842] dark:text-[#070A11]" />
                     <span>
-                      {addingQty === item.minOrderQty ? "..." : "Add"}
+                      {addingQty === item.minOrderQty
+                        ? "..."
+                        : item.minOrderQty > 1
+                          ? `Add ${item.minOrderQty}`
+                          : "Add"}
                     </span>
                   </>
                 )}
@@ -376,7 +419,7 @@ export function ProductPreviewCard({
             </div>
           ) : (
             <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] font-semibold text-[#737373]">
+              <span className="text-[11px] font-semibold text-[#737373] dark:text-slate-400">
                 {item.isTemporarilyUnavailable
                   ? "Unavailable"
                   : item.stockStatus === "OUT_OF_STOCK"
@@ -385,7 +428,7 @@ export function ProductPreviewCard({
               </span>
               <Link
                 to={`/products/${item.slug}`}
-                className="tap-spring inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-[#F7F7F5] px-3 text-[11px] font-bold text-[#171717] hover:bg-[#070A11] hover:text-white"
+                className="tap-spring inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-[#F4F4F2] px-3 text-[11px] font-bold text-[#171717] hover:bg-[#070A11] hover:text-white dark:bg-white/10 dark:text-[#F8FAFC] dark:hover:bg-[#E5B842] dark:hover:text-[#070A11]"
               >
                 View
               </Link>

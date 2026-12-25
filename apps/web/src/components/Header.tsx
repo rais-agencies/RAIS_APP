@@ -715,13 +715,13 @@ export function Header() {
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#737373]">
                     Quick Browse Departments
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                     {categories.slice(0, 10).map((cat) => (
                       <Link
                         key={cat.id}
                         to={`/categories/${cat.slug}`}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-2 rounded-xl border border-[#EAE9E4] bg-[#FAF9F6] p-1.5 text-[11px] font-bold text-[#171717]"
+                        className="flex items-center gap-2.5 rounded-xl border border-[#EAE9E4] bg-[#FAF9F6] px-2.5 py-2 text-xs font-bold text-[#171717]"
                       >
                         <img
                           src={
@@ -729,9 +729,13 @@ export function Header() {
                             "/assets/placeholders/packaging-spec-view.svg"
                           }
                           alt=""
+                          width={24}
+                          height={24}
+                          loading="lazy"
+                          decoding="async"
                           className="h-6 w-6 shrink-0 rounded-lg object-cover"
                         />
-                        <span className="truncate">{cat.name}</span>
+                        <span className="leading-snug">{cat.name}</span>
                       </Link>
                     ))}
                   </div>

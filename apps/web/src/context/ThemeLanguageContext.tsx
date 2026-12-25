@@ -40,8 +40,8 @@ const ThemeLanguageContext = createContext<ThemeLanguageContextValue | null>(
 
 export function ThemeLanguageProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<AppThemeMode>(() => {
-    if (typeof window === "undefined") return "dark";
-    return window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+    if (typeof window === "undefined") return "light";
+    return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
   });
 
   const [language, setLanguageState] = useState<PreferredLanguage>(() => {
@@ -83,6 +83,10 @@ export function ThemeLanguageProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove("dark");
       root.setAttribute("data-theme", "light");
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", theme === "dark" ? "#05070C" : "#F4F4F2");
     }
     window.localStorage.setItem(THEME_KEY, theme);
   }, [theme]);

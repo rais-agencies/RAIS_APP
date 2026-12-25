@@ -282,42 +282,22 @@ export function AiAssistantPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-3.5 py-5 sm:px-6 sm:py-8 space-y-5">
-      {/* Assistant Neural Console Header Banner with Animated Harmonic Orb */}
-      <section className="nexus-dot-grid rounded-[24px] border border-white/10 bg-[#05070C] p-5 text-white shadow-2xl">
+    <div className="mx-auto max-w-4xl px-3.5 pt-4 pb-44 sm:px-6 sm:pt-7 md:pb-8 space-y-5">
+      {/* Assistant Header Banner (Daylight + Obsidian Adaptive) */}
+      <section className="rounded-[24px] border border-[#E5E2D8] bg-white p-4 sm:p-5 text-[#171717] shadow-xs dark:border-white/10 dark:bg-[#05070C] dark:text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3.5">
             <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
-              <motion.span
-                animate={{
-                  scale: sending || listening ? [1, 1.32, 1] : [1, 1.12, 1],
-                  opacity: sending || listening ? [0.45, 0.9, 0.45] : [0.22, 0.45, 0.22],
-                }}
-                transition={{
-                  duration: sending || listening ? 1.1 : 3.2,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-                className="absolute inset-0 rounded-full bg-[#38BDF8]/30 blur-xs"
-              />
-              <motion.span
-                animate={{ rotate: sending || listening ? 360 : 0 }}
-                transition={{
-                  duration: 2.8,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-                className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F3CA52]/30 via-[#0C1426] to-[#38BDF8]/25 text-[#E5B842] ring-1 ring-[#E5B842]/55"
-              >
+              <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E5B842]/45 bg-[#FBF7EB] text-[#9A7110] dark:bg-gradient-to-br dark:from-[#F3CA52]/30 dark:via-[#0C1426] dark:to-[#38BDF8]/25 dark:text-[#E5B842]">
                 <Sparkles className="h-5 w-5" />
-              </motion.span>
+              </span>
             </div>
             <div>
-              <div className="font-mono-tech flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-widest text-[#38BDF8]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
-                LIVE D1 GROUNDED · NEURAL CATALOG
+              <div className="font-mono-tech flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-widest text-[#0284C7] dark:text-[#38BDF8]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" />
+                LIVE INVENTORY · SMART MATCHING
               </div>
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight">
+              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#070A11] dark:text-white">
                 {t.aiWelcomeTitle}
               </h1>
             </div>
@@ -326,9 +306,9 @@ export function AiAssistantPage() {
           <button
             type="button"
             onClick={() => setPinModalOpen(true)}
-            className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-slate-100 hover:border-[#E5B842] cursor-pointer"
+            className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-[#DFDBD0] bg-[#FAF9F6] px-3 py-1.5 text-[11px] font-bold text-[#171717] hover:border-[#070A11] dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:border-[#E5B842] cursor-pointer"
           >
-            <MapPin className="h-3.5 w-3.5 text-[#E5B842]" />
+            <MapPin className="h-3.5 w-3.5 text-[#C59824] dark:text-[#E5B842]" />
             {activeDelivery?.pincode
               ? `PIN ${activeDelivery.pincode} · ${activeDelivery.frozen.eligible ? "FROZEN OK" : "PKG ONLY"}`
               : "SET PIN"}
@@ -336,14 +316,14 @@ export function AiAssistantPage() {
         </div>
 
         {/* Suggested Prompts */}
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="mt-3.5 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           {QUICK_PROMPTS.map((q) => (
             <button
               key={q}
               type="button"
               disabled={sending}
               onClick={() => void sendPrompt(q)}
-              className="shrink-0 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-[#E5B842] hover:text-[#E5B842] transition cursor-pointer"
+              className="shrink-0 rounded-full border border-[#E5E2D8] bg-[#FAF9F6] px-3 py-1.5 text-[11px] font-semibold text-[#171717] hover:border-[#C59824] dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:border-[#E5B842] dark:hover:text-[#E5B842] transition cursor-pointer"
             >
               {q}
             </button>
@@ -361,8 +341,8 @@ export function AiAssistantPage() {
             <div
               className={`max-w-full sm:max-w-[88%] rounded-2xl p-4 sm:p-5 ${
                 msg.role === "user"
-                  ? "bg-[#070A11] text-white"
-                  : "border border-black/5 bg-white text-[#171717] shadow-xs"
+                  ? "bg-[#E5B842]/20 border border-[#E5B842]/50 text-[#070A11] keep-dark-ink dark:bg-[#171F2B] dark:border-white/10 dark:text-white"
+                  : "border border-black/5 bg-white text-[#171717] shadow-xs dark:bg-[#101724] dark:text-white"
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -548,11 +528,12 @@ export function AiAssistantPage() {
         <div ref={endRef} />
       </section>
 
-      {/* Floating Glass Voice + Camera Snap + Text Composer */}
-      <form
-        onSubmit={handleSubmit}
-        className="sticky bottom-[calc(5.4rem+env(safe-area-inset-bottom))] md:bottom-4 z-30 rounded-[22px] border border-black/10 bg-white/92 p-2 shadow-[0_14px_38px_rgba(0,0,0,0.22)] backdrop-blur-2xl dark:border-white/15 dark:bg-[#0D1322]/90 space-y-2"
-      >
+      {/* Opaque Docked Composer (Never floats transparently over chat messages) */}
+      <div className="fixed inset-x-0 bottom-[calc(4.3rem+env(safe-area-inset-bottom))] z-30 border-t border-black/10 bg-[#FAF9F6] px-3 py-2.5 shadow-[0_-6px_20px_-8px_rgba(7,10,17,0.12)] dark:border-white/10 dark:bg-[#0D1322] md:sticky md:bottom-3 md:rounded-[22px] md:border md:shadow-lg">
+        <form
+          onSubmit={handleSubmit}
+          className="mx-auto max-w-4xl space-y-1.5"
+        >
         {voiceNote && (
           <p className="px-2 text-[11px] font-medium text-amber-700">
             {voiceNote}
@@ -609,7 +590,8 @@ export function AiAssistantPage() {
             <span className="hidden sm:inline">Ask</span>
           </button>
         </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

@@ -348,8 +348,19 @@ export function BrandedBillSheet({
                   </div>
                   <div className="inline-flex items-center gap-1 pt-0.5 text-[10.5px] font-bold text-emerald-800">
                     <CheckCircle2 className="h-3 w-3 shrink-0" />
-                    <span>Instant receipt credit on verification — scan QR below to reorder</span>
+                    <span>Instant receipt credit on verification</span>
                   </div>
+                  {invoice.ledger.currentBalanceDuePaise > 0 && (
+                    <div className="pt-1.5 print:hidden">
+                      <a
+                        href={upiUri}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-emerald-800"
+                      >
+                        <Smartphone className="h-3.5 w-3.5" />
+                        Pay {formatPaiseToInr(invoice.ledger.currentBalanceDuePaise)} via UPI App
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 {upiQrDataUrl && (
@@ -454,7 +465,7 @@ export function BrandedBillSheet({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">
                 <a
                   href={buildWhatsAppUrl(
                     cfg.whatsappNumber,

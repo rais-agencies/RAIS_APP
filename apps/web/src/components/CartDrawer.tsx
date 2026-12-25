@@ -304,13 +304,34 @@ export function CartDrawer() {
                   frzGroup,
                   true,
                 )}
+
+              <div className="rounded-2xl border border-dashed border-[#DFDBD0] bg-[#FAF9F6] p-3.5 flex items-center justify-between gap-3 text-xs dark:border-white/15 dark:bg-white/[0.03]">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="font-bold text-[#171717]">
+                    Need restaurant boxes or sauces too?
+                  </div>
+                  <div className="text-[11px] text-[#737373]">
+                    Add Pan-India packaging in the same checkout.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeDrawer();
+                    navigate("/catalog?fulfilment=NATIONAL_PACKAGING");
+                  }}
+                  className="shrink-0 rounded-lg border border-[#D4D3CE] bg-white px-3 py-1.5 text-[11px] font-bold text-[#070A11] hover:border-[#070A11] cursor-pointer"
+                >
+                  Add Packaging
+                </button>
+              </div>
             </>
           )}
         </div>
 
         {/* Footer Totals */}
         {hasItems && cart && (
-          <div className="border-t border-[#EAE9E4] bg-[#F7F7F5] px-5 py-4 space-y-3">
+          <div className="border-t border-[#EAE9E4] bg-[#F7F7F5] px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 dark:border-white/10 dark:bg-[#0D1322]">
             <div className="space-y-1 text-xs text-[#737373]">
               <div className="flex justify-between">
                 <span>Subtotal</span>

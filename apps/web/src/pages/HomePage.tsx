@@ -80,7 +80,7 @@ export function HomePage() {
   const [homeError, setHomeError] = useState<string | null>(null);
   const [highlightTab, setHighlightTab] =
     useState<HighlightTab>("best_sellers");
-  const [heroStage, setHeroStage] = useState<HeroStageMode>("box3d");
+  const [heroStage, setHeroStage] = useState<HeroStageMode>("studio");
   const [boxLidOpen, setBoxLidOpen] = useState(false);
   const [mountWebglHero, setMountWebglHero] = useState(false);
   const [homeSearchDraft, setHomeSearchDraft] = useState("");
@@ -115,25 +115,10 @@ export function HomePage() {
   }, [loadInitialData, loadingAuth, user?.wholesaleApproved]);
 
   useEffect(() => {
-    if (mountWebglHero) return;
-    if (heroStage !== "box3d" || boxLidOpen) {
+    if (heroStage !== "studio") {
       setMountWebglHero(true);
-      return;
     }
-    const enable = () => setMountWebglHero(true);
-    window.addEventListener("pointerdown", enable, { once: true, passive: true });
-    window.addEventListener("touchstart", enable, { once: true, passive: true });
-    window.addEventListener("wheel", enable, { once: true, passive: true });
-    window.addEventListener("scroll", enable, { once: true, passive: true });
-    window.addEventListener("keydown", enable, { once: true, passive: true });
-    return () => {
-      window.removeEventListener("pointerdown", enable);
-      window.removeEventListener("touchstart", enable);
-      window.removeEventListener("wheel", enable);
-      window.removeEventListener("scroll", enable);
-      window.removeEventListener("keydown", enable);
-    };
-  }, [mountWebglHero, heroStage, boxLidOpen]);
+  }, [heroStage]);
 
   useEffect(() => {
     if (loadingAuth) return;
@@ -240,34 +225,33 @@ export function HomePage() {
 
   return (
     <div>
-      {/* 2050 Interactive Spatial Hero + Live 3D WebGL Lab + Neural Search */}
-      <section className="nexus-dot-grid relative overflow-hidden bg-[#05070C] text-white border-b border-white/[0.08]">
-        {/* Animated Ambient Dual-Zone Aurora */}
+      {/* Interactive Commercial Hero + Live 3D Studio Stage + Quick Command */}
+      <section className="relative overflow-hidden border-b border-[#E6E2D6] bg-gradient-to-br from-[#FFFFFF] via-[#FAF8F1] to-[#F1ECE0] text-[#12141A] dark:border-white/[0.08] dark:bg-none dark:bg-[#05070C] dark:text-white">
         <div
           aria-hidden="true"
-          className="animate-nexus-aurora pointer-events-none absolute -left-28 top-4 h-80 w-80 rounded-full bg-[#E5B842]/18 blur-[95px]"
+          className="pointer-events-none hidden dark:block absolute -left-28 top-4 h-80 w-80 rounded-full bg-[#E5B842]/18 blur-[95px]"
         />
         <div
           aria-hidden="true"
-          className="animate-nexus-aurora pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-[#38BDF8]/18 blur-[95px]"
+          className="pointer-events-none hidden dark:block absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-[#38BDF8]/18 blur-[95px]"
         />
 
-        <div className="relative mx-auto max-w-7xl min-w-0 px-3.5 pt-3 pb-6 sm:px-6 sm:pt-8 sm:pb-10">
+        <div className="relative mx-auto max-w-7xl min-w-0 px-3.5 pt-3 pb-5 sm:px-6 sm:pt-8 sm:pb-10">
           <div className="grid gap-5 lg:grid-cols-12 lg:items-center lg:gap-10">
-            {/* Interactive 3D Viewport Stage (Live WebGL Box Lab / Cold-Chain Radar / Studio Photo) */}
+            {/* Showcase Photo / Opt-In 3D Stage */}
             <div className="min-w-0 lg:col-span-6 lg:order-2">
-              <div className="relative h-60 sm:h-76 lg:h-[420px] w-full overflow-hidden rounded-[26px] border border-white/[0.14] bg-gradient-to-b from-[#0C1322] via-[#080D18] to-[#05070C] shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)]">
+              <div className="relative h-60 sm:h-76 lg:h-[420px] w-full overflow-hidden rounded-[24px] border border-black/10 bg-[#141923] shadow-[0_20px_48px_-16px_rgba(7,10,17,0.28)] dark:border-white/[0.14] dark:bg-gradient-to-b dark:from-[#0C1322] dark:via-[#080D18] dark:to-[#05070C] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)]">
                 {/* Corner Reticles */}
-                <div className="pointer-events-none absolute inset-3 rounded-[18px] border border-white/[0.06]" />
+                <div className="pointer-events-none absolute inset-3 rounded-[16px] border border-white/[0.08]" />
 
-                {/* Top Interactive 3D Mode Pill Switcher */}
+                {/* Top Mode Switcher: Appetizing Showcase Photo Default + Opt-In 3D */}
                 <div className="absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-1.5">
-                  <div className="inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-[#05070C]/85 p-0.5 backdrop-blur-xl">
+                  <div className="inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-[#05070C]/80 p-0.5 backdrop-blur-md">
                     {(
                       [
+                        { key: "studio", label: "Photo", icon: ImageIcon },
                         { key: "box3d", label: "3D Box", icon: Box },
                         { key: "radar3d", label: "Globe", icon: Globe },
-                        { key: "studio", label: "Photo", icon: ImageIcon },
                       ] as const
                     ).map((m) => {
                       const Icon = m.icon;
@@ -278,13 +262,13 @@ export function HomePage() {
                           type="button"
                           onClick={() => {
                             triggerHapticTap("light");
-                            setMountWebglHero(true);
+                            if (m.key !== "studio") setMountWebglHero(true);
                             setHeroStage(m.key);
                           }}
                           className={`relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
                             active
                               ? "text-[#05070C] keep-dark-ink"
-                              : "text-slate-300 hover:text-white"
+                              : "text-slate-200 hover:text-white"
                           }`}
                         >
                           {active && (
@@ -302,10 +286,10 @@ export function HomePage() {
                   </div>
 
                   <span
-                    className={`font-mono-tech inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[9.5px] font-bold backdrop-blur-xl ${
+                    className={`font-mono-tech inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[9.5px] font-bold backdrop-blur-md ${
                       frozenEligible
-                        ? "border-[#38BDF8]/40 bg-[#05070C]/85 text-[#38BDF8]"
-                        : "border-amber-500/40 bg-[#05070C]/85 text-[#E5B842]"
+                        ? "border-[#38BDF8]/40 bg-[#05070C]/80 text-[#38BDF8]"
+                        : "border-amber-500/40 bg-[#05070C]/80 text-[#E5B842]"
                     }`}
                   >
                     <span
@@ -319,12 +303,7 @@ export function HomePage() {
 
                 {/* Stage Content */}
                 {heroStage === "studio" || !mountWebglHero ? (
-                  <div
-                    onClick={() => {
-                      if (heroStage !== "studio") setMountWebglHero(true);
-                    }}
-                    className="relative h-full w-full cursor-pointer"
-                  >
+                  <div className="relative h-full w-full">
                     <img
                       src="/assets/editorial/hero-poster.webp"
                       alt="Food-service packaging boxes paired with golden fries and steamed momos"
@@ -333,7 +312,7 @@ export function HomePage() {
                       fetchPriority="high"
                       className="h-full w-full object-cover object-center"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070C] via-[#05070C]/25 to-black/25" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070C]/80 via-transparent to-black/25" />
                   </div>
                 ) : (
                   <Suspense
@@ -409,41 +388,32 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Left Column: Geometric Headline + Neural AI Command + Dual Zone Bento */}
+            {/* Left Column: Adaptive Headline + Search + Dual Zone Launchpad */}
             <div className="relative z-10 min-w-0 lg:col-span-6 lg:order-1 space-y-4 sm:space-y-5">
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-                className="space-y-2"
-              >
-                <h1 className="font-display text-[28px] sm:text-5xl font-bold leading-[1.04] tracking-[-0.03em] text-white">
+              <div className="space-y-2">
+                <h1 className="font-display text-[28px] sm:text-5xl font-bold leading-[1.06] tracking-[-0.015em] text-[#070A11] dark:text-white">
                   {t.heroTitle}
                 </h1>
-                <p className="max-w-lg text-xs sm:text-base leading-relaxed text-slate-300/90">
+                <p className="max-w-lg text-xs sm:text-base leading-relaxed text-[#525252] dark:text-slate-300/90">
                   {t.heroSubtitle}
                 </p>
-              </motion.div>
+              </div>
 
-              {/* Neural AI Command Bar with subtle scanning laser sweep */}
+              {/* Search & Assistant Command Bar */}
               <div className="space-y-2">
                 <form
                   onSubmit={handleHomeSearchSubmit}
-                  className="command-ring relative overflow-hidden rounded-2xl p-[1px] shadow-[0_12px_36px_-10px_rgba(229,184,66,0.22)]"
+                  className="command-ring relative overflow-hidden rounded-2xl p-[1px] shadow-[0_8px_24px_-8px_rgba(7,10,17,0.12)] dark:shadow-[0_12px_36px_-10px_rgba(229,184,66,0.22)]"
                 >
-                  <div
-                    aria-hidden="true"
-                    className="animate-nexus-scan pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#E5B842]/35 to-transparent"
-                  />
-                  <div className="relative flex items-center gap-1.5 rounded-[15px] bg-[#0B101B]/98 p-1.5">
-                    <span className="ml-2 flex h-2 w-2 shrink-0 rounded-full bg-[#E5B842] shadow-[0_0_8px_#E5B842]" />
+                  <div className="relative flex items-center gap-1.5 rounded-[15px] bg-white border border-black/8 p-1.5 dark:border-transparent dark:bg-[#0B101B]/98">
+                    <span className="ml-2 flex h-2 w-2 shrink-0 rounded-full bg-[#E5B842]" />
                     <input
                       type="search"
                       value={homeSearchDraft}
                       onChange={(e) => setHomeSearchDraft(e.target.value)}
                       placeholder={t.searchPlaceholder}
                       aria-label="Search RAIS products from home"
-                      className="min-w-0 flex-1 bg-transparent! border-none! px-2 py-1.5 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none"
+                      className="min-w-0 flex-1 bg-transparent! border-none! px-2 py-1.5 text-xs sm:text-sm text-[#171717] placeholder:text-[#737373] dark:text-white dark:placeholder:text-slate-400 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -452,7 +422,7 @@ export function HomePage() {
                       className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
                         listening
                           ? "bg-rose-600 text-white animate-pulse"
-                          : "bg-white/[0.07] text-slate-200 hover:bg-white/15"
+                          : "bg-[#F4F3EE] text-[#171717] hover:bg-[#EAE7DF] dark:bg-white/[0.07] dark:text-slate-200 dark:hover:bg-white/15"
                       }`}
                     >
                       {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -478,7 +448,7 @@ export function HomePage() {
                     <Link
                       key={chip.label}
                       to={`/assistant?q=${encodeURIComponent(chip.q)}`}
-                      className="shrink-0 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10.5px] font-medium text-slate-300 hover:border-[#E5B842]/50 hover:text-[#E5B842] transition"
+                      className="shrink-0 rounded-full border border-[#E4E1D6] bg-white/95 px-2.5 py-1 text-[10.5px] font-semibold text-[#3F3F46] hover:border-[#C59824] hover:text-[#070A11] dark:border-white/12 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:border-[#E5B842]/50 dark:hover:text-[#E5B842] transition"
                     >
                       ✦ {chip.label}
                     </Link>
@@ -491,20 +461,20 @@ export function HomePage() {
                 <motion.div whileTap={{ scale: 0.97 }}>
                   <Link
                     to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                    className="group block relative overflow-hidden rounded-2xl border border-[#E5B842]/35 bg-gradient-to-br from-[#19150C] via-[#111521] to-[#0B0F1A] p-3.5 sm:p-4 text-left hover:border-[#E5B842]/80 transition"
+                    className="group block relative overflow-hidden rounded-2xl border border-[#E5B842]/55 bg-gradient-to-br from-[#FFFDF7] to-[#FAF3DD] p-3.5 sm:p-4 text-left hover:border-[#C59824] shadow-xs dark:border-[#E5B842]/35 dark:from-[#19150C] dark:via-[#111521] dark:to-[#0B0F1A] dark:hover:border-[#E5B842]/80 transition"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#E5B842]">
+                      <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#9A7110] dark:text-[#E5B842]">
                         {t.packagingZoneTag}
                       </span>
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E5B842]/15 text-[#E5B842]">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E5B842]/20 text-[#9A7110] dark:bg-[#E5B842]/15 dark:text-[#E5B842]">
                         <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>
-                    <div className="mt-2 font-display text-sm sm:text-base font-bold text-white leading-tight">
+                    <div className="mt-2 font-display text-sm sm:text-base font-bold text-[#070A11] dark:text-white leading-tight">
                       {t.shopPackaging}
                     </div>
-                    <div className="mt-0.5 text-[10.5px] text-slate-400 line-clamp-1">
+                    <div className="mt-0.5 text-[10.5px] text-[#737373] dark:text-slate-400 line-clamp-1">
                       {t.shopPackagingSub}
                     </div>
                   </Link>
@@ -513,20 +483,20 @@ export function HomePage() {
                 <motion.div whileTap={{ scale: 0.97 }}>
                   <Link
                     to="/catalog?fulfilment=LOCAL_FROZEN"
-                    className="group block relative overflow-hidden rounded-2xl border border-[#38BDF8]/35 bg-gradient-to-br from-[#091827] via-[#0E1624] to-[#0B0F1A] p-3.5 sm:p-4 text-left hover:border-[#38BDF8]/80 transition"
+                    className="group block relative overflow-hidden rounded-2xl border border-[#38BDF8]/45 bg-gradient-to-br from-[#F4FAFF] to-[#E6F4FE] p-3.5 sm:p-4 text-left hover:border-[#0284C7] shadow-xs dark:border-[#38BDF8]/35 dark:from-[#091827] dark:via-[#0E1624] dark:to-[#0B0F1A] dark:hover:border-[#38BDF8]/80 transition"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                      <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#0284C7] dark:text-[#38BDF8]">
                         {t.frozenZoneTag}
                       </span>
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8]/15 text-[#38BDF8]">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8]/20 text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
                         <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>
-                    <div className="mt-2 font-display text-sm sm:text-base font-bold text-white leading-tight">
+                    <div className="mt-2 font-display text-sm sm:text-base font-bold text-[#070A11] dark:text-white leading-tight">
                       {t.shopFrozen}
                     </div>
-                    <div className="mt-0.5 text-[10.5px] text-slate-400 line-clamp-1">
+                    <div className="mt-0.5 text-[10.5px] text-[#737373] dark:text-slate-400 line-clamp-1">
                       {t.shopFrozenSub}
                     </div>
                   </Link>
@@ -535,25 +505,25 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Monospace Precision Telemetry Bar */}
-          <div className="mt-5 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/[0.08] bg-white/[0.03] py-2.5 text-center backdrop-blur-sm">
+          {/* Buyer-Friendly Trust & Coverage Bar */}
+          <div className="mt-5 grid grid-cols-3 divide-x divide-black/10 rounded-2xl border border-black/8 bg-white/80 py-2.5 text-center shadow-xs dark:divide-white/10 dark:border-white/[0.08] dark:bg-white/[0.03]">
             <div className="px-2">
-              <div className="font-mono-tech text-xs sm:text-sm font-bold text-white">
-                {storeData?.stats.totalCategories ?? 15} DEPTS
+              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#070A11] dark:text-white">
+                {storeData?.stats.totalCategories ?? 15}+ Categories
               </div>
-              <div className="text-[9.5px] text-slate-400">Food &amp; Packaging</div>
+              <div className="text-[9.5px] text-[#737373] dark:text-slate-400">Food &amp; Packaging</div>
             </div>
             <div className="px-2">
-              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#E5B842]">
-                {storeData?.stats.verifiedPincodesCount ?? 23}+ PINS
+              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#9A7110] dark:text-[#E5B842]">
+                All-India Shipping
               </div>
-              <div className="text-[9.5px] text-slate-400">Live Delivery Check</div>
+              <div className="text-[9.5px] text-[#737373] dark:text-slate-400">50 km Cold-Chain</div>
             </div>
             <div className="px-2">
-              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#38BDF8]">
-                B2B SLABS
+              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#0284C7] dark:text-[#38BDF8]">
+                Retail &amp; Wholesale
               </div>
-              <div className="text-[9.5px] text-slate-400">Retail + Trade</div>
+              <div className="text-[9.5px] text-[#737373] dark:text-slate-400">Carton Savings</div>
             </div>
           </div>
         </div>

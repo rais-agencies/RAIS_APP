@@ -63,7 +63,7 @@ export function OrderInvoicePage() {
   const gstColumnsActive = showGstOverride ?? invoice.billConfig.showGstColumns;
 
   return (
-    <div className="mx-auto max-w-4xl px-3.5 py-6 sm:px-6 space-y-4">
+    <div className="mx-auto max-w-4xl px-3.5 pt-6 pb-32 sm:px-6 md:pb-10 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5 print:hidden">
         <Link
           to={user?.role === "ADMIN" ? "/admin/orders" : `/orders/${id}`}

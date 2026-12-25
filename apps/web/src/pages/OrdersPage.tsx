@@ -86,17 +86,17 @@ export function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[#E5E2D8] bg-white p-6 sm:p-8 text-[#171717] shadow-xs dark:border-white/10 dark:bg-[#070A11] dark:text-white flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold">Order History</h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-300">
+          <p className="mt-1 text-xs sm:text-sm text-[#737373] dark:text-slate-300">
             Track nationwide packaging courier shipments and Rayachoty 50 km
             frozen deliveries independently.
           </p>
         </div>
         <Link
           to="/catalog"
-          className="rounded-xl bg-[#E5B842] px-4 py-2.5 text-xs font-bold text-[#070A11]"
+          className="rounded-xl bg-[#070A11] px-4 py-2.5 text-xs font-bold text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11] keep-dark-ink"
         >
           Shop Catalogue
         </Link>

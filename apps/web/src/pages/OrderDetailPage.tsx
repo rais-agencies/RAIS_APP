@@ -170,35 +170,35 @@ export function OrderDetailPage() {
         </div>
       )}
 
-      <div className="rounded-3xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-xs font-bold uppercase tracking-wider text-[#E5B842]">
+      <div className="rounded-3xl border border-[#E5E2D8] bg-white p-5 sm:p-8 text-[#171717] shadow-xs dark:border-white/10 dark:bg-[#070A11] dark:text-white flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#B98916] dark:text-[#E5B842]">
             {formatCustomerTier(order.customerTier)} ·{" "}
             {formatPaymentMethod(order.paymentMethod)}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold">
+          <h1 className="font-mono-tech text-lg sm:text-3xl font-extrabold tracking-tight whitespace-nowrap">
             {order.orderNumber}
           </h1>
-          <div className="text-xs text-slate-300">
-            Placed on {formatIstDateTime(order.createdAt)} · Status:{" "}
-            <strong>{formatOrderStatus(order.status)}</strong> · Payment:{" "}
-            <strong>{formatPaymentStatus(order.paymentStatus)}</strong>
+          <div className="text-xs text-[#737373] dark:text-slate-300">
+            Placed on {formatIstDateTime(order.createdAt)} · Order:{" "}
+            <strong className="text-[#171717] dark:text-white">{formatOrderStatus(order.status)}</strong> · Settlement:{" "}
+            <strong className="text-[#171717] dark:text-white">{formatPaymentStatus(order.paymentStatus)}</strong>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2.5">
           <Link
             to={`/orders/${order.id}/invoice`}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/10"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DFDBD0] bg-[#FAF9F6] px-4 py-2.5 text-xs font-bold text-[#171717] hover:border-[#070A11] dark:border-white/25 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
           >
-            <FileText className="h-4 w-4 text-[#E5B842]" />
+            <FileText className="h-4 w-4 text-[#C59824] dark:text-[#E5B842]" />
             Branded Bill / PDF
           </Link>
           <button
             type="button"
             disabled={reordering}
             onClick={handleReorder}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E5B842] px-4 py-2.5 text-xs font-bold text-[#070A11] hover:bg-[#f0c75a] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#070A11] px-4 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-slate-900 dark:bg-[#E5B842] dark:text-[#070A11] dark:hover:bg-[#f0c75a] keep-dark-ink cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
             {reordering ? "Adding to Cart..." : "Reorder Items"}
