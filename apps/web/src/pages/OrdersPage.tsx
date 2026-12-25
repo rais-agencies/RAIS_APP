@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
+  AlertCircle,
   ArrowRight,
   Package,
   RefreshCw,
@@ -13,6 +14,8 @@ import {
   formatPaymentStatus,
   type OrderSummary,
 } from "@rais/shared";
+import { EmptyState } from "../components/EmptyState";
+import { OrdersListSkeleton } from "../components/Skeletons";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import {
@@ -28,8 +31,23 @@ export function OrdersPage() {
 
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [reorderingId, setReorderingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const loadOrders = useCallback(() => {
+    if (!user) return;
+    setLoading(true);
+    setLoadError(null);
+    fetchOrdersList()
+      .then((res) => setOrders(res.orders))
+      .catch((err) =>
+        setLoadError(
+          err instanceof Error ? err.message : "Could not load your orders",
+        ),
+      )
+      .finally(() => setLoading(false));
+  }, [user]);
 
   useEffect(() => {
     if (!loadingAuth && !user) {
@@ -37,12 +55,9 @@ export function OrdersPage() {
       return;
     }
     if (user) {
-      setLoading(true);
-      fetchOrdersList()
-        .then((res) => setOrders(res.orders))
-        .finally(() => setLoading(false));
+      loadOrders();
     }
-  }, [user, loadingAuth, navigate]);
+  }, [user, loadingAuth, navigate, loadOrders]);
 
   const handleReorder = async (orderId: string) => {
     setReorderingId(orderId);
@@ -66,11 +81,7 @@ export function OrdersPage() {
   };
 
   if (loadingAuth || loading) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
-        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
-      </div>
-    );
+    return <OrdersListSkeleton />;
   }
 
   return (
@@ -97,23 +108,23 @@ export function OrdersPage() {
         </div>
       )}
 
-      {orders.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
-          <Package className="mx-auto h-10 w-10 text-slate-300" />
-          <h2 className="text-lg font-extrabold text-[#070A11]">
-            No orders placed yet
-          </h2>
-          <p className="text-xs text-slate-600">
-            Once you place an order, you can view live fulfilment tracking and
-            reorder in one click.
-          </p>
-          <Link
-            to="/cart"
-            className="inline-block rounded-xl bg-[#070A11] px-5 py-2.5 text-xs font-bold text-[#E5B842]"
-          >
-            Open Cart
-          </Link>
-        </div>
+      {loadError ? (
+        <EmptyState
+          icon={AlertCircle}
+          tone="error"
+          title="Unable to load order history"
+          description={loadError}
+          primaryAction={{ label: "Try Again", onClick: loadOrders }}
+          secondaryAction={{ label: "Browse Catalogue", to: "/catalog" }}
+        />
+      ) : orders.length === 0 ? (
+        <EmptyState
+          icon={Package}
+          title="No orders placed yet"
+          description="Once you place an order, track Pan-India courier shipments and Rayachoty 50 km cold-chain deliveries or reorder in one tap."
+          primaryAction={{ label: "Shop Packaging", to: "/catalog?fulfilment=NATIONAL_PACKAGING" }}
+          secondaryAction={{ label: "Shop Frozen Foods", to: "/catalog?fulfilment=LOCAL_FROZEN" }}
+        />
       ) : (
         <div className="space-y-4">
           {orders.map((order) => (

@@ -21,6 +21,7 @@ import {
   registerUser,
   removeWishlistItem,
 } from "../lib/api";
+import { triggerHapticTap } from "../lib/haptics";
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -119,15 +120,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const toggleWishlist = useCallback(
     async (productId: string) => {
       if (!user) return false;
-      const exists = wishlistIds.includes(productId);
-      if (exists) {
-        await removeWishlistItem(productId);
-        setWishlistIds((prev) => prev.filter((id) => id !== productId));
-        return false;
-      } else {
-        await addWishlistItem(productId);
-        setWishlistIds((prev) => [productId, ...prev]);
-        return true;
+      triggerHapticTap("light");
+      const previousIds = wishlistIds;
+      const exists = previousIds.includes(productId);
+      const nextIds = exists
+        ? previousIds.filter((id) => id !== productId)
+        : [productId, ...previousIds.filter((id) => id !== productId)];
+      setWishlistIds(nextIds);
+      try {
+        if (exists) {
+          await removeWishlistItem(productId);
+        } else {
+          await addWishlistItem(productId);
+        }
+        return !exists;
+      } catch (err) {
+        setWishlistIds(previousIds);
+        throw err;
       }
     },
     [user, wishlistIds],

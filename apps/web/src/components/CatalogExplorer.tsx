@@ -22,7 +22,9 @@ import type {
   FulfilmentType,
 } from "@rais/shared";
 import { useDelivery } from "../context/DeliveryContext";
+import { EmptyState } from "./EmptyState";
 import { ProductPreviewCard } from "./ProductPreviewCard";
+import { CatalogGridSkeleton } from "./Skeletons";
 
 export interface CatalogUiState {
   q: string;
@@ -545,14 +547,7 @@ export function CatalogExplorer({
 
           {/* Product Grid: 2-Column Mobile, 3-Column Desktop beside Rail */}
           {loading ? (
-            <div className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="h-72 animate-pulse rounded-xl border border-[#EAE9E4] bg-white"
-                />
-              ))}
-            </div>
+            <CatalogGridSkeleton count={6} viewMode={viewMode} />
           ) : data && data.items.length > 0 ? (
             <>
               <div
@@ -607,29 +602,24 @@ export function CatalogExplorer({
               )}
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D4D3CE] bg-white py-14 px-6 text-center">
-              <SearchX className="h-10 w-10 text-[#737373]" />
-              <h3 className="mt-3 text-base font-bold text-[#171717]">
-                No matching products found
-              </h3>
-              <p className="mt-1 max-w-md text-xs text-[#737373]">
-                Try resetting filters or searching for pizza boxes, French
-                fries, momos, mozzarella, or sauces.
-              </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMinDraft("");
-                    setMaxDraft("");
-                    onResetAll();
-                  }}
-                  className="mt-4 rounded-lg bg-[#070A11] px-4 py-2 text-xs font-bold text-[#E5B842]"
-                >
-                  Clear All Filters
-                </button>
-              )}
-            </div>
+            <EmptyState
+              icon={SearchX}
+              title="No matching products found"
+              description="Try clearing filters or searching for pizza boxes, French fries, momos, mozzarella, or sauces."
+              primaryAction={
+                hasActiveFilters
+                  ? {
+                      label: "Clear All Filters",
+                      onClick: () => {
+                        setMinDraft("");
+                        setMaxDraft("");
+                        onResetAll();
+                      },
+                    }
+                  : { label: "Browse All SKUs", to: "/catalog" }
+              }
+              secondaryAction={{ label: "Ask AI Assistant", to: "/assistant" }}
+            />
           )}
         </div>
       </div>

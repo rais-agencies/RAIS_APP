@@ -23,7 +23,10 @@ export function CategoryCard({ category }: CategoryCardProps) {
         <img
           src={imgSrc}
           alt={category.name}
+          width={320}
+          height={320}
           loading="lazy"
+          decoding="async"
           onError={() => {
             if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
           }}

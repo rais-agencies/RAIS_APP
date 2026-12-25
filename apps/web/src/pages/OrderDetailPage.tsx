@@ -21,6 +21,7 @@ import {
   formatPaymentStatus,
   type OrderDetail,
 } from "@rais/shared";
+import { OrderDetailSkeleton } from "../components/Skeletons";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import {
@@ -114,11 +115,7 @@ export function OrderDetailPage() {
   };
 
   if (loadingAuth || loading) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
-        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
-      </div>
-    );
+    return <OrderDetailSkeleton />;
   }
 
   if (error || !order) {
@@ -255,7 +252,7 @@ export function OrderDetailPage() {
           return (
             <section
               key={ful.id}
-              className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4"
+              className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div className="inline-flex items-center gap-2 text-sm font-extrabold text-[#070A11]">

@@ -138,6 +138,9 @@ function SwipeDeckCard({
         <img
           src={imgSrc}
           alt={item.name}
+          width={280}
+          height={176}
+          decoding="async"
           onError={() => {
             if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
           }}

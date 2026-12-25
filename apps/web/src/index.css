@@ -242,6 +242,54 @@ html.dark textarea {
   contain-intrinsic-size: auto 480px;
 }
 
+.skeleton-bar {
+  position: relative;
+  overflow: hidden;
+  background-color: #E7E6E1;
+}
+
+html.dark .skeleton-bar {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.skeleton-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.52),
+    transparent
+  );
+  animation: nexusScanSweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+html.dark .skeleton-bar::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.09),
+    transparent
+  );
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Precision Tactile Elevation (Apple / Linear restraint — zero continuous loop jitter) */
 .hero-3d-stage {
   perspective: 1200px;
@@ -360,12 +408,17 @@ html.dark textarea {
   .hero-3d-card,
   .tap-spring,
   .animate-rais-enter,
+  .animate-page-enter,
   .animate-nexus-aurora,
   .animate-nexus-scan,
   .animate-nexus-marquee {
     animation: none !important;
     transition: none !important;
     transform: none !important;
+  }
+  .skeleton-bar::after {
+    animation: none !important;
+    display: none;
   }
 }
 

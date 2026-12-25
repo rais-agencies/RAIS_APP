@@ -15,6 +15,8 @@ import {
   Truck,
 } from "lucide-react";
 import type { CartFulfilmentGroupSummary } from "@rais/shared";
+import { EmptyState } from "../components/EmptyState";
+import { CartPageSkeleton } from "../components/Skeletons";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { fetchCart, formatPaiseToInr } from "../lib/api";
@@ -148,6 +150,10 @@ export function CartPage() {
                     <img
                       src={item.imageUrl || fallbackImg}
                       alt={item.name}
+                      width={96}
+                      height={80}
+                      loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         if (e.currentTarget.src !== fallbackImg) {
                           e.currentTarget.src = fallbackImg;
@@ -193,10 +199,7 @@ export function CartPage() {
                   <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50">
                     <button
                       type="button"
-                      disabled={
-                        busyId === item.productId ||
-                        item.quantity <= item.minOrderQty
-                      }
+                      disabled={item.quantity <= item.minOrderQty}
                       aria-label={`Decrease quantity of ${item.name}`}
                       onClick={() =>
                         void handleQtyChange(item.productId, item.quantity - 1)
@@ -205,15 +208,12 @@ export function CartPage() {
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
-                    <span className="min-w-[2.25rem] text-center text-xs font-bold text-[#070A11]">
+                    <span className="min-w-[2.25rem] text-center text-xs font-bold text-[#070A11] font-mono-tech">
                       {item.quantity}
                     </span>
                     <button
                       type="button"
-                      disabled={
-                        busyId === item.productId ||
-                        item.quantity >= item.availableStock
-                      }
+                      disabled={item.quantity >= item.availableStock}
                       aria-label={`Increase quantity of ${item.name}`}
                       onClick={() =>
                         void handleQtyChange(item.productId, item.quantity + 1)
@@ -323,32 +323,15 @@ export function CartPage() {
       )}
 
       {loadingCart && !cart ? (
-        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
+        <CartPageSkeleton />
       ) : !hasItems || !cart ? (
-        <div className="rounded-2xl border border-dashed border-[#D4D3CE] bg-white p-10 text-center space-y-4">
-          <ShoppingBag className="mx-auto h-12 w-12 text-[#737373]" />
-          <h2 className="text-xl font-extrabold text-[#171717]">
-            Your cart is empty
-          </h2>
-          <p className="mx-auto max-w-md text-xs sm:text-sm text-[#737373]">
-            Explore food-service packaging across India and fresh 50 km frozen
-            essentials dispatched from RAIS Agencies, Rayachoty.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link
-              to="/catalog?fulfilment=NATIONAL_PACKAGING"
-              className="rounded-lg bg-[#070A11] px-5 py-2.5 text-xs font-bold text-[#E5B842]"
-            >
-              Shop Packaging
-            </Link>
-            <Link
-              to="/catalog?fulfilment=LOCAL_FROZEN"
-              className="rounded-lg border border-[#E2E1DC] bg-white px-5 py-2.5 text-xs font-bold text-[#171717] hover:border-[#070A11]"
-            >
-              Shop Frozen Foods
-            </Link>
-          </div>
-        </div>
+        <EmptyState
+          icon={ShoppingBag}
+          title="Your cart is empty"
+          description="Explore food-service packaging across India and fresh 50 km frozen essentials dispatched from RAIS Agencies, Rayachoty."
+          primaryAction={{ label: "Shop Packaging", to: "/catalog?fulfilment=NATIONAL_PACKAGING" }}
+          secondaryAction={{ label: "Shop Frozen Foods", to: "/catalog?fulfilment=LOCAL_FROZEN" }}
+        />
       ) : (
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
           {/* Left: Separate Fulfilment Groups */}

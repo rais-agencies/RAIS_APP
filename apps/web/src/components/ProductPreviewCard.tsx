@@ -87,15 +87,34 @@ export function ProductPreviewCard({
 
   const handleAddQty = async (qtyToAdd: number) => {
     triggerHapticTap("medium");
-    setAddingQty(qtyToAdd);
     setAddError(null);
+    setAddedQty(qtyToAdd);
+    const hasWholesale =
+      item.wholesalePricePaise !== null && item.wholesalePricePaise !== undefined;
+    const optimisticUnit = hasWholesale
+      ? (item.wholesalePromoPricePaise ?? item.wholesalePricePaise!)
+      : (item.promoPricePaise ?? item.retailPricePaise ?? 0);
+
     try {
-      await addToCart(item.id, qtyToAdd, true);
-      setAddedQty(qtyToAdd);
+      await addToCart(item.id, qtyToAdd, true, {
+        name: item.name,
+        slug: item.slug,
+        sku: item.sku,
+        fulfilmentType: item.fulfilmentType,
+        imageUrl: item.imageUrl,
+        packSize: item.packSize,
+        unit: item.unit,
+        weightGrams: item.weightGrams,
+        minOrderQty: item.minOrderQty,
+        unitPricePaise: optimisticUnit,
+        pricingTierApplied: hasWholesale ? "WHOLESALE" : "RETAIL",
+        isSampleListing: item.isSampleListing,
+      });
       window.setTimeout(() => {
         setAddedQty((prev) => (prev === qtyToAdd ? null : prev));
       }, 1700);
     } catch (err) {
+      setAddedQty((prev) => (prev === qtyToAdd ? null : prev));
       setAddError(err instanceof Error ? err.message : "Could not add item");
     } finally {
       setAddingQty(null);

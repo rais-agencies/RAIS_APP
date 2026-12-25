@@ -5,6 +5,7 @@ import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Layout } from "./components/Layout";
+import { RouteFallbackSkeleton } from "./components/Skeletons";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { DeliveryProvider } from "./context/DeliveryContext";
@@ -99,12 +100,7 @@ const AdminSettingsPage = lazy(() =>
 );
 
 function RouteLoadingFallback() {
-  return (
-    <div className="mx-auto max-w-7xl space-y-4 px-3.5 py-6 sm:px-6">
-      <div className="h-32 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
-      <div className="h-64 animate-pulse rounded-3xl border border-white/10 bg-white/[0.04]" />
-    </div>
-  );
+  return <RouteFallbackSkeleton />;
 }
 
 function NativeBackButtonBridge() {

@@ -13,6 +13,7 @@ import {
   formatWholesaleStatus,
   type BusinessType,
 } from "@rais/shared";
+import { WholesalePageSkeleton } from "../components/Skeletons";
 import { useAuth } from "../context/AuthContext";
 import { submitWholesaleApplication } from "../lib/api";
 
@@ -102,7 +103,7 @@ export function WholesalePage() {
       </div>
 
       {loadingAuth ? (
-        <div className="h-48 animate-pulse rounded-3xl bg-white border border-slate-200" />
+        <WholesalePageSkeleton />
       ) : !user ? (
         <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center space-y-4">
           <Lock className="mx-auto h-10 w-10 text-[#C59824]" />

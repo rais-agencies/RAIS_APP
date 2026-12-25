@@ -395,6 +395,8 @@ export function AiAssistantPage() {
                   <img
                     src={msg.imagePreviewUrl}
                     alt="Uploaded visual scan reference"
+                    width={160}
+                    height={96}
                     className="h-24 w-full object-cover"
                   />
                 </div>
@@ -435,6 +437,10 @@ export function AiAssistantPage() {
                                 : "/assets/placeholders/packaging-spec-view.svg")
                             }
                             alt={item.name}
+                            width={64}
+                            height={64}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-contain"
                           />
                         </Link>

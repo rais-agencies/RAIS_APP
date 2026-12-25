@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import type { ProductDetail } from "@rais/shared";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
+import { ProductDetailSkeleton } from "../components/Skeletons";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
@@ -104,15 +105,7 @@ export function ProductDetailPage() {
   }, [zoomOpen]);
 
   if (loading) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-        <div className="h-6 w-64 animate-pulse rounded-lg bg-[#EAE9E4]" />
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-6 aspect-square animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
-          <div className="lg:col-span-6 h-96 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
-        </div>
-      </div>
-    );
+    return <ProductDetailSkeleton />;
   }
 
   if (error || !product) {
@@ -197,13 +190,28 @@ export function ProductDetailPage() {
 
   const handleAddToCartClick = async () => {
     triggerHapticTap("medium");
-    setAddingCart(true);
     setAddError(null);
+    setAddedSuccess(true);
     try {
-      await addToCart(product.id, quantity, true);
-      setAddedSuccess(true);
+      await addToCart(product.id, quantity, true, {
+        name: product.name,
+        slug: product.slug,
+        sku: product.sku,
+        fulfilmentType: product.fulfilmentType,
+        imageUrl: activeImage?.imageUrl ?? product.imageUrl,
+        packSize: product.packSize,
+        unit: product.unit,
+        weightGrams: product.weightGrams,
+        minOrderQty: product.minOrderQty,
+        unitPricePaise: activeUnitPrice ?? product.retailPricePaise ?? 0,
+        pricingTierApplied: product.wholesaleAccess.visible
+          ? "WHOLESALE"
+          : "RETAIL",
+        isSampleListing: product.isSampleListing,
+      });
       window.setTimeout(() => setAddedSuccess(false), 2000);
     } catch (err) {
+      setAddedSuccess(false);
       setAddError(err instanceof Error ? err.message : "Could not add to cart");
     } finally {
       setAddingCart(false);
@@ -212,7 +220,7 @@ export function ProductDetailPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-12 pb-20 md:pb-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-12 pb-32 md:pb-8">
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
@@ -270,6 +278,9 @@ export function ProductDetailPage() {
                 <img
                   src={activeImage?.imageUrl ?? fallbackImg}
                   alt={activeImage?.altText || product.name}
+                  width={600}
+                  height={600}
+                  decoding="async"
                   onClick={() => setZoomOpen(true)}
                   onError={(e) => {
                     if (e.currentTarget.src !== fallbackImg) {
@@ -404,6 +415,10 @@ export function ProductDetailPage() {
                     <img
                       src={img.imageUrl}
                       alt={img.altText || `${product.name} view ${idx + 1}`}
+                      width={80}
+                      height={80}
+                      loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         if (e.currentTarget.src !== fallbackImg) {
                           e.currentTarget.src = fallbackImg;
@@ -885,7 +900,11 @@ export function ProductDetailPage() {
             className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-br from-[#F3CA52] to-[#C8971C] px-4 text-xs font-extrabold text-[#05070C] keep-dark-ink cursor-pointer"
           >
             <ShoppingBag className="h-3.5 w-3.5 keep-dark-ink" />
-            {addingCart ? "Adding..." : "Add to Cart"}
+            {addedSuccess
+              ? "Added ✓"
+              : addingCart
+                ? "Adding..."
+                : "Add to Cart"}
           </button>
         </div>
       )}

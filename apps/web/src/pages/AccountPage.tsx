@@ -19,7 +19,9 @@ import {
   type CatalogPreviewItem,
   type PreferredLanguage,
 } from "@rais/shared";
+import { EmptyState } from "../components/EmptyState";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
+import { AccountPageSkeleton } from "../components/Skeletons";
 import { useAuth } from "../context/AuthContext";
 import { useThemeLanguage } from "../context/ThemeLanguageContext";
 import {
@@ -89,6 +91,9 @@ export function AccountPage() {
       setWishlistItems([]);
       return;
     }
+    setWishlistItems((prev) =>
+      prev.length > 0 ? prev.filter((item) => wishlistIds.includes(item.id)) : prev,
+    );
     const controller = new AbortController();
     fetchMyWishlistProducts()
       .then((res) => {
@@ -111,11 +116,7 @@ export function AccountPage() {
   }, [loadingAuth, user, hash, wishlistItems.length]);
 
   if (loadingAuth || !user) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
-        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
-      </div>
-    );
+    return <AccountPageSkeleton />;
   }
 
   const handleProfileSave = async (e: FormEvent) => {
@@ -520,10 +521,16 @@ export function AccountPage() {
           )}
 
           {addresses.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
-              No saved addresses yet. Add your delivery address for faster
-              checkout.
-            </div>
+            <EmptyState
+              icon={MapPin}
+              compact
+              title="No saved addresses yet"
+              description="Save your shop, restaurant, or home PIN code once for instant 50 km frozen eligibility and fast checkout."
+              primaryAction={{
+                label: showAddrForm ? "Hide Address Form" : "Add Delivery Address",
+                onClick: () => setShowAddrForm((p) => !p),
+              }}
+            />
           ) : (
             <div className="space-y-3">
               {addresses.map((addr) => (
@@ -615,9 +622,13 @@ export function AccountPage() {
           </h2>
         </div>
         {wishlistItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#D4D3CE] bg-white p-8 text-center text-sm text-[#737373]">
-            Tap the heart icon on any product to save it to your wishlist.
-          </div>
+          <EmptyState
+            icon={Heart}
+            compact
+            title="Your saved wishlist is empty"
+            description="Tap the heart icon on any packaging or frozen SKU to keep your repeat procurement list ready here."
+            primaryAction={{ label: "Browse Best Sellers", to: "/catalog" }}
+          />
         ) : (
           <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
             {wishlistItems.map((item) => (

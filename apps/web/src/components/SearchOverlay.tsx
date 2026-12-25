@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import type { CatalogPreviewItem, SearchSuggestionsResponse } from "@rais/shared";
+import { SearchSuggestSkeleton } from "./Skeletons";
 import { useThemeLanguage } from "../context/ThemeLanguageContext";
 import {
   fetchSearchSuggestions,
@@ -443,9 +444,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
               </div>
             </>
           ) : loading ? (
-            <p className="py-6 text-center text-xs text-[#737373]">
-              Searching RAIS product catalog...
-            </p>
+            <SearchSuggestSkeleton />
           ) : !hasMatches ? (
             <div className="py-6 text-center space-y-3">
               <p className="text-sm font-semibold text-[#171717]">

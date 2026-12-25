@@ -34,6 +34,7 @@ import { CategoryCard } from "../components/CategoryCard";
 import { DeliveryChecker } from "../components/DeliveryChecker";
 import { KitchenKitArchitect } from "../components/KitchenKitArchitect";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
+import { SpotlightStageSkeleton } from "../components/Skeletons";
 import { SpatialProductCoverflow } from "../components/SpatialProductCoverflow";
 import { WholesaleCta } from "../components/WholesaleCta";
 import { useAuth } from "../context/AuthContext";
@@ -674,12 +675,7 @@ export function HomePage() {
         )}
 
         {/* 1. Interactive 3D Spatial Spotlight Carousel & Swipe Deck */}
-        {loadingHome && !storeData && (
-          <section className="space-y-4">
-            <div className="h-12 w-64 animate-pulse rounded-xl bg-white/[0.06]" />
-            <div className="h-[460px] animate-pulse rounded-[28px] border border-white/10 bg-white/[0.04]" />
-          </section>
-        )}
+        {loadingHome && !storeData && <SpotlightStageSkeleton />}
         {storeData && (
           <section className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">

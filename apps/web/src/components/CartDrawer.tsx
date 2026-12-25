@@ -22,6 +22,7 @@ export function CartDrawer() {
   const {
     cart,
     cartCount,
+    cartError,
     drawerOpen,
     closeDrawer,
     updateQuantity,
@@ -118,6 +119,10 @@ export function CartDrawer() {
                 <img
                   src={item.imageUrl || fallbackImg}
                   alt={item.name}
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
                     if (e.currentTarget.src !== fallbackImg) {
                       e.currentTarget.src = fallbackImg;
@@ -153,26 +158,26 @@ export function CartDrawer() {
                   <div className="inline-flex items-center rounded-lg border border-[#E2E1DC] bg-[#F7F7F5]">
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={item.quantity <= item.minOrderQty}
                       onClick={() =>
                         void handleQty(item.productId, item.quantity - 1)
                       }
                       aria-label="Decrease quantity"
-                      className="inline-flex h-9 w-9 items-center justify-center text-[#171717] hover:bg-white disabled:opacity-40"
+                      className="inline-flex h-9 w-9 items-center justify-center text-[#171717] hover:bg-white disabled:opacity-40 cursor-pointer"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
-                    <span className="px-2.5 text-xs font-bold text-[#171717]">
+                    <span className="px-2.5 text-xs font-bold text-[#171717] font-mono-tech">
                       {item.quantity}
                     </span>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={item.quantity >= item.availableStock}
                       onClick={() =>
                         void handleQty(item.productId, item.quantity + 1)
                       }
                       aria-label="Increase quantity"
-                      className="inline-flex h-9 w-9 items-center justify-center text-[#171717] hover:bg-white disabled:opacity-40"
+                      className="inline-flex h-9 w-9 items-center justify-center text-[#171717] hover:bg-white disabled:opacity-40 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -235,6 +240,14 @@ export function CartDrawer() {
 
         {/* Items */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+          {cartError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-900"
+            >
+              {cartError}
+            </div>
+          )}
           {!hasItems ? (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center space-y-4">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F7F7F5] text-[#737373]">

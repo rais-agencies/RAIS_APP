@@ -12,6 +12,7 @@ import {
   Snowflake,
   Tag,
 } from "lucide-react";
+import { CheckoutPageSkeleton } from "../components/Skeletons";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
@@ -165,11 +166,7 @@ export function CheckoutPage() {
   };
 
   if (loadingAuth || loadingCart) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
-        <div className="h-64 animate-pulse rounded-2xl bg-white border border-[#EAE9E4]" />
-      </div>
-    );
+    return <CheckoutPageSkeleton />;
   }
 
   if (!user) {

@@ -625,12 +625,12 @@ export function Header() {
               {loadingAuth ? (
                 <div
                   aria-hidden="true"
-                  className="hidden sm:block h-[38px] w-24 animate-pulse rounded-xl border border-[#E6E5E1] bg-[#F7F7F5]"
+                  className="hidden sm:block h-[38px] w-[100px] animate-pulse rounded-xl border border-[#E6E5E1] bg-[#F7F7F5]"
                 />
               ) : user ? (
                 <Link
                   to="/account"
-                  className="tap-spring hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E6E5E1] bg-white px-3 py-2 text-xs font-bold text-[#171717] hover:border-[#070A11]"
+                  className="tap-spring hidden sm:inline-flex h-[38px] min-w-[100px] items-center justify-center gap-1.5 rounded-xl border border-[#E6E5E1] bg-white px-3 py-2 text-xs font-bold text-[#171717] hover:border-[#070A11]"
                 >
                   <User className="h-4 w-4 text-[#070A11]" />
                   <span className="max-w-[84px] truncate">{firstName}</span>
@@ -643,7 +643,7 @@ export function Header() {
               ) : (
                 <Link
                   to="/login"
-                  className="tap-spring hidden sm:inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E6E5E1] bg-white px-3 py-2 text-xs font-bold text-[#171717] hover:border-[#070A11]"
+                  className="tap-spring hidden sm:inline-flex h-[38px] min-w-[100px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E6E5E1] bg-white px-3 py-2 text-xs font-bold text-[#171717] hover:border-[#070A11]"
                 >
                   <LogIn className="h-4 w-4 shrink-0" />
                   <span>Sign In</span>
