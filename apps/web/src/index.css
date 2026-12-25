@@ -44,9 +44,9 @@ html.dark #top {
 }
 
 html.dark header:not(.keep-light-photo) {
-  background-color: rgba(8, 12, 20, 0.78) !important;
+  background-color: rgba(8, 12, 20, 0.9) !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
-  backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(10px);
 }
 
 html.dark nav[aria-label="Mobile app navigation"] {
@@ -235,6 +235,11 @@ html.dark textarea {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
 }
 
 /* Precision Tactile Elevation (Apple / Linear restraint — zero continuous loop jitter) */

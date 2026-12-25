@@ -52,8 +52,7 @@ app.use("*", async (c, next) => {
 
   if (isSensitiveRoute || c.get("auth") !== null) {
     c.header("Cache-Control", "private, no-store, max-age=0");
-  }
-  if (
+  } else if (
     path.startsWith("/api/v1/storefront/") ||
     path.startsWith("/api/v1/catalog/")
   ) {
@@ -97,13 +96,98 @@ app.use("/api/*", async (c, next) => {
       "Idempotency-Key",
       "X-Cart-Token",
     ],
-    exposeHeaders: ["X-Cart-Token"],
+    exposeHeaders: ["X-Cart-Token", "X-Edge-Cache"],
     credentials: true,
   });
   return corsMiddleware(c, next);
 });
 
 app.use("/api/*", resolveAuthMiddleware);
+
+const PUBLIC_EDGE_CACHE_PREFIXES = [
+  "/api/v1/storefront/",
+  "/api/v1/catalog/",
+  "/api/v1/delivery/",
+];
+
+app.use("/api/v1/*", async (c, next) => {
+  if (c.req.method !== "GET") {
+    await next();
+    return;
+  }
+
+  const path = c.req.path;
+  const isCacheablePublicPath = PUBLIC_EDGE_CACHE_PREFIXES.some((prefix) =>
+    path.startsWith(prefix),
+  );
+  if (!isCacheablePublicPath) {
+    await next();
+    return;
+  }
+
+  // Strictly bypass Edge Cache whenever session credentials / cookies are present
+  const hasCreds =
+    Boolean(c.req.header("Cookie")) ||
+    Boolean(c.req.header("Authorization")) ||
+    c.get("auth") !== null;
+  if (hasCreds) {
+    await next();
+    return;
+  }
+
+  let edgeCache: Cache | null = null;
+  try {
+    const cfCaches = (globalThis as unknown as { caches?: { default?: Cache } }).caches;
+    if (cfCaches?.default) {
+      edgeCache = cfCaches.default;
+    }
+  } catch {
+    edgeCache = null;
+  }
+
+  const cacheKey = new Request(c.req.url, { method: "GET" });
+  if (edgeCache) {
+    try {
+      const hit = await edgeCache.match(cacheKey);
+      if (hit) {
+        const headers = new Headers(hit.headers);
+        headers.set("X-Edge-Cache", "HIT");
+        headers.set("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=300");
+        headers.set("Vary", "Cookie, Authorization");
+        return new Response(hit.body, {
+          status: hit.status,
+          statusText: hit.statusText,
+          headers,
+        });
+      }
+    } catch {
+      // Fall through cleanly
+    }
+  }
+
+  await next();
+
+  if (c.res.status === 200 && c.get("auth") === null) {
+    c.header("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=300");
+    c.header("Vary", "Cookie, Authorization");
+    c.header("X-Edge-Cache", "MISS");
+    if (edgeCache) {
+      try {
+        const cacheHeaders = new Headers(c.res.headers);
+        cacheHeaders.delete("Vary");
+        cacheHeaders.delete("Set-Cookie");
+        cacheHeaders.set("Cache-Control", "public, max-age=30, s-maxage=120");
+        const toCache = new Response(c.res.clone().body, {
+          status: c.res.status,
+          headers: cacheHeaders,
+        });
+        c.executionCtx.waitUntil(edgeCache.put(cacheKey, toCache));
+      } catch {
+        // Ignored safely in non-Worker Vitest context
+      }
+    }
+  }
+});
 
 // Stage 6 Sliding-Window Rate Limiting on High-Sensitivity Endpoints
 app.use(

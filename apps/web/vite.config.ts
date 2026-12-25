@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: [
-        "icons/rais-logo.png",
+        "icons/rais-logo-sm.webp",
         "icons/apple-touch-icon.png",
         "icons/icon-192.png",
         "icons/icon-512.png",
@@ -50,6 +50,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
+        globIgnores: ["**/three*.js", "**/NexusThreeCanvas*.js"],
         runtimeCaching: [
           {
             urlPattern: /^\/api\/v1\/delivery\//,

@@ -13,10 +13,11 @@ export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
     <div className="inline-flex items-center gap-2 sm:gap-2.5 select-none min-w-0 max-w-full group">
       <div className="relative flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-[#0B1528] ring-1 ring-[#E5B842]/70 shadow-sm transition-transform duration-300 group-hover:scale-105">
         <img
-          src="/icons/rais-logo.png"
+          src="/icons/rais-logo-sm.webp"
           alt="RAIS Crown Emblem"
           width={40}
           height={40}
+          decoding="async"
           className="h-full w-full rounded-full object-contain"
         />
       </div>

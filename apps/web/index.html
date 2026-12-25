@@ -20,14 +20,30 @@
       name="description"
       content="RAIS Agencies, Rayachoty — Food-service packaging delivered across India and cold-chain frozen foods delivered within 50 km of Rayachoty."
     />
-    <link rel="icon" type="image/png" href="/icons/rais-logo.png" />
+    <link rel="icon" type="image/webp" href="/icons/rais-logo-sm.webp" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      as="image"
+      href="/assets/editorial/hero-poster.webp"
+      fetchpriority="high"
+    />
+    <link rel="preconnect" href="https://rais-agencies-api.rais-api.workers.dev" crossorigin />
+    <link rel="dns-prefetch" href="https://rais-agencies-rct.github.io" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap"
-      rel="stylesheet"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <title>RAIS Agencies — Food Packaging &amp; Frozen Store | Rayachoty</title>
   </head>
   <body class="bg-[#05070C] text-[#F8FAFC] antialiased selection:bg-[#E5B842]/30">

@@ -134,7 +134,10 @@ export function ProductPreviewCard({
           <img
             src={imgSrc}
             alt={item.name}
+            width={240}
+            height={192}
             loading="lazy"
+            decoding="async"
             onError={() => {
               if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
             }}

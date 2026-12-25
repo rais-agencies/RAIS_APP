@@ -106,8 +106,10 @@ export function BrandedBillSheet({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3.5 min-w-0">
             <img
-              src="/icons/rais-logo.png"
+              src="/icons/rais-logo-sm.webp"
               alt="RAIS Agencies emblem"
+              width={56}
+              height={56}
               className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-full border-2 border-[#E5B842]/80 bg-[#070A11] object-cover shadow-md"
             />
             <div className="min-w-0 space-y-1">

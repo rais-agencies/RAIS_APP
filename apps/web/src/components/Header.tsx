@@ -494,7 +494,7 @@ export function Header() {
                   const next = order[(order.indexOf(language) + 1) % order.length] ?? "en";
                   handleLanguageChange(next);
                 }}
-                aria-label="Switch store language"
+                aria-label={`${language === "en" ? "EN" : language === "te" ? "తె" : "हि"} — Switch store language`}
                 className="inline-flex lg:hidden h-7 items-center justify-center rounded-full bg-black/5 dark:bg-white/[0.08] px-2 text-[10.5px] font-mono-tech font-bold text-[#171717] dark:text-slate-100 cursor-pointer"
               >
                 {language === "en" ? "EN" : language === "te" ? "తె" : "हि"}

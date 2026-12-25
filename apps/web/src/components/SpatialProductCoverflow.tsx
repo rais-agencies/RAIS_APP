@@ -385,7 +385,10 @@ export function SpatialProductCoverflow({
                       <img
                         src={item.imageUrl || fallback}
                         alt={item.name}
+                        width={280}
+                        height={160}
                         loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-contain transition duration-300"
                       />
                     </Link>
@@ -512,19 +515,23 @@ export function SpatialProductCoverflow({
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-0.5">
               {items.map((it, idx) => (
                 <button
                   key={it.id}
                   type="button"
                   onClick={() => setActiveIndex(idx)}
                   aria-label={`Focus ${it.name}`}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    idx === safeIndex
-                      ? "w-6 bg-[#E5B842]"
-                      : "w-1.5 bg-white/25 hover:bg-white/50"
-                  }`}
-                />
+                  className="inline-flex min-h-[28px] min-w-[28px] items-center justify-center cursor-pointer"
+                >
+                  <span
+                    className={`h-1.5 rounded-full transition-all ${
+                      idx === safeIndex
+                        ? "w-6 bg-[#E5B842]"
+                        : "w-1.5 bg-white/25 hover:bg-white/50"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
 

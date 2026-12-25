@@ -164,11 +164,11 @@ export function KitchenKitArchitect({
   return (
     <section
       aria-label="Smart Outlet Kit Architect"
-      className="relative min-w-0 overflow-hidden rounded-[28px] border border-white/12 bg-gradient-to-br from-[#0F1729] via-[#090E1A] to-[#05070C] p-4 sm:p-7 text-white shadow-[0_24px_64px_-20px_rgba(0,0,0,0.85)]"
+      className="cv-auto relative min-w-0 overflow-hidden rounded-[28px] border border-white/12 bg-gradient-to-br from-[#0F1729] via-[#090E1A] to-[#05070C] p-4 sm:p-7 text-white shadow-[0_24px_64px_-20px_rgba(0,0,0,0.85)]"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#E5B842]/10 blur-[80px]"
+        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(229,184,66,0.14)_0%,transparent_70%)]"
       />
 
       {/* Header */}
@@ -269,6 +269,10 @@ export function KitchenKitArchitect({
                         : "/assets/placeholders/packaging-spec-view.svg")
                     }
                     alt={line.item.name}
+                    width={48}
+                    height={48}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-contain"
                   />
                 </div>

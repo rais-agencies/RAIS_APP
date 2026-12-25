@@ -109,7 +109,7 @@ export function MobileBottomNav() {
           triggerHapticTap("light");
           openDrawer();
         }}
-        aria-label={`Open shopping cart (${cartCount} ${cartCount === 1 ? "item" : "items"})`}
+        aria-label={`${cartCount} ${t.navCart} — Open shopping cart`}
         className="flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-semibold text-[#171717] dark:text-slate-200 cursor-pointer"
       >
         <div className="relative">

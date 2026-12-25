@@ -81,6 +81,7 @@ export function HomePage() {
     useState<HighlightTab>("best_sellers");
   const [heroStage, setHeroStage] = useState<HeroStageMode>("box3d");
   const [boxLidOpen, setBoxLidOpen] = useState(false);
+  const [mountWebglHero, setMountWebglHero] = useState(false);
   const [homeSearchDraft, setHomeSearchDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [expandedPromoId, setExpandedPromoId] = useState<string | null>(null);
@@ -111,6 +112,27 @@ export function HomePage() {
     if (loadingAuth) return;
     void loadInitialData();
   }, [loadInitialData, loadingAuth, user?.wholesaleApproved]);
+
+  useEffect(() => {
+    if (mountWebglHero) return;
+    if (heroStage !== "box3d" || boxLidOpen) {
+      setMountWebglHero(true);
+      return;
+    }
+    const enable = () => setMountWebglHero(true);
+    window.addEventListener("pointerdown", enable, { once: true, passive: true });
+    window.addEventListener("touchstart", enable, { once: true, passive: true });
+    window.addEventListener("wheel", enable, { once: true, passive: true });
+    window.addEventListener("scroll", enable, { once: true, passive: true });
+    window.addEventListener("keydown", enable, { once: true, passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", enable);
+      window.removeEventListener("touchstart", enable);
+      window.removeEventListener("wheel", enable);
+      window.removeEventListener("scroll", enable);
+      window.removeEventListener("keydown", enable);
+    };
+  }, [mountWebglHero, heroStage, boxLidOpen]);
 
   useEffect(() => {
     if (loadingAuth) return;
@@ -255,6 +277,7 @@ export function HomePage() {
                           type="button"
                           onClick={() => {
                             triggerHapticTap("light");
+                            setMountWebglHero(true);
                             setHeroStage(m.key);
                           }}
                           className={`relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
@@ -294,21 +317,38 @@ export function HomePage() {
                 </div>
 
                 {/* Stage Content */}
-                {heroStage === "studio" ? (
-                  <div className="relative h-full w-full">
+                {heroStage === "studio" || !mountWebglHero ? (
+                  <div
+                    onClick={() => {
+                      if (heroStage !== "studio") setMountWebglHero(true);
+                    }}
+                    className="relative h-full w-full cursor-pointer"
+                  >
                     <img
-                      src="/assets/editorial/hero-editorial.jpg"
+                      src="/assets/editorial/hero-poster.webp"
                       alt="Food-service packaging boxes paired with golden fries and steamed momos"
+                      width={780}
+                      height={439}
+                      fetchPriority="high"
                       className="h-full w-full object-cover object-center"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070C] via-[#05070C]/20 to-black/25" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070C] via-[#05070C]/25 to-black/25" />
                   </div>
                 ) : (
                   <Suspense
                     fallback={
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-slate-400">
-                        <Sparkles className="h-6 w-6 animate-pulse text-[#E5B842]" />
-                        <span className="font-mono-tech">INITIALIZING 3D ENGINE...</span>
+                      <div className="relative h-full w-full">
+                        <img
+                          src="/assets/editorial/hero-poster.webp"
+                          alt="Food-service packaging boxes paired with golden fries and steamed momos"
+                          className="h-full w-full object-cover object-center opacity-70"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center bg-[#05070C]/45 text-xs text-slate-200">
+                          <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full bg-[#05070C]/85 px-3 py-1">
+                            <Sparkles className="h-3.5 w-3.5 animate-pulse text-[#E5B842]" />
+                            LOADING 3D...
+                          </span>
+                        </div>
                       </div>
                     }
                   >
@@ -330,6 +370,7 @@ export function HomePage() {
                         type="button"
                         onClick={() => {
                           triggerHapticTap("light");
+                          setMountWebglHero(true);
                           setBoxLidOpen((v) => !v);
                         }}
                         className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-[#E5B842]/45 bg-[#05070C]/85 px-3 py-1 text-[10px] font-bold text-[#E5B842] backdrop-blur-xl hover:bg-[#E5B842] hover:text-[#05070C] transition cursor-pointer"
@@ -393,7 +434,7 @@ export function HomePage() {
                     aria-hidden="true"
                     className="animate-nexus-scan pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#E5B842]/35 to-transparent"
                   />
-                  <div className="relative flex items-center gap-1.5 rounded-[15px] bg-[#0B101B]/95 p-1.5 backdrop-blur-2xl">
+                  <div className="relative flex items-center gap-1.5 rounded-[15px] bg-[#0B101B]/98 p-1.5">
                     <span className="ml-2 flex h-2 w-2 shrink-0 rounded-full bg-[#E5B842] shadow-[0_0_8px_#E5B842]" />
                     <input
                       type="search"
@@ -517,49 +558,57 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Dark-Adaptive Spatial Department Capsule Strip */}
-      {storeData && storeData.categories.length > 0 && (
-        <section
-          aria-label="Spatial category launch rail"
-          className="border-b border-black/5 dark:border-white/[0.07] bg-white/75 dark:bg-[#070B14] py-3"
-        >
-          <div className="mx-auto max-w-7xl px-3.5 sm:px-6">
-            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 scroll-smooth">
-              {storeData.categories.map((cat) => {
-                const isFrozen = cat.fulfilmentType === "LOCAL_FROZEN";
-                return (
-                  <Link
-                    key={cat.id}
-                    to={`/categories/${cat.slug}`}
-                    className="tap-spring group flex shrink-0 items-center gap-2 rounded-full border border-black/8 dark:border-white/12 bg-white dark:bg-[#101726] py-1.5 pl-1.5 pr-3 text-xs font-bold text-[#171717] dark:text-slate-100 hover:border-[#E5B842] transition"
-                  >
-                    <span className="studio-plinth keep-light-photo relative h-8 w-8 shrink-0 overflow-hidden rounded-full p-0.5">
-                      <img
-                        src={
-                          cat.imageUrl ||
-                          (isFrozen
-                            ? "/assets/placeholders/frozen-coldchain-view.svg"
-                            : "/assets/placeholders/packaging-spec-view.svg")
-                        }
-                        alt={cat.name}
-                        loading="lazy"
-                        className="h-full w-full rounded-full object-contain"
+      {/* Dark-Adaptive Spatial Department Capsule Strip (Fixed Height Skeleton Prevents CLS) */}
+      <section
+        aria-label="Spatial category launch rail"
+        className="border-b border-black/5 dark:border-white/[0.07] bg-white/75 dark:bg-[#070B14] py-3 min-h-[69px]"
+      >
+        <div className="mx-auto max-w-7xl px-3.5 sm:px-6">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 scroll-smooth">
+            {storeData && storeData.categories.length > 0
+              ? storeData.categories.map((cat) => {
+                  const isFrozen = cat.fulfilmentType === "LOCAL_FROZEN";
+                  return (
+                    <Link
+                      key={cat.id}
+                      to={`/categories/${cat.slug}`}
+                      className="tap-spring group flex shrink-0 items-center gap-2 rounded-full border border-black/8 dark:border-white/12 bg-white dark:bg-[#101726] py-1.5 pl-1.5 pr-3 text-xs font-bold text-[#171717] dark:text-slate-100 hover:border-[#E5B842] transition"
+                    >
+                      <span className="studio-plinth keep-light-photo relative h-8 w-8 shrink-0 overflow-hidden rounded-full p-0.5">
+                        <img
+                          src={
+                            cat.imageUrl ||
+                            (isFrozen
+                              ? "/assets/placeholders/frozen-coldchain-view.svg"
+                              : "/assets/placeholders/packaging-spec-view.svg")
+                          }
+                          alt={cat.name}
+                          width={32}
+                          height={32}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full rounded-full object-contain"
+                        />
+                      </span>
+                      <span className="whitespace-nowrap text-[11px]">{cat.name}</span>
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isFrozen ? "bg-[#38BDF8]" : "bg-[#E5B842]"
+                        }`}
                       />
-                    </span>
-                    <span className="whitespace-nowrap text-[11px]">{cat.name}</span>
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        isFrozen ? "bg-[#38BDF8]" : "bg-[#E5B842]"
-                      }`}
-                    />
-                  </Link>
-                );
-              })}
-            </div>
+                    </Link>
+                  );
+                })
+              : Array.from({ length: 8 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-[44px] w-32 shrink-0 animate-pulse rounded-full bg-white/10"
+                  />
+                ))}
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       <div className="mx-auto max-w-7xl min-w-0 space-y-10 sm:space-y-14 px-3.5 pt-6 sm:px-6 sm:pt-10">
         {homeError && (
@@ -625,6 +674,12 @@ export function HomePage() {
         )}
 
         {/* 1. Interactive 3D Spatial Spotlight Carousel & Swipe Deck */}
+        {loadingHome && !storeData && (
+          <section className="space-y-4">
+            <div className="h-12 w-64 animate-pulse rounded-xl bg-white/[0.06]" />
+            <div className="h-[460px] animate-pulse rounded-[28px] border border-white/10 bg-white/[0.04]" />
+          </section>
+        )}
         {storeData && (
           <section className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -691,7 +746,7 @@ export function HomePage() {
 
         {/* 3. Continuous Kinetic Brands Marquee */}
         {featuredBrands.length > 0 && (
-          <section className="space-y-3 overflow-hidden">
+          <section className="cv-auto space-y-3 overflow-hidden">
             <div className="flex items-center justify-between gap-4">
               <div className="font-mono-tech text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#737373]">
                 VERIFIED PARTNER BRANDS
@@ -777,7 +832,7 @@ export function HomePage() {
               className="scroll-mt-24 min-w-0 overflow-hidden rounded-3xl border border-[#E5B842]/25 bg-white dark:bg-[#0B101C] p-4 sm:p-6 space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF7EB] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#8F6B13]">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF7EB] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#8F6B13] dark:text-[#F6D365]">
                   <Truck className="h-3.5 w-3.5" />
                   Pan-India Dispatch
                 </div>
@@ -911,7 +966,7 @@ export function HomePage() {
 
         {/* 7. Collapsible Full 15-Department Index */}
         {storeData && storeData.categories.length > 0 && (
-          <section className="space-y-3">
+          <section className="cv-auto space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg sm:text-xl font-bold text-[#171717]">
@@ -942,7 +997,7 @@ export function HomePage() {
         )}
 
         {/* Delivery Serviceability Checker & Wholesale CTA */}
-        <section>
+        <section className="cv-auto">
           <DeliveryChecker
             result={activeDelivery}
             quickPincodes={quickPincodes}

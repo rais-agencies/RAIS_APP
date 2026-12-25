@@ -74,19 +74,25 @@ export function NexusThreeCanvas({
         renderer = new THREE.WebGLRenderer({
           antialias: true,
           alpha: true,
-          powerPreference: "high-performance",
+          powerPreference: "default",
+          precision: "mediump",
         });
       } catch {
         setWebglReady(false);
         return;
       }
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.85);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       renderer.setPixelRatio(dpr);
       renderer.setSize(container.clientWidth || 320, container.clientHeight || 220, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       const domEl = renderer.domElement;
+      const onContextLost = (e: Event) => {
+        e.preventDefault();
+        setWebglReady(false);
+      };
+      domEl.addEventListener("webglcontextlost", onContextLost);
       domEl.style.width = "100%";
       domEl.style.height = "100%";
       domEl.style.maxWidth = "100%";
@@ -155,27 +161,21 @@ export function NexusThreeCanvas({
       kraftTex.colorSpace = THREE.SRGBColorSpace;
       disposableTexs.push(kraftTex);
 
-      const kraftSideMat = new THREE.MeshStandardMaterial({
+      const kraftSideMat = new THREE.MeshLambertMaterial({
         color: 0xc2935e,
-        roughness: 0.78,
-        metalness: 0.08,
       });
-      const kraftTopMat = new THREE.MeshStandardMaterial({
+      const kraftTopMat = new THREE.MeshLambertMaterial({
         map: kraftTex,
-        roughness: 0.65,
-        metalness: 0.14,
       });
       const goldWireMat = new THREE.LineBasicMaterial({
         color: 0xe5b842,
         transparent: true,
         opacity: 0.55,
       });
-      const frostMat = new THREE.MeshStandardMaterial({
+      const frostMat = new THREE.MeshLambertMaterial({
         color: 0x38bdf8,
         emissive: 0x075985,
         emissiveIntensity: 0.65,
-        roughness: 0.15,
-        metalness: 0.85,
         transparent: true,
         opacity: 0.86,
       });
@@ -203,12 +203,10 @@ export function NexusThreeCanvas({
         // Base tray
         const baseGeo = new THREE.BoxGeometry(bw, bh * 0.72, bd);
         const trayInsertGeo = new THREE.BoxGeometry(bw * 0.9, bh * 0.08, bd * 0.9);
-        const trayInsertMat = new THREE.MeshStandardMaterial({
+        const trayInsertMat = new THREE.MeshLambertMaterial({
           color: 0xe5b842,
           emissive: 0x3b2a06,
           emissiveIntensity: 0.45,
-          roughness: 0.35,
-          metalness: 0.65,
         });
         disposableGeoms.push(baseGeo, trayInsertGeo);
         disposableMats.push(trayInsertMat);
@@ -297,10 +295,8 @@ export function NexusThreeCanvas({
           opacity: 0.65,
         });
         const coreGeo = new THREE.SphereGeometry(1.14, 24, 24);
-        const coreMat = new THREE.MeshStandardMaterial({
+        const coreMat = new THREE.MeshLambertMaterial({
           color: 0x091120,
-          roughness: 0.85,
-          metalness: 0.3,
           transparent: true,
           opacity: 0.88,
         });
@@ -450,13 +446,32 @@ export function NexusThreeCanvas({
       const resizeObs = new ResizeObserver(handleResize);
       resizeObs.observe(container);
 
+      let isVisible = true;
+      const visObserver = new IntersectionObserver(
+        (entries) => {
+          const visible = entries[0]?.isIntersecting ?? true;
+          isVisible = visible;
+        },
+        { threshold: 0.05 },
+      );
+      visObserver.observe(container);
+
+      const glCtx = renderer.getContext();
+      const debugExt = glCtx.getExtension("WEBGL_debug_renderer_info");
+      const gpuName = debugExt ? String(glCtx.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) || "") : "";
+      const isSoftwareGpu = /swiftshader|llvmpipe|software/i.test(gpuName);
+      const minFrameMs = isSoftwareGpu ? 80 : window.innerWidth < 768 ? 32 : 16;
+
       let elapsed = 0;
-      const tick = () => {
+      let lastFrameTime = 0;
+      const tick = (now = 0) => {
         if (disposed) return;
         rafId = requestAnimationFrame(tick);
-        if (document.hidden) return;
+        if (document.hidden || !isVisible) return;
+        if (now - lastFrameTime < minFrameMs && lastFrameTime !== 0) return;
+        lastFrameTime = now;
 
-        elapsed += 0.016;
+        elapsed += 0.022;
 
         if (!dragging) {
           if (!reducedMotion) {
@@ -506,7 +521,9 @@ export function NexusThreeCanvas({
       cleanupFns = [
         () => cancelAnimationFrame(rafId),
         () => cancelAnimationFrame(resizeRaf),
+        () => visObserver.disconnect(),
         () => resizeObs.disconnect(),
+        () => domEl.removeEventListener("webglcontextlost", onContextLost),
         () => domEl.removeEventListener("pointerdown", onPointerDown),
         () => window.removeEventListener("pointermove", onPointerMove),
         () => window.removeEventListener("pointerup", onPointerUp),
@@ -548,6 +565,7 @@ export function NexusThreeCanvas({
     <div className={`relative select-none overflow-hidden ${className}`}>
       <div
         ref={hostRef}
+        role="img"
         aria-label={
           mode === "cold_radar"
             ? "Interactive 3D Rayachoty cold-chain and Pan-India logistics globe"

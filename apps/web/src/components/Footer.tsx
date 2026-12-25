@@ -5,7 +5,7 @@ import { RaisLogo } from "./RaisLogo";
 
 export function Footer({ health }: { health?: HealthResponse | null }) {
   return (
-    <footer className="mt-16 border-t border-slate-800 bg-[#070A11] text-slate-300 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 print:hidden">
+    <footer className="cv-auto mt-16 border-t border-slate-800 bg-[#070A11] text-slate-300 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0 print:hidden">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12">
           {/* Brand Column */}
