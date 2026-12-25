@@ -15,6 +15,7 @@ import {
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { formatPaiseToInr } from "../lib/api";
+import { formatPackLabel, formatProductDisplayName } from "../lib/displayFormat";
 
 export function CartDrawer() {
   const navigate = useNavigate();
@@ -138,7 +139,7 @@ export function CartDrawer() {
                     onClick={closeDrawer}
                     className="line-clamp-2 text-xs font-semibold text-[#171717] hover:underline"
                   >
-                    {item.name}
+                    {formatProductDisplayName(item.name)}
                   </Link>
                   <button
                     type="button"
@@ -151,7 +152,7 @@ export function CartDrawer() {
                   </button>
                 </div>
                 <p className="mt-0.5 text-[11px] text-[#737373]">
-                  {item.packSize} · {formatPaiseToInr(item.unitPricePaise)} /{" "}
+                  {formatPackLabel(item.packSize)} · {formatPaiseToInr(item.unitPricePaise)} /{" "}
                   {item.unit}
                 </p>
                 <div className="mt-2 flex items-center justify-between">
@@ -196,7 +197,7 @@ export function CartDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#070A11]/55 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-center md:items-stretch md:justify-end bg-[#070A11]/55 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Shopping cart drawer"
@@ -204,9 +205,10 @@ export function CartDrawer() {
         if (e.target === e.currentTarget) closeDrawer();
       }}
     >
-      <div className="flex h-full w-full max-w-md flex-col bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl">
+      <div className="flex max-h-[88dvh] md:max-h-full md:h-full w-full md:max-w-md flex-col rounded-t-3xl md:rounded-none bg-white dark:bg-[#0D1322] md:pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl overflow-hidden">
+        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20 md:hidden" />
         {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-[#EAE9E4] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#EAE9E4] dark:border-white/10 px-5 py-3.5 md:py-4">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-[#070A11]" />
             <div>

@@ -1,6 +1,4 @@
 import {
-  Suspense,
-  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -8,34 +6,28 @@ import {
   type FormEvent,
 } from "react";
 import { Link, useNavigate } from "react-router";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
-  Box,
   ChevronDown,
   ChevronUp,
   Clock,
-  Globe,
-  Image as ImageIcon,
   MapPin,
   Mic,
   MicOff,
   RefreshCw,
+  Search,
   Snowflake,
-  Sparkles,
   Tag,
   Truck,
 } from "lucide-react";
 import type {
+  CategorySummary,
   PersonalizedStorefrontResponse,
   StorefrontHomeResponse,
 } from "@rais/shared";
-import { CategoryCard } from "../components/CategoryCard";
 import { DeliveryChecker } from "../components/DeliveryChecker";
-import { KitchenKitArchitect } from "../components/KitchenKitArchitect";
 import { ProductPreviewCard } from "../components/ProductPreviewCard";
-import { SpotlightStageSkeleton } from "../components/Skeletons";
-import { SpatialProductCoverflow } from "../components/SpatialProductCoverflow";
+import { SkeletonBlock } from "../components/Skeletons";
 import { WholesaleCta } from "../components/WholesaleCta";
 import { useAuth } from "../context/AuthContext";
 import { useDelivery } from "../context/DeliveryContext";
@@ -47,16 +39,39 @@ import {
   isNativeApp,
   setNativeApiBase,
 } from "../lib/api";
-import { triggerHapticTap } from "../lib/haptics";
 
-const NexusThreeCanvas = lazy(() =>
-  import("../components/three/NexusThreeCanvas").then((m) => ({
-    default: m.NexusThreeCanvas,
-  })),
-);
+function CategoryTile({ category }: { category: CategorySummary }) {
+  const isFrozen = category.fulfilmentType === "LOCAL_FROZEN";
+  const fallbackImg = isFrozen
+    ? "/assets/placeholders/frozen-coldchain-view.svg"
+    : "/assets/placeholders/packaging-spec-view.svg";
+  const [imgSrc, setImgSrc] = useState(category.imageUrl || fallbackImg);
 
-type HighlightTab = "best_sellers" | "offers" | "new_arrivals";
-type HeroStageMode = "box3d" | "radar3d" | "studio";
+  return (
+    <Link
+      to={`/categories/${category.slug}`}
+      className="tap-spring group flex flex-col items-center text-center gap-1.5"
+    >
+      <div className="w-full aspect-square overflow-hidden rounded-2xl border border-black/6 bg-white p-1.5 shadow-2xs transition group-hover:border-[#E5B842] group-hover:shadow-sm dark:border-white/10 dark:bg-white">
+        <img
+          src={imgSrc}
+          alt={category.name}
+          width={140}
+          height={140}
+          loading="eager"
+          decoding="async"
+          onError={() => {
+            if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
+          }}
+          className="h-full w-full rounded-xl object-contain transition-transform duration-300 group-hover:scale-[1.06]"
+        />
+      </div>
+      <span className="line-clamp-2 text-[10.5px] sm:text-xs font-bold leading-tight text-[#171717] dark:text-[#F8FAFC] group-hover:text-[#B98916] dark:group-hover:text-[#E5B842]">
+        {category.name}
+      </span>
+    </Link>
+  );
+}
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -69,7 +84,7 @@ export function HomePage() {
     setPinModalOpen,
   } = useDelivery();
   const { user, loadingAuth } = useAuth();
-  const { t, language, addRecentSearch, recentlyViewedIds } = useThemeLanguage();
+  const { language, addRecentSearch, recentlyViewedIds } = useThemeLanguage();
 
   const [storeData, setStoreData] = useState<StorefrontHomeResponse | null>(
     null,
@@ -78,15 +93,9 @@ export function HomePage() {
     useState<PersonalizedStorefrontResponse | null>(null);
   const [loadingHome, setLoadingHome] = useState(true);
   const [homeError, setHomeError] = useState<string | null>(null);
-  const [highlightTab, setHighlightTab] =
-    useState<HighlightTab>("best_sellers");
-  const [heroStage, setHeroStage] = useState<HeroStageMode>("studio");
-  const [boxLidOpen, setBoxLidOpen] = useState(false);
-  const [mountWebglHero, setMountWebglHero] = useState(false);
   const [homeSearchDraft, setHomeSearchDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [expandedPromoId, setExpandedPromoId] = useState<string | null>(null);
-  const [showAllDepts, setShowAllDepts] = useState(false);
   const [nativeUrlDraft, setNativeUrlDraft] = useState(() =>
     getConfiguredApiBase(),
   );
@@ -98,11 +107,9 @@ export function HomePage() {
     try {
       const home = await fetchStorefrontHome();
       setStoreData(home);
-    } catch (error) {
+    } catch (err) {
       setHomeError(
-        error instanceof Error
-          ? error.message
-          : "Could not connect to the RAIS Store server",
+        err instanceof Error ? err.message : "Failed to load RAIS store",
       );
     } finally {
       setLoadingHome(false);
@@ -110,15 +117,8 @@ export function HomePage() {
   }, []);
 
   useEffect(() => {
-    if (loadingAuth) return;
     void loadInitialData();
-  }, [loadInitialData, loadingAuth, user?.wholesaleApproved]);
-
-  useEffect(() => {
-    if (heroStage !== "studio") {
-      setMountWebglHero(true);
-    }
-  }, [heroStage]);
+  }, [loadInitialData]);
 
   useEffect(() => {
     if (loadingAuth) return;
@@ -131,9 +131,9 @@ export function HomePage() {
     return () => {
       active = false;
     };
-  }, [loadingAuth, user?.wholesaleApproved, user?.id, activeDelivery?.pincode]);
+  }, [loadingAuth, user?.id, activeDelivery?.pincode]);
 
-  const handleHomeSearchSubmit = (e: FormEvent) => {
+  const handleHeroSearch = (e: FormEvent) => {
     e.preventDefault();
     const clean = homeSearchDraft.trim();
     if (!clean) {
@@ -150,7 +150,9 @@ export function HomePage() {
         lang: string;
         interimResults: boolean;
         start: () => void;
-        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onresult:
+          | ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void)
+          | null;
         onerror: (() => void) | null;
         onend: (() => void) | null;
       };
@@ -158,7 +160,9 @@ export function HomePage() {
         lang: string;
         interimResults: boolean;
         start: () => void;
-        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onresult:
+          | ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void)
+          | null;
         onerror: (() => void) | null;
         onend: (() => void) | null;
       };
@@ -169,7 +173,8 @@ export function HomePage() {
       return;
     }
     const rec = new SR();
-    rec.lang = language === "te" ? "te-IN" : language === "hi" ? "hi-IN" : "en-IN";
+    rec.lang =
+      language === "te" ? "te-IN" : language === "hi" ? "hi-IN" : "en-IN";
     rec.interimResults = false;
     setListening(true);
     rec.onresult = (event) => {
@@ -184,6 +189,22 @@ export function HomePage() {
     rec.onend = () => setListening(false);
     rec.start();
   };
+
+  const frozenCategories = useMemo(
+    () =>
+      (storeData?.categories ?? []).filter(
+        (c) => c.fulfilmentType === "LOCAL_FROZEN",
+      ),
+    [storeData],
+  );
+
+  const packagingCategories = useMemo(
+    () =>
+      (storeData?.categories ?? []).filter(
+        (c) => c.fulfilmentType === "NATIONAL_PACKAGING",
+      ),
+    [storeData],
+  );
 
   const fullCatalogPool = useMemo(() => {
     if (!storeData) return [];
@@ -208,13 +229,6 @@ export function HomePage() {
       .slice(0, 6);
   }, [personalized, storeData, fullCatalogPool, recentlyViewedIds]);
 
-  const highlightItems = useMemo(() => {
-    if (!storeData) return [];
-    if (highlightTab === "best_sellers") return storeData.bestSellers;
-    if (highlightTab === "new_arrivals") return storeData.newArrivals;
-    return storeData.specialOffers;
-  }, [storeData, highlightTab]);
-
   const featuredBrands = useMemo(() => {
     if (!storeData) return [];
     const featured = storeData.brands.filter((b) => b.isFeatured);
@@ -224,757 +238,608 @@ export function HomePage() {
   const frozenEligible = activeDelivery ? activeDelivery.frozen.eligible : true;
 
   return (
-    <div>
-      {/* Interactive Commercial Hero + Live 3D Studio Stage + Quick Command */}
-      <section className="relative overflow-hidden border-b border-[#E6E2D6] bg-gradient-to-br from-[#FFFFFF] via-[#FAF8F1] to-[#F1ECE0] text-[#12141A] dark:border-white/[0.08] dark:bg-none dark:bg-[#05070C] dark:text-white">
+    <div className="mx-auto max-w-7xl min-w-0 space-y-6 sm:space-y-9 px-3 sm:px-6 pt-3 sm:pt-6">
+      {homeError && (
         <div
-          aria-hidden="true"
-          className="pointer-events-none hidden dark:block absolute -left-28 top-4 h-80 w-80 rounded-full bg-[#E5B842]/18 blur-[95px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden dark:block absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-[#38BDF8]/18 blur-[95px]"
-        />
+          role="alert"
+          className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
+        >
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <span>{homeError}</span>
+            <button
+              type="button"
+              onClick={() => void loadInitialData()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-rose-900 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </button>
+          </div>
 
-        <div className="relative mx-auto max-w-7xl min-w-0 px-3.5 pt-3 pb-5 sm:px-6 sm:pt-8 sm:pb-10">
-          <div className="grid gap-5 lg:grid-cols-12 lg:items-center lg:gap-10">
-            {/* Showcase Photo / Opt-In 3D Stage */}
-            <div className="min-w-0 lg:col-span-6 lg:order-2">
-              <div className="relative h-60 sm:h-76 lg:h-[420px] w-full overflow-hidden rounded-[24px] border border-black/10 bg-[#141923] shadow-[0_20px_48px_-16px_rgba(7,10,17,0.28)] dark:border-white/[0.14] dark:bg-gradient-to-b dark:from-[#0C1322] dark:via-[#080D18] dark:to-[#05070C] dark:shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)]">
-                {/* Corner Reticles */}
-                <div className="pointer-events-none absolute inset-3 rounded-[16px] border border-white/[0.08]" />
+          {isNativeApp() && (
+            <div className="border-t border-rose-200/80 pt-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-rose-800">
+                  Check internet access or call RAIS support on{" "}
+                  <a href="tel:9347453135" className="font-bold underline">
+                    9347453135
+                  </a>
+                  .
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedEndpoint((v) => !v)}
+                  className="shrink-0 font-semibold text-rose-900 underline"
+                >
+                  {showAdvancedEndpoint ? "Hide Settings" : "Server Settings"}
+                </button>
+              </div>
 
-                {/* Top Mode Switcher: Appetizing Showcase Photo Default + Opt-In 3D */}
-                <div className="absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-1.5">
-                  <div className="inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-[#05070C]/80 p-0.5 backdrop-blur-md">
-                    {(
-                      [
-                        { key: "studio", label: "Photo", icon: ImageIcon },
-                        { key: "box3d", label: "3D Box", icon: Box },
-                        { key: "radar3d", label: "Globe", icon: Globe },
-                      ] as const
-                    ).map((m) => {
-                      const Icon = m.icon;
-                      const active = heroStage === m.key;
-                      return (
-                        <button
-                          key={m.key}
-                          type="button"
-                          onClick={() => {
-                            triggerHapticTap("light");
-                            if (m.key !== "studio") setMountWebglHero(true);
-                            setHeroStage(m.key);
-                          }}
-                          className={`relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
-                            active
-                              ? "text-[#05070C] keep-dark-ink"
-                              : "text-slate-200 hover:text-white"
-                          }`}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="hero-3d-tab"
-                              transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                              className="absolute inset-0 rounded-full bg-[#E5B842]"
-                            />
-                          )}
-                          <Icon className={`relative z-10 h-3 w-3 ${active ? "keep-dark-ink" : ""}`} />
-                          <span className="relative z-10">{m.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <span
-                    className={`font-mono-tech inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[9.5px] font-bold backdrop-blur-md ${
-                      frozenEligible
-                        ? "border-[#38BDF8]/40 bg-[#05070C]/80 text-[#38BDF8]"
-                        : "border-amber-500/40 bg-[#05070C]/80 text-[#E5B842]"
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full animate-pulse ${
-                        frozenEligible ? "bg-[#38BDF8]" : "bg-[#E5B842]"
-                      }`}
-                    />
-                    {frozenEligible ? "-18°C ACTIVE" : "PAN-INDIA"}
-                  </span>
-                </div>
-
-                {/* Stage Content */}
-                {heroStage === "studio" || !mountWebglHero ? (
-                  <div className="relative h-full w-full">
-                    <img
-                      src="/assets/editorial/hero-poster.webp"
-                      alt="Food-service packaging boxes paired with golden fries and steamed momos"
-                      width={780}
-                      height={439}
-                      fetchPriority="high"
-                      className="h-full w-full object-cover object-center"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070C]/80 via-transparent to-black/25" />
-                  </div>
-                ) : (
-                  <Suspense
-                    fallback={
-                      <div className="relative h-full w-full">
-                        <img
-                          src="/assets/editorial/hero-poster.webp"
-                          alt="Food-service packaging boxes paired with golden fries and steamed momos"
-                          className="h-full w-full object-cover object-center opacity-70"
-                        />
-                        <div className="absolute inset-0 flex items-center justify-center bg-[#05070C]/45 text-xs text-slate-200">
-                          <span className="font-mono-tech inline-flex items-center gap-1.5 rounded-full bg-[#05070C]/85 px-3 py-1">
-                            <Sparkles className="h-3.5 w-3.5 animate-pulse text-[#E5B842]" />
-                            LOADING 3D...
-                          </span>
-                        </div>
-                      </div>
-                    }
-                  >
-                    <NexusThreeCanvas
-                      mode={heroStage === "radar3d" ? "cold_radar" : "dual_showcase"}
-                      frozenEligible={frozenEligible}
-                      pincode={activeDelivery?.pincode ?? "516269"}
-                      lidOpen={boxLidOpen}
-                      className="h-full w-full"
-                    />
-                  </Suspense>
-                )}
-
-                {/* Bottom Interactive Action Strip */}
-                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-end justify-between gap-2">
-                  <div className="pointer-events-auto flex items-center gap-2">
-                    {heroStage === "box3d" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          triggerHapticTap("light");
-                          setMountWebglHero(true);
-                          setBoxLidOpen((v) => !v);
-                        }}
-                        className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-[#E5B842]/45 bg-[#05070C]/85 px-3 py-1 text-[10px] font-bold text-[#E5B842] backdrop-blur-xl hover:bg-[#E5B842] hover:text-[#05070C] transition cursor-pointer"
-                      >
-                        <Box className="h-3 w-3" />
-                        {boxLidOpen ? "Close Lid" : "Open 3D Box"}
-                      </button>
-                    )}
-                    {heroStage === "radar3d" && (
-                      <span className="font-mono-tech rounded-full border border-[#38BDF8]/35 bg-[#05070C]/85 px-3 py-1 text-[10px] font-bold text-[#38BDF8] backdrop-blur-xl">
-                        Rayachoty · 50 km Cold Dome
-                      </span>
-                    )}
-                    {heroStage === "studio" && (
-                      <div>
-                        <div className="font-mono-tech text-[9.5px] uppercase tracking-[0.18em] text-slate-300">
-                          RAIS AGENCIES · RAYACHOTY
-                        </div>
-                        <div className="text-xs sm:text-sm font-bold text-white">
-                          Dual-Zone Commercial Storefront
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
+              {showAdvancedEndpoint && (
+                <div className="flex gap-2 pt-1">
+                  <input
+                    type="url"
+                    value={nativeUrlDraft}
+                    onChange={(e) => setNativeUrlDraft(e.target.value)}
+                    placeholder="https://rais-agencies-api.rais-api.workers.dev"
+                    className="flex-1 rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs text-[#171717]"
+                  />
                   <button
                     type="button"
-                    onClick={() => setPinModalOpen(true)}
-                    className="font-mono-tech pointer-events-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-[#05070C]/85 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md hover:border-[#E5B842] cursor-pointer"
+                    onClick={() => {
+                      setNativeApiBase(nativeUrlDraft);
+                      window.location.reload();
+                    }}
+                    className="rounded-xl bg-[#070A11] px-3.5 py-2 font-bold text-[#E5B842]"
                   >
-                    <MapPin className="h-3 w-3 text-[#E5B842]" />
-                    {activeDelivery?.pincode ?? "516269"}
+                    Save &amp; Retry
                   </button>
                 </div>
-              </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Compact Editorial Hero Banner — Immediately Shoppable Above the Fold */}
+      <section className="overflow-hidden rounded-2xl sm:rounded-3xl border border-black/8 bg-white shadow-xs dark:border-white/10 dark:bg-[#0D1322]">
+        <div className="grid lg:grid-cols-12 lg:items-center">
+          {/* Desktop Left Column */}
+          <div className="hidden lg:block lg:col-span-6 p-7 xl:p-8 space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E5B842]/45 bg-[#FBF7EB] px-3 py-1 text-[11px] font-bold text-[#7D5E0D] dark:bg-[#E5B842]/15 dark:text-[#E5B842]">
+              <MapPin className="h-3.5 w-3.5" />
+              <span>
+                Rayachoty Depot ·{" "}
+                {frozenEligible
+                  ? "Packaging + 50 km Frozen Eligible"
+                  : "All-India Packaging Eligible"}
+              </span>
             </div>
 
-            {/* Left Column: Adaptive Headline + Search + Dual Zone Launchpad */}
-            <div className="relative z-10 min-w-0 lg:col-span-6 lg:order-1 space-y-4 sm:space-y-5">
-              <div className="space-y-2">
-                <h1 className="font-display text-[28px] sm:text-5xl font-bold leading-[1.06] tracking-[-0.015em] text-[#070A11] dark:text-white">
-                  {t.heroTitle}
-                </h1>
-                <p className="max-w-lg text-xs sm:text-base leading-relaxed text-[#525252] dark:text-slate-300/90">
-                  {t.heroSubtitle}
+            <h1 className="font-display text-3xl xl:text-4xl font-bold tracking-tight leading-tight text-[#12141A] dark:text-white">
+              Everything Your Food Business Needs.
+            </h1>
+
+            <p className="text-sm leading-relaxed text-[#52525B] dark:text-slate-300">
+              Restaurant pizza boxes, containers &amp; wraps delivered across
+              India alongside fresh frozen fries, momos, cheese &amp; snacks
+              within 50 km of Rayachoty.
+            </p>
+
+            <form
+              onSubmit={handleHeroSearch}
+              className="flex items-center gap-2 rounded-2xl border border-black/10 bg-[#F7F7F5] px-3.5 py-2 focus-within:border-[#070A11] dark:border-white/15 dark:bg-white/[0.06]"
+            >
+              <Search className="h-4 w-4 text-[#737373] shrink-0" />
+              <input
+                type="text"
+                value={homeSearchDraft}
+                onChange={(e) => setHomeSearchDraft(e.target.value)}
+                placeholder="Search French fries, pizza boxes, cheese, momos..."
+                aria-label="Search RAIS products"
+                className="min-w-0 flex-1 bg-transparent text-sm text-[#12141A] placeholder:text-[#737373] focus:outline-none dark:text-white dark:placeholder:text-slate-400"
+              />
+              <button
+                type="button"
+                onClick={handleHomeVoice}
+                aria-label={listening ? "Listening..." : "Voice search"}
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
+                  listening
+                    ? "bg-rose-600 text-white animate-pulse"
+                    : "text-[#52525B] hover:bg-black/5 dark:text-slate-300"
+                }`}
+              >
+                {listening ? (
+                  <MicOff className="h-4 w-4" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-[#070A11] px-4 py-1.5 text-xs font-extrabold text-[#E5B842] hover:bg-slate-900 cursor-pointer dark:bg-[#E5B842] dark:text-[#070A11]"
+              >
+                Search
+              </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Link
+                to="/catalog?fulfilment=LOCAL_FROZEN"
+                className="tap-spring inline-flex items-center gap-2 rounded-xl bg-[#070A11] px-4 py-2.5 text-xs font-extrabold text-[#38BDF8] hover:bg-slate-900"
+              >
+                <Snowflake className="h-3.5 w-3.5" />
+                <span>Shop Frozen Foods</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                className="tap-spring inline-flex items-center gap-2 rounded-xl border border-[#E5B842]/55 bg-[#FBF7EB] px-4 py-2.5 text-xs font-extrabold text-[#7D5E0D] hover:bg-[#F5ECCF] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
+              >
+                <Truck className="h-3.5 w-3.5" />
+                <span>Shop Packaging</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Visual Storefront Hero Poster (Compact on Mobile so Categories are visible right away!) */}
+          <div className="relative h-44 sm:h-56 lg:col-span-6 lg:h-[340px] w-full overflow-hidden">
+            <img
+              src="/assets/editorial/hero-poster.webp"
+              alt="RAIS Agencies packaging boxes, crispy fries, and frozen momos"
+              width={900}
+              height={600}
+              fetchPriority="high"
+              decoding="async"
+              className="h-full w-full object-cover object-center"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070A11]/88 via-[#070A11]/25 to-transparent lg:bg-gradient-to-r lg:from-[#070A11]/20 lg:to-transparent" />
+
+            {/* Mobile Pin Status Pill */}
+            <button
+              type="button"
+              onClick={() => setPinModalOpen(true)}
+              className="lg:hidden absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[10.5px] font-bold text-white backdrop-blur-sm cursor-pointer"
+            >
+              <MapPin className="h-3 w-3 text-[#E5B842]" />
+              <span>{activeDelivery?.pincode ?? "516269"}</span>
+            </button>
+
+            {/* Mobile Bottom Banner Action Strip */}
+            <div className="lg:hidden absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
+              <div className="min-w-0 text-white">
+                <p className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#E5B842]">
+                  Rayachoty · Retail &amp; Wholesale
                 </p>
+                <h1 className="font-display text-[15px] sm:text-xl font-bold leading-tight">
+                  Frozen &amp; Packaging Store
+                </h1>
               </div>
 
-              {/* Search & Assistant Command Bar */}
-              <div className="space-y-2">
-                <form
-                  onSubmit={handleHomeSearchSubmit}
-                  className="command-ring relative overflow-hidden rounded-2xl p-[1px] shadow-[0_8px_24px_-8px_rgba(7,10,17,0.12)] dark:shadow-[0_12px_36px_-10px_rgba(229,184,66,0.22)]"
+              <div className="flex shrink-0 gap-1.5">
+                <Link
+                  to="/catalog?fulfilment=LOCAL_FROZEN"
+                  className="tap-spring inline-flex items-center gap-1 rounded-full bg-[#38BDF8] px-2.5 py-1.5 text-[10.5px] font-extrabold text-[#070A11]"
                 >
-                  <div className="relative flex items-center gap-1.5 rounded-[15px] bg-white border border-black/8 p-1.5 dark:border-transparent dark:bg-[#0B101B]/98">
-                    <span className="ml-2 flex h-2 w-2 shrink-0 rounded-full bg-[#E5B842]" />
-                    <input
-                      type="search"
-                      value={homeSearchDraft}
-                      onChange={(e) => setHomeSearchDraft(e.target.value)}
-                      placeholder={t.searchPlaceholder}
-                      aria-label="Search RAIS products from home"
-                      className="min-w-0 flex-1 bg-transparent! border-none! px-2 py-1.5 text-xs sm:text-sm text-[#171717] placeholder:text-[#737373] dark:text-white dark:placeholder:text-slate-400 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleHomeVoice}
-                      aria-label="Voice search"
-                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
-                        listening
-                          ? "bg-rose-600 text-white animate-pulse"
-                          : "bg-[#F4F3EE] text-[#171717] hover:bg-[#EAE7DF] dark:bg-white/[0.07] dark:text-slate-200 dark:hover:bg-white/15"
-                      }`}
-                    >
-                      {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                    </button>
-                    <Link
-                      to="/assistant"
-                      onClick={() => triggerHapticTap("light")}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-br from-[#F3CA52] to-[#C8971C] px-3 text-[11px] font-extrabold text-[#05070C] keep-dark-ink hover:brightness-105"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 keep-dark-ink" />
-                      <span>{t.navAssistant}</span>
-                    </Link>
-                  </div>
-                </form>
+                  <Snowflake className="h-3 w-3" />
+                  Frozen
+                </Link>
+                <Link
+                  to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                  className="tap-spring inline-flex items-center gap-1 rounded-full bg-[#E5B842] px-2.5 py-1.5 text-[10.5px] font-extrabold text-[#070A11]"
+                >
+                  <Truck className="h-3 w-3" />
+                  Boxes
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-                {/* Instant AI Command Chips */}
-                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                  {[
-                    { label: "Items under ₹500", q: "Show products under ₹500" },
-                    { label: "Burger cafe kit", q: "I need packaging for a burger cafe" },
-                    { label: "Chicken momos", q: "Find chicken momos" },
-                  ].map((chip) => (
-                    <Link
-                      key={chip.label}
-                      to={`/assistant?q=${encodeURIComponent(chip.q)}`}
-                      className="shrink-0 rounded-full border border-[#E4E1D6] bg-white/95 px-2.5 py-1 text-[10.5px] font-semibold text-[#3F3F46] hover:border-[#C59824] hover:text-[#070A11] dark:border-white/12 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:border-[#E5B842]/50 dark:hover:text-[#E5B842] transition"
-                    >
-                      ✦ {chip.label}
-                    </Link>
+      {/* Shop by Category — ALL 15 Visual Category Tiles Visible Immediately */}
+      <section aria-label="Shop by Category" className="space-y-5">
+        {loadingHome && !storeData ? (
+          <div className="space-y-5">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <SkeletonBlock className="h-6 w-44 rounded-lg" />
+                <SkeletonBlock className="h-4 w-16 rounded-md" />
+              </div>
+              <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 sm:gap-3.5">
+                {Array.from({ length: 8 }).map((_, idx) => (
+                  <div key={idx} className="space-y-1.5">
+                    <SkeletonBlock className="aspect-square rounded-2xl" />
+                    <SkeletonBlock className="mx-auto h-3 w-3/4 rounded-md" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <SkeletonBlock className="h-6 w-52 rounded-lg" />
+                <SkeletonBlock className="h-4 w-16 rounded-md" />
+              </div>
+              <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 sm:gap-3.5">
+                {Array.from({ length: 7 }).map((_, idx) => (
+                  <div key={idx} className="space-y-1.5">
+                    <SkeletonBlock className="aspect-square rounded-2xl" />
+                    <SkeletonBlock className="mx-auto h-3 w-3/4 rounded-md" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {frozenCategories.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#E0F2FE] text-[#0284C7] dark:bg-sky-950/60 dark:text-[#38BDF8]">
+                      <Snowflake className="h-3.5 w-3.5" />
+                    </span>
+                    <h2 className="font-display text-base sm:text-xl font-bold text-[#12141A] dark:text-white">
+                      Frozen Foods &amp; Dairy
+                    </h2>
+                    <span className="hidden sm:inline-flex rounded-full bg-[#F0F9FF] px-2 py-0.5 text-[10.5px] font-bold text-[#0284C7] dark:bg-sky-950/50 dark:text-[#38BDF8]">
+                      50 km Rayachoty
+                    </span>
+                  </div>
+                  <Link
+                    to="/catalog?fulfilment=LOCAL_FROZEN"
+                    className="text-xs font-extrabold text-[#0284C7] hover:underline"
+                  >
+                    See All →
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 sm:gap-3.5">
+                  {frozenCategories.map((cat) => (
+                    <CategoryTile key={cat.id} category={cat} />
                   ))}
                 </div>
               </div>
+            )}
 
-              {/* Dual Spatial Zone Launchpad */}
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-0.5">
-                <motion.div whileTap={{ scale: 0.97 }}>
+            {packagingCategories.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#FBF7EB] text-[#8F6B13] dark:bg-[#E5B842]/15 dark:text-[#E5B842]">
+                      <Truck className="h-3.5 w-3.5" />
+                    </span>
+                    <h2 className="font-display text-base sm:text-xl font-bold text-[#12141A] dark:text-white">
+                      Packaging, Sauces &amp; Supplies
+                    </h2>
+                    <span className="hidden sm:inline-flex rounded-full bg-[#FBF7EB] px-2 py-0.5 text-[10.5px] font-bold text-[#8F6B13] dark:bg-[#E5B842]/15 dark:text-[#E5B842]">
+                      Pan-India Shipping
+                    </span>
+                  </div>
                   <Link
                     to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                    className="group block relative overflow-hidden rounded-2xl border border-[#E5B842]/55 bg-gradient-to-br from-[#FFFDF7] to-[#FAF3DD] p-3.5 sm:p-4 text-left hover:border-[#C59824] shadow-xs dark:border-[#E5B842]/35 dark:from-[#19150C] dark:via-[#111521] dark:to-[#0B0F1A] dark:hover:border-[#E5B842]/80 transition"
+                    className="text-xs font-extrabold text-[#8F6B13] dark:text-[#E5B842] hover:underline"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#9A7110] dark:text-[#E5B842]">
-                        {t.packagingZoneTag}
-                      </span>
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E5B842]/20 text-[#9A7110] dark:bg-[#E5B842]/15 dark:text-[#E5B842]">
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                    <div className="mt-2 font-display text-sm sm:text-base font-bold text-[#070A11] dark:text-white leading-tight">
-                      {t.shopPackaging}
-                    </div>
-                    <div className="mt-0.5 text-[10.5px] text-[#737373] dark:text-slate-400 line-clamp-1">
-                      {t.shopPackagingSub}
-                    </div>
+                    See All →
                   </Link>
-                </motion.div>
-
-                <motion.div whileTap={{ scale: 0.97 }}>
-                  <Link
-                    to="/catalog?fulfilment=LOCAL_FROZEN"
-                    className="group block relative overflow-hidden rounded-2xl border border-[#38BDF8]/45 bg-gradient-to-br from-[#F4FAFF] to-[#E6F4FE] p-3.5 sm:p-4 text-left hover:border-[#0284C7] shadow-xs dark:border-[#38BDF8]/35 dark:from-[#091827] dark:via-[#0E1624] dark:to-[#0B0F1A] dark:hover:border-[#38BDF8]/80 transition"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider text-[#0284C7] dark:text-[#38BDF8]">
-                        {t.frozenZoneTag}
-                      </span>
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#38BDF8]/20 text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                    <div className="mt-2 font-display text-sm sm:text-base font-bold text-[#070A11] dark:text-white leading-tight">
-                      {t.shopFrozen}
-                    </div>
-                    <div className="mt-0.5 text-[10.5px] text-[#737373] dark:text-slate-400 line-clamp-1">
-                      {t.shopFrozenSub}
-                    </div>
-                  </Link>
-                </motion.div>
-              </div>
-            </div>
-          </div>
-
-          {/* Buyer-Friendly Trust & Coverage Bar */}
-          <div className="mt-5 grid grid-cols-3 divide-x divide-black/10 rounded-2xl border border-black/8 bg-white/80 py-2.5 text-center shadow-xs dark:divide-white/10 dark:border-white/[0.08] dark:bg-white/[0.03]">
-            <div className="px-2">
-              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#070A11] dark:text-white">
-                {storeData?.stats.totalCategories ?? 15}+ Categories
-              </div>
-              <div className="text-[9.5px] text-[#737373] dark:text-slate-400">Food &amp; Packaging</div>
-            </div>
-            <div className="px-2">
-              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#9A7110] dark:text-[#E5B842]">
-                All-India Shipping
-              </div>
-              <div className="text-[9.5px] text-[#737373] dark:text-slate-400">50 km Cold-Chain</div>
-            </div>
-            <div className="px-2">
-              <div className="font-mono-tech text-xs sm:text-sm font-bold text-[#0284C7] dark:text-[#38BDF8]">
-                Retail &amp; Wholesale
-              </div>
-              <div className="text-[9.5px] text-[#737373] dark:text-slate-400">Carton Savings</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Dark-Adaptive Spatial Department Capsule Strip (Fixed Height Skeleton Prevents CLS) */}
-      <section
-        aria-label="Spatial category launch rail"
-        className="border-b border-black/5 dark:border-white/[0.07] bg-white/75 dark:bg-[#070B14] py-3 min-h-[69px]"
-      >
-        <div className="mx-auto max-w-7xl px-3.5 sm:px-6">
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 scroll-smooth">
-            {storeData && storeData.categories.length > 0
-              ? storeData.categories.map((cat) => {
-                  const isFrozen = cat.fulfilmentType === "LOCAL_FROZEN";
-                  return (
-                    <Link
-                      key={cat.id}
-                      to={`/categories/${cat.slug}`}
-                      className="tap-spring group flex shrink-0 items-center gap-2 rounded-full border border-black/8 dark:border-white/12 bg-white dark:bg-[#101726] py-1.5 pl-1.5 pr-3 text-xs font-bold text-[#171717] dark:text-slate-100 hover:border-[#E5B842] transition"
-                    >
-                      <span className="studio-plinth keep-light-photo relative h-8 w-8 shrink-0 overflow-hidden rounded-full p-0.5">
-                        <img
-                          src={
-                            cat.imageUrl ||
-                            (isFrozen
-                              ? "/assets/placeholders/frozen-coldchain-view.svg"
-                              : "/assets/placeholders/packaging-spec-view.svg")
-                          }
-                          alt={cat.name}
-                          width={32}
-                          height={32}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full rounded-full object-contain"
-                        />
-                      </span>
-                      <span className="whitespace-nowrap text-[11px]">{cat.name}</span>
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          isFrozen ? "bg-[#38BDF8]" : "bg-[#E5B842]"
-                        }`}
-                      />
-                    </Link>
-                  );
-                })
-              : Array.from({ length: 8 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-[44px] w-32 shrink-0 animate-pulse rounded-full bg-white/10"
-                  />
-                ))}
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-7xl min-w-0 space-y-10 sm:space-y-14 px-3.5 pt-6 sm:px-6 sm:pt-10">
-        {homeError && (
-          <div
-            role="alert"
-            className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
-          >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <span>{homeError}</span>
-              <button
-                type="button"
-                onClick={() => void loadInitialData()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-rose-900 px-3.5 py-2 text-xs font-bold text-white"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Retry
-              </button>
-            </div>
-
-            {isNativeApp() && (
-              <div className="border-t border-rose-200/80 pt-3 space-y-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-rose-800">
-                    Check internet access or call RAIS support on{" "}
-                    <a href="tel:9347453135" className="font-bold underline">
-                      9347453135
-                    </a>
-                    .
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowAdvancedEndpoint((v) => !v)}
-                    className="shrink-0 font-semibold text-rose-900 underline"
-                  >
-                    {showAdvancedEndpoint ? "Hide Settings" : "Server Settings"}
-                  </button>
                 </div>
 
-                {showAdvancedEndpoint && (
-                  <div className="flex gap-2 pt-1">
-                    <input
-                      type="url"
-                      value={nativeUrlDraft}
-                      onChange={(e) => setNativeUrlDraft(e.target.value)}
-                      placeholder="https://rais-agencies-api.rais-api.workers.dev"
-                      className="flex-1 rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs text-[#171717]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNativeApiBase(nativeUrlDraft);
-                        window.location.reload();
-                      }}
-                      className="rounded-xl bg-[#070A11] px-3.5 py-2 font-bold text-[#E5B842]"
-                    >
-                      Save &amp; Retry
-                    </button>
-                  </div>
-                )}
+                <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 sm:gap-3.5">
+                  {packagingCategories.map((cat) => (
+                    <CategoryTile key={cat.id} category={cat} />
+                  ))}
+                </div>
               </div>
             )}
-          </div>
+          </>
         )}
+      </section>
 
-        {/* 1. Interactive 3D Spatial Spotlight Carousel & Swipe Deck */}
-        {loadingHome && !storeData && <SpotlightStageSkeleton />}
-        {storeData && (
-          <section className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <div className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.18em] text-[#E5B842]">
-                  INTERACTIVE SPATIAL SHOWCASE
-                </div>
-                <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#171717]">
-                  Spotlight Stage &amp; Quick Procurement
-                </h2>
-              </div>
-
-              <div className="inline-flex rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D1322] p-1 self-start">
-                {(
-                  [
-                    { key: "best_sellers", label: "Best Sellers" },
-                    { key: "offers", label: "Pack Deals" },
-                    { key: "new_arrivals", label: "New Arrivals" },
-                  ] as const
-                ).map((tab) => {
-                  const active = highlightTab === tab.key;
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onClick={() => {
-                        triggerHapticTap("light");
-                        setHighlightTab(tab.key);
-                      }}
-                      className={`relative rounded-xl px-3 py-1.5 text-xs font-extrabold cursor-pointer transition ${
-                        active
-                          ? "text-[#E5B842]"
-                          : "text-[#737373] hover:text-[#171717]"
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="highlight-tab-pill"
-                          transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-[#070A11] dark:bg-white/10"
-                        />
-                      )}
-                      <span className="relative z-10">{tab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+      {/* Best Sellers Shoppable Grid */}
+      {storeData && storeData.bestSellers.length > 0 && (
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg sm:text-2xl font-bold text-[#12141A] dark:text-white">
+                Best Sellers
+              </h2>
+              <p className="text-xs text-[#737373] dark:text-slate-400">
+                Top-moving fries, mozzarella, momos, boxes &amp; sauces
+              </p>
             </div>
-
-            <SpatialProductCoverflow
-              items={highlightItems}
-              activeDelivery={activeDelivery}
-            />
-          </section>
-        )}
-
-        {/* 2. 2026 Commercial Kit Architect (Split Packaging + Frozen Simulator) */}
-        {storeData && fullCatalogPool.length > 0 && (
-          <KitchenKitArchitect
-            catalogPool={fullCatalogPool}
-            activeDelivery={activeDelivery}
-          />
-        )}
-
-        {/* 3. Continuous Kinetic Brands Marquee */}
-        {featuredBrands.length > 0 && (
-          <section className="cv-auto space-y-3 overflow-hidden">
-            <div className="flex items-center justify-between gap-4">
-              <div className="font-mono-tech text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#737373]">
-                VERIFIED PARTNER BRANDS
-              </div>
-              <Link
-                to="/catalog"
-                className="text-xs font-extrabold text-[#171717] hover:text-[#E5B842] transition"
-              >
-                Explore All Brands →
-              </Link>
-            </div>
-            <div className="relative overflow-hidden rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white/60 dark:bg-[#0B101C]/70 py-3">
-              <div className="animate-nexus-marquee gap-3 px-3">
-                {[...featuredBrands, ...featuredBrands].map((brand, idx) => (
-                  <Link
-                    key={`${brand.id}-${idx}`}
-                    to={`/catalog?brand=${encodeURIComponent(brand.slug)}`}
-                    className="flex shrink-0 items-center gap-2.5 rounded-xl border border-black/8 dark:border-white/10 bg-white dark:bg-[#121A2B] px-3.5 py-2 hover:border-[#E5B842] transition"
-                  >
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#070A11] text-[10px] font-extrabold text-[#E5B842]">
-                      {brand.name.slice(0, 2).toUpperCase()}
-                    </span>
-                    <div>
-                      <div className="whitespace-nowrap text-xs font-bold text-[#171717]">
-                        {brand.name}
-                      </div>
-                      <div className="font-mono-tech text-[9.5px] text-[#737373]">
-                        {brand.productCount ?? 0} SKUs
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 4. Compact Personalized Rail (Only When Relevant User Data Exists) */}
-        {(personalized?.frequentlyPurchased.length ||
-          continueShoppingItems.length ||
-          personalized?.popularNearYou.length) ? (
-          <section className="space-y-3">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <h2 className="inline-flex items-center gap-2 font-display text-lg sm:text-xl font-bold text-[#171717]">
-                  <Clock className="h-4 w-4 text-[#E5B842]" />
-                  {personalized && personalized.frequentlyPurchased.length > 0
-                    ? "Quick Restock & Recent"
-                    : activeDelivery?.pincode
-                      ? `Curated for PIN ${activeDelivery.pincode}`
-                      : "Popular Near Rayachoty"}
-                </h2>
-              </div>
-              <Link
-                to="/catalog"
-                className="shrink-0 text-xs font-extrabold text-[#171717] hover:text-[#E5B842]"
-              >
-                View All →
-              </Link>
-            </div>
-            <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
-              {(personalized?.frequentlyPurchased.length
-                ? personalized.frequentlyPurchased
-                : continueShoppingItems.length > 0
-                  ? continueShoppingItems
-                  : personalized?.popularNearYou ?? []
-              )
-                .slice(0, 6)
-                .map((item) => (
-                  <div key={item.id} className="w-[180px] sm:w-[220px] shrink-0 snap-start">
-                    <ProductPreviewCard item={item} activeDelivery={activeDelivery} />
-                  </div>
-                ))}
-            </div>
-          </section>
-        ) : null}
-
-        {/* 5. Dual-Zone Architectural Portals (Packaging vs Frozen Vault Horizontal Snap) */}
-        {storeData && (
-          <div className="grid gap-5 lg:grid-cols-2 min-w-0">
-            <section
-              id="packaging-section"
-              className="scroll-mt-24 min-w-0 overflow-hidden rounded-3xl border border-[#E5B842]/25 bg-white dark:bg-[#0B101C] p-4 sm:p-6 space-y-4"
+            <Link
+              to="/catalog?tag=best_seller"
+              className="shrink-0 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#12141A] hover:border-[#070A11] dark:border-white/15 dark:bg-white/5 dark:text-white"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF7EB] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#8F6B13] dark:text-[#F6D365]">
+              View All →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {storeData.bestSellers.slice(0, 8).map((item, idx) => (
+              <ProductPreviewCard
+                key={item.id}
+                item={item}
+                activeDelivery={activeDelivery}
+                eager={idx < 4}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Personalized Restock Shelf (Placed below Best Sellers so async load never causes above-fold CLS) */}
+      {(personalized?.frequentlyPurchased.length ||
+        continueShoppingItems.length) ? (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="inline-flex items-center gap-2 font-display text-base sm:text-xl font-bold text-[#12141A] dark:text-white">
+              <Clock className="h-4 w-4 text-[#B98916] dark:text-[#E5B842]" />
+              {personalized && personalized.frequentlyPurchased.length > 0
+                ? "Quick Restock & Previous Buys"
+                : "Continue Shopping"}
+            </h2>
+            <Link
+              to="/catalog"
+              className="shrink-0 text-xs font-extrabold text-[#12141A] hover:text-[#B98916] dark:text-[#E5B842]"
+            >
+              View All →
+            </Link>
+          </div>
+          <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
+            {(personalized?.frequentlyPurchased.length
+              ? personalized.frequentlyPurchased
+              : continueShoppingItems
+            )
+              .slice(0, 6)
+              .map((item) => (
+                <div
+                  key={item.id}
+                  className="w-[168px] sm:w-[216px] shrink-0 snap-start"
+                >
+                  <ProductPreviewCard
+                    item={item}
+                    activeDelivery={activeDelivery}
+                  />
+                </div>
+              ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Split Frozen vs Packaging Merchandising Shelves — Cohesive Daylight + Dark */}
+      {storeData && (
+        <div className="grid gap-5 lg:grid-cols-2 min-w-0">
+          <section
+            id="frozen-section"
+            className="scroll-mt-24 min-w-0 overflow-hidden rounded-2xl sm:rounded-3xl border border-[#38BDF8]/30 bg-[#F4FAFE] dark:bg-[#0B1726] p-4 sm:p-5 space-y-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0284C7] dark:text-[#38BDF8]">
+                  <Snowflake className="h-3.5 w-3.5" />
+                  50 km Rayachoty Cold-Chain
+                </div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#12141A] dark:text-white">
+                  Frozen Food Essentials
+                </h2>
+              </div>
+              <Link
+                to="/catalog?fulfilment=LOCAL_FROZEN"
+                className="shrink-0 text-xs font-extrabold text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+              >
+                All Frozen →
+              </Link>
+            </div>
+            <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+              {storeData.frozenPreviews.map((item) => (
+                <div
+                  key={item.id}
+                  className="w-[162px] sm:w-[190px] shrink-0 snap-start"
+                >
+                  <ProductPreviewCard
+                    item={item}
+                    activeDelivery={activeDelivery}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section
+            id="packaging-section"
+            className="scroll-mt-24 min-w-0 overflow-hidden rounded-2xl sm:rounded-3xl border border-[#E5B842]/35 bg-[#FBF8F0] dark:bg-[#131722] p-4 sm:p-5 space-y-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#8F6B13] dark:text-[#E5B842]">
                   <Truck className="h-3.5 w-3.5" />
                   Pan-India Dispatch
                 </div>
-                <Link
-                  to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                  className="text-xs font-bold text-[#E5B842] hover:underline"
-                >
-                  All Packaging →
-                </Link>
-              </div>
-              <h2 className="font-display text-xl font-bold text-[#171717]">
-                Packaging Engineering
-              </h2>
-              <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
-                {storeData.packagingPreviews.map((item) => (
-                  <div key={item.id} className="w-[170px] shrink-0 snap-start">
-                    <ProductPreviewCard item={item} activeDelivery={activeDelivery} />
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section
-              id="frozen-section"
-              className="scroll-mt-24 min-w-0 overflow-hidden rounded-3xl border border-[#38BDF8]/25 bg-[#070B14] p-4 sm:p-6 text-white space-y-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#38BDF8]/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
-                  <Snowflake className="h-3.5 w-3.5" />
-                  -18°C · {storeData.store.frozenRadiusKm} km Zone
-                </div>
-                <Link
-                  to="/catalog?fulfilment=LOCAL_FROZEN"
-                  className="text-xs font-bold text-[#38BDF8] hover:underline"
-                >
-                  All Frozen →
-                </Link>
-              </div>
-              <h2 className="font-display text-xl font-bold text-white">
-                Cold-Chain Frozen Vault
-              </h2>
-              <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1">
-                {storeData.frozenPreviews.map((item) => (
-                  <div key={item.id} className="w-[170px] shrink-0 snap-start">
-                    <ProductPreviewCard item={item} activeDelivery={activeDelivery} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
-
-        {/* 6. Active Campaigns */}
-        {personalized && personalized.promotions.length > 0 && (
-          <section aria-label="Editorial Campaigns" className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#9A7110]">
-                <Tag className="h-3.5 w-3.5" />
-                Active RAIS Campaigns
-              </div>
-              <Link
-                to="/catalog?tag=offers"
-                className="text-xs font-extrabold text-[#171717] hover:text-[#B98916]"
-              >
-                All Deals →
-              </Link>
-            </div>
-            <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible">
-              {personalized.promotions.slice(0, 3).map((promo) => {
-                const termsOpen = expandedPromoId === promo.id;
-                return (
-                  <article
-                    key={promo.id}
-                    className="flex w-[84%] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-black/5 bg-white p-4 sm:w-auto sm:p-5 shadow-xs space-y-3"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-[#070A11] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#E5B842]">
-                          {promo.badgeText}
-                        </span>
-                        {promo.endsAt && (
-                          <span className="text-[10px] font-semibold text-[#737373]">
-                            Till {new Date(promo.endsAt).toLocaleDateString("en-IN")}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-sm sm:text-base font-extrabold text-[#171717]">
-                        {promo.title}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-[#737373] line-clamp-2">
-                        {promo.subtitle}
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 pt-2 border-t border-black/5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Link
-                          to={promo.targetUrl}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#070A11] px-3.5 py-1.5 text-xs font-extrabold text-[#E5B842] hover:bg-slate-900"
-                        >
-                          <span>{promo.ctaLabel}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedPromoId(termsOpen ? null : promo.id)
-                          }
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#737373] hover:text-[#171717] cursor-pointer"
-                        >
-                          <span>Terms</span>
-                          {termsOpen ? (
-                            <ChevronUp className="h-3 w-3" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3" />
-                          )}
-                        </button>
-                      </div>
-                      {termsOpen && (
-                        <p className="rounded-xl bg-[#F7F7F5] p-2.5 text-[11px] text-[#737373]">
-                          {promo.termsText}
-                        </p>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* 7. Collapsible Full 15-Department Index */}
-        {storeData && storeData.categories.length > 0 && (
-          <section className="cv-auto space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-display text-lg sm:text-xl font-bold text-[#171717]">
-                  All {storeData.stats.totalCategories ?? 15} Store Departments
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#12141A] dark:text-white">
+                  Restaurant Packaging &amp; Boxes
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowAllDepts((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-full border border-black/10 dark:border-white/15 px-3.5 py-1.5 text-xs font-bold text-[#171717] cursor-pointer"
+              <Link
+                to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                className="shrink-0 text-xs font-extrabold text-[#8F6B13] dark:text-[#E5B842] hover:underline"
               >
-                <span>{showAllDepts ? "Collapse" : "Expand Grid"}</span>
-                {showAllDepts ? (
-                  <ChevronUp className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                )}
-              </button>
+                All Packaging →
+              </Link>
             </div>
-            {showAllDepts && (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-4">
-                {storeData.categories.map((cat) => (
-                  <CategoryCard key={cat.id} category={cat} />
-                ))}
-              </div>
-            )}
+            <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+              {storeData.packagingPreviews.map((item) => (
+                <div
+                  key={item.id}
+                  className="w-[162px] sm:w-[190px] shrink-0 snap-start"
+                >
+                  <ProductPreviewCard
+                    item={item}
+                    activeDelivery={activeDelivery}
+                  />
+                </div>
+              ))}
+            </div>
           </section>
-        )}
+        </div>
+      )}
 
-        {/* Delivery Serviceability Checker & Wholesale CTA */}
-        <section className="cv-auto">
-          <DeliveryChecker
-            result={activeDelivery}
-            quickPincodes={quickPincodes}
-            isChecking={checkingPin}
-            error={pinError}
-            onCheckPincode={checkPincode}
-          />
+      {/* Special Offers & Bulk Savings Shelf */}
+      {storeData && storeData.specialOffers.length > 0 && (
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#12141A] dark:text-white">
+              Special Offers &amp; Pack Deals
+            </h2>
+            <Link
+              to="/catalog?tag=offers"
+              className="text-xs font-extrabold text-[#B98916] dark:text-[#E5B842] hover:underline"
+            >
+              All Deals →
+            </Link>
+          </div>
+          <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible">
+            {storeData.specialOffers.slice(0, 4).map((item) => (
+              <div
+                key={item.id}
+                className="w-[168px] sm:w-auto shrink-0 snap-start"
+              >
+                <ProductPreviewCard
+                  item={item}
+                  activeDelivery={activeDelivery}
+                />
+              </div>
+            ))}
+          </div>
         </section>
+      )}
 
-        <WholesaleCta />
-      </div>
+      {/* Active Campaigns */}
+      {personalized && personalized.promotions.length > 0 && (
+        <section aria-label="Store Offers & Promotions" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#9A7110]">
+              <Tag className="h-3.5 w-3.5" />
+              Active Offers
+            </div>
+            <Link
+              to="/catalog?tag=offers"
+              className="text-xs font-extrabold text-[#171717] hover:text-[#B98916] dark:text-[#E5B842]"
+            >
+              Shop Deals →
+            </Link>
+          </div>
+          <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible">
+            {personalized.promotions.slice(0, 3).map((promo) => {
+              const termsOpen = expandedPromoId === promo.id;
+              return (
+                <article
+                  key={promo.id}
+                  className="flex w-[84%] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-black/8 bg-white p-4 sm:w-auto sm:p-5 shadow-xs space-y-3 dark:border-white/10 dark:bg-[#111827]"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-[#070A11] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#E5B842]">
+                        {promo.badgeText}
+                      </span>
+                      {promo.endsAt && (
+                        <span className="text-[10px] font-semibold text-[#737373] dark:text-slate-400">
+                          Till{" "}
+                          {new Date(promo.endsAt).toLocaleDateString("en-IN")}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#171717] dark:text-white">
+                      {promo.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[#737373] dark:text-slate-400 line-clamp-2">
+                      {promo.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-black/5 dark:border-white/10">
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        to={promo.targetUrl}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#070A11] px-3.5 py-1.5 text-xs font-extrabold text-[#E5B842] hover:bg-slate-900 dark:bg-[#E5B842] dark:text-[#070A11]"
+                      >
+                        <span>{promo.ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedPromoId(termsOpen ? null : promo.id)
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#737373] hover:text-[#171717] dark:text-slate-400 cursor-pointer"
+                      >
+                        <span>Terms</span>
+                        {termsOpen ? (
+                          <ChevronUp className="h-3 w-3" />
+                        ) : (
+                          <ChevronDown className="h-3 w-3" />
+                        )}
+                      </button>
+                    </div>
+                    {termsOpen && (
+                      <p className="rounded-xl bg-[#F7F7F5] dark:bg-white/5 p-2.5 text-[11px] text-[#737373] dark:text-slate-300">
+                        {promo.termsText}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Shop by Popular Brands */}
+      {featuredBrands.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-base sm:text-xl font-bold text-[#12141A] dark:text-white">
+              Popular Food &amp; Packaging Brands
+            </h2>
+            <Link
+              to="/catalog"
+              className="text-xs font-extrabold text-[#171717] hover:text-[#B98916] dark:text-[#E5B842]"
+            >
+              All Brands →
+            </Link>
+          </div>
+          <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+            {featuredBrands.map((brand) => (
+              <Link
+                key={brand.id}
+                to={`/catalog?brand=${encodeURIComponent(brand.slug)}`}
+                className="tap-spring flex shrink-0 items-center gap-2 rounded-xl border border-black/8 bg-white px-3.5 py-2 hover:border-[#E5B842] transition dark:border-white/10 dark:bg-[#111827]"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#070A11] text-[10px] font-extrabold text-[#E5B842]">
+                  {brand.name.slice(0, 2).toUpperCase()}
+                </span>
+                <span className="whitespace-nowrap text-xs font-bold text-[#171717] dark:text-white">
+                  {brand.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Delivery Availability Checker & Wholesale Account Registration */}
+      <section className="cv-auto">
+        <DeliveryChecker
+          result={activeDelivery}
+          quickPincodes={quickPincodes}
+          isChecking={checkingPin}
+          error={pinError}
+          onCheckPincode={checkPincode}
+        />
+      </section>
+
+      <WholesaleCta />
     </div>
   );
 }

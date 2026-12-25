@@ -6,8 +6,25 @@ import { RaisLogo } from "./RaisLogo";
 export function Footer({ health }: { health?: HealthResponse | null }) {
   return (
     <footer className="cv-auto mt-8 sm:mt-12 border-t border-[#DFDBD0] bg-[#ECE9E0] text-[#3F3F46] dark:border-slate-800 dark:bg-[#070A11] dark:text-slate-300 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-8 print:hidden">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
-        <div className="grid gap-8 sm:gap-10 md:grid-cols-12">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12">
+        {/* Compact Mobile Web Strip — keeps focus on shopping feed */}
+        <div className="space-y-3 md:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <RaisLogo />
+            <a
+              href="tel:9347453135"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-white/10 px-3 py-1.5 text-xs font-bold text-[#070A11] dark:text-white"
+            >
+              <Phone className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
+              <span>9347453135</span>
+            </a>
+          </div>
+          <p className="text-[11px] leading-relaxed text-[#52525B] dark:text-slate-400">
+            Beside Indel Money Bank, Sundupalli Road, Opp. Reddies Colony, Rayachoty – 516269
+          </p>
+        </div>
+
+        <div className="hidden md:grid gap-8 sm:gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="md:col-span-4 space-y-4">
             <RaisLogo />

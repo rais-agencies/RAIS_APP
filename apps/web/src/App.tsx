@@ -133,6 +133,21 @@ function NativeBackButtonBridge() {
   return null;
 }
 
+function IdleRoutePrefetch() {
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const timer = window.setTimeout(() => {
+      void import("./pages/CatalogPage");
+      void import("./pages/AiAssistantPage");
+      void import("./pages/CartPage");
+      void import("./pages/AccountPage");
+      void import("./pages/ProductDetailPage");
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return null;
+}
+
 export function App() {
   return (
     <ErrorBoundary>
@@ -143,6 +158,7 @@ export function App() {
               <CartProvider>
                 <BrowserRouter>
                   <NativeBackButtonBridge />
+                  <IdleRoutePrefetch />
                   <Layout>
                     <Suspense fallback={<RouteLoadingFallback />}>
                       <Routes>
@@ -155,6 +171,7 @@ export function App() {
                       />
                       <Route path="/search" element={<SearchPage />} />
                       <Route path="/assistant" element={<AiAssistantPage />} />
+                      <Route path="/ai" element={<Navigate to="/assistant" replace />} />
                       <Route path="/cart" element={<CartPage />} />
                       <Route path="/checkout" element={<CheckoutPage />} />
                       <Route path="/orders" element={<OrdersPage />} />

@@ -15,7 +15,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(
             this,
-            SystemBarStyle.dark(Color.parseColor("#070A11")),
+            SystemBarStyle.light(Color.parseColor("#FAF9F6"), Color.parseColor("#070A11")),
             SystemBarStyle.light(Color.WHITE, Color.WHITE)
         );
         WindowInsetsControllerCompat insetsController = WindowCompat.getInsetsController(
@@ -23,7 +23,7 @@ public class MainActivity extends BridgeActivity {
             getWindow().getDecorView()
         );
         if (insetsController != null) {
-            insetsController.setAppearanceLightStatusBars(false);
+            insetsController.setAppearanceLightStatusBars(true);
             insetsController.setAppearanceLightNavigationBars(true);
         }
     }

@@ -433,3 +433,28 @@ html.dark .skeleton-bar::after {
     box-shadow: none !important;
   }
 }
+
+/* Native Android app touch ergonomics */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+button,
+a,
+nav,
+header,
+article.card-3d,
+[role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+select,
+[data-selectable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import {
   Bell,
   CheckCheck,
@@ -9,7 +9,6 @@ import {
   Heart,
   LogIn,
   MapPin,
-  Menu,
   Moon,
   Phone,
   Search,
@@ -20,7 +19,6 @@ import {
   Sun,
   Truck,
   User,
-  X,
 } from "lucide-react";
 import {
   LANGUAGE_LABELS,
@@ -56,12 +54,12 @@ const NAV_LINKS = [
 
 export function Header() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { activeDelivery, setPinModalOpen } = useDelivery();
   const { user, loadingAuth, wishlistIds } = useAuth();
   const { cartCount, openDrawer } = useCart();
   const { theme, toggleTheme, language, setLanguage, t } = useThemeLanguage();
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [catMenuOpen, setCatMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -129,11 +127,6 @@ export function Header() {
       if (catMenuOpen) {
         e.preventDefault();
         setCatMenuOpen(false);
-        return;
-      }
-      if (mobileMenuOpen) {
-        e.preventDefault();
-        setMobileMenuOpen(false);
       }
     };
     const onDocClick = (e: MouseEvent) => {
@@ -160,7 +153,7 @@ export function Header() {
       window.removeEventListener("rais:close-overlay", onCloseOverlay);
       document.removeEventListener("mousedown", onDocClick);
     };
-  }, [searchOpen, notifOpen, catMenuOpen, mobileMenuOpen]);
+  }, [searchOpen, notifOpen, catMenuOpen]);
 
   const handleToggleTheme = () => {
     triggerHapticTap("light");
@@ -334,7 +327,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => setPinModalOpen(true)}
-                className="inline-flex lg:hidden shrink-0 items-center gap-1 rounded-full bg-black/5 dark:bg-white/[0.08] px-2 py-1 text-[11px] font-semibold text-[#171717] dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                className="inline-flex lg:hidden min-w-0 items-center gap-1 rounded-full bg-black/5 dark:bg-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-[#171717] dark:text-slate-200 cursor-pointer"
               >
                 <span
                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -343,8 +336,10 @@ export function Header() {
                       : "bg-[#38BDF8]"
                   }`}
                 />
-                <span className="font-mono-tech">
-                  {activeDelivery?.pincode ?? "516269"}
+                <span className="truncate font-mono-tech">
+                  {activeDelivery?.location?.city
+                    ? `${activeDelivery.location.city} · ${activeDelivery.pincode}`
+                    : activeDelivery?.pincode ?? "516269"}
                 </span>
                 <ChevronDown className="h-3 w-3 shrink-0 opacity-65" />
               </button>
@@ -519,11 +514,22 @@ export function Header() {
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search RAIS products"
-                className="tap-spring inline-flex h-7 w-7 sm:min-h-[38px] sm:w-auto sm:min-w-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1.5 sm:px-2.5 text-xs font-medium text-[#171717] cursor-pointer"
+                className="tap-spring hidden lg:inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full hover:bg-black/5 dark:hover:bg-white/10 px-2.5 text-xs font-medium text-[#171717] cursor-pointer"
               >
                 <Search className="h-4 w-4 shrink-0" />
                 <span className="hidden 2xl:inline">Search</span>
               </button>
+
+              {user?.role === "ADMIN" && (
+                <Link
+                  to="/admin"
+                  aria-label="Admin Dashboard"
+                  className="inline-flex lg:hidden h-7 items-center gap-1 rounded-full bg-[#E5B842] px-2 text-[10px] font-extrabold text-[#070A11]"
+                >
+                  <Shield className="h-3 w-3" />
+                  <span>Admin</span>
+                </Link>
+              )}
 
               {/* Notification Bell Drawer */}
               <div ref={notifRef} className="relative">
@@ -662,131 +668,30 @@ export function Header() {
                   {cartCount}
                 </span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((v) => !v)}
-                aria-label="Toggle navigation menu"
-                aria-expanded={mobileMenuOpen}
-                className="tap-spring inline-flex lg:hidden h-7 w-7 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 p-1 text-[#171717]"
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-5 w-5" />
-                ) : (
-                  <Menu className="h-5 w-5" />
-                )}
-              </button>
             </div>
           </div>
 
-          {/* Mobile App Menu Drawer */}
-          {mobileMenuOpen && (
-            <nav
-              aria-label="Mobile drawer menu"
-              className="animate-rais-enter mt-3 max-h-[75vh] overflow-y-auto space-y-3 rounded-2xl border border-[#EAE9E4] bg-white p-3.5 shadow-xl lg:hidden"
-            >
-              <div className="grid grid-cols-2 gap-2">
-                {NAV_LINKS.map((item) => (
-                  <Link
-                    key={item.label}
-                    to={item.to}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-extrabold transition ${
-                      item.hot
-                        ? "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
-                        : "bg-[#F7F7F5] text-[#171717] hover:bg-[#EAE9E4]"
-                    }`}
-                  >
-                    {item.hot && <Flame className="h-3.5 w-3.5 shrink-0" />}
-                    <span>{item.label}</span>
-                  </Link>
-                ))}
-                <Link
-                  to="/catalog"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#070A11] px-3 py-2.5 text-xs font-extrabold text-[#E5B842]"
-                >
-                  All 15 Categories
-                </Link>
-              </div>
-
-              {categories.length > 0 && (
-                <div className="space-y-2 border-t border-[#F2F1EC] pt-3">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#737373]">
-                    Quick Browse Departments
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {categories.slice(0, 10).map((cat) => (
-                      <Link
-                        key={cat.id}
-                        to={`/categories/${cat.slug}`}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl border border-[#EAE9E4] bg-[#FAF9F6] px-2.5 py-2 text-xs font-bold text-[#171717]"
-                      >
-                        <img
-                          src={
-                            cat.imageUrl ||
-                            "/assets/placeholders/packaging-spec-view.svg"
-                          }
-                          alt=""
-                          width={24}
-                          height={24}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-6 w-6 shrink-0 rounded-lg object-cover"
-                        />
-                        <span className="leading-snug">{cat.name}</span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {user?.role === "ADMIN" && (
-                <Link
-                  to="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block rounded-xl bg-[#E5B842]/20 px-3 py-2.5 text-xs font-extrabold text-[#070A11]"
-                >
-                  Admin Dashboard
-                </Link>
-              )}
-
+          {/* Native Mobile Search Trigger Pill on Browse Screens */}
+          {(pathname === "/" ||
+            pathname === "/catalog" ||
+            pathname.startsWith("/categories/") ||
+            pathname === "/search") && (
+            <div className="mt-2 lg:hidden">
               <button
                 type="button"
                 onClick={() => {
-                  setMobileMenuOpen(false);
-                  setPinModalOpen(true);
+                  triggerHapticTap("light");
+                  setSearchOpen(true);
                 }}
-                className="w-full rounded-xl bg-[#070A11] px-3 py-2.5 text-left text-xs font-bold text-[#E5B842]"
+                aria-label="Search RAIS products"
+                className="flex h-10 w-full items-center gap-2.5 rounded-xl border border-black/8 bg-[#F4F4F2] px-3 text-left text-xs text-[#737373] dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-400 cursor-pointer"
               >
-                Change Delivery PIN ({activeDelivery?.pincode ?? "516269"})
+                <Search className="h-4 w-4 shrink-0 text-[#070A11] dark:text-[#E5B842]" />
+                <span className="truncate flex-1">
+                  Search French fries, pizza boxes, momos, cheese...
+                </span>
               </button>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F2F1EC] pt-2 text-[11px] font-semibold text-[#737373]">
-                <Link
-                  to="/privacy"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="hover:text-[#070A11]"
-                >
-                  Privacy Policy
-                </Link>
-                <Link
-                  to="/terms"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="hover:text-[#070A11]"
-                >
-                  Terms
-                </Link>
-                <Link
-                  to="/delete-account"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="hover:text-rose-600"
-                >
-                  Delete Account
-                </Link>
-              </div>
-            </nav>
+            </div>
           )}
         </div>
       </header>

@@ -4,7 +4,8 @@ import {
   Building2,
   Check,
   Heart,
-  ShoppingBag,
+  Minus,
+  Plus,
   Snowflake,
   Truck,
 } from "lucide-react";
@@ -13,76 +14,30 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { formatPaiseToInr } from "../lib/api";
+import {
+  formatPackLabel,
+  formatProductDisplayName,
+  getCartQuantityMap,
+} from "../lib/displayFormat";
 import { triggerHapticTap } from "../lib/haptics";
-
-const KEEP_UPPER_WORDS = new Set([
-  "BBQ",
-  "B2B",
-  "QSR",
-  "PET",
-  "HDPE",
-  "LDPE",
-  "PVC",
-  "GSM",
-  "ITC",
-  "MRP",
-  "UHT",
-  "ML",
-  "KG",
-  "PCS",
-]);
-
-function formatProductDisplayName(raw: string): string {
-  const cleaned = raw.trim().replace(/\s+/g, " ");
-  if (!cleaned) return raw;
-  // Normalize ALL-CAPS product titles (even with lowercase unit tokens like 1kg)
-  const letters = cleaned.replace(/[^a-zA-Z]/g, "");
-  const upperCount = (cleaned.match(/[A-Z]/g) || []).length;
-  if (letters.length >= 6 && upperCount / letters.length >= 0.85) {
-    return cleaned
-      .split(" ")
-      .map((word) => {
-        const bare = word.replace(/[()]/g, "");
-        if (KEEP_UPPER_WORDS.has(bare)) return word;
-        if (/^\(?(\d+(?:\.\d+)?)(KG|G|GM|ML|L|LTR|MM|CM|INCH|PCS)\)?$/i.test(word)) {
-          return word.toLowerCase();
-        }
-        if (bare.length <= 2) return word;
-        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-      })
-      .join(" ");
-  }
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-}
-
-function formatPackLabel(raw?: string | null): string {
-  if (!raw) return "";
-  return raw
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/\bKGS?\b/gi, "kg")
-    .replace(/\bGMS?\b/gi, "g")
-    .replace(/\bML\b/gi, "ml")
-    .replace(/\bLTR?\b/gi, "L")
-    .replace(/\bPCS\b/gi, "pcs")
-    .replace(/\bPACKET\b/gi, "Pack");
-}
 
 interface ProductPreviewCardProps {
   item: CatalogPreviewItem;
   activeDelivery?: DeliveryCheckResult | null;
   layout?: "grid" | "list";
+  eager?: boolean;
 }
 
 export function ProductPreviewCard({
   item,
   activeDelivery: deliveryOverride,
   layout = "grid",
+  eager = false,
 }: ProductPreviewCardProps) {
   const navigate = useNavigate();
   const { activeDelivery: contextDelivery } = useDelivery();
   const { user, wishlistIds, toggleWishlist } = useAuth();
-  const { addToCart } = useCart();
+  const { cart, addToCart, updateQuantity, removeItem } = useCart();
   const [savingWish, setSavingWish] = useState(false);
   const [addingQty, setAddingQty] = useState<number | null>(null);
   const [addedQty, setAddedQty] = useState<number | null>(null);
@@ -148,7 +103,7 @@ export function ProductPreviewCard({
       : (item.promoPricePaise ?? item.retailPricePaise ?? 0);
 
     try {
-      await addToCart(item.id, qtyToAdd, true, {
+      await addToCart(item.id, qtyToAdd, false, {
         name: item.name,
         slug: item.slug,
         sku: item.sku,
@@ -170,6 +125,24 @@ export function ProductPreviewCard({
       setAddError(err instanceof Error ? err.message : "Could not add item");
     } finally {
       setAddingQty(null);
+    }
+  };
+
+  const cartItem = cart ? getCartQuantityMap(cart).get(item.id) : undefined;
+  const qtyInCart = cartItem?.quantity ?? 0;
+
+  const handleStep = async (delta: number) => {
+    triggerHapticTap("light");
+    setAddError(null);
+    const nextQty = qtyInCart + delta;
+    try {
+      if (delta < 0 && nextQty < item.minOrderQty) {
+        await removeItem(item.id);
+      } else {
+        await updateQuantity(item.id, nextQty);
+      }
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Could not update qty");
     }
   };
 
@@ -243,12 +216,12 @@ export function ProductPreviewCard({
         </div>
       )}
 
-      {/* Clean Studio Plinth — totally unobstructed product photography */}
+      {/* Bright Product Stage — unobstructed high-clarity pack visual */}
       <div
-        className={`studio-plinth keep-light-photo relative shrink-0 overflow-hidden ${
+        className={`keep-light-photo relative shrink-0 overflow-hidden bg-[#FAFAF8] ${
           isList
-            ? "m-2.5 w-24 sm:w-32 rounded-xl p-2"
-            : "mx-2.5 mt-0.5 mb-0 aspect-[5/4] rounded-xl p-2.5 sm:p-3.5"
+            ? "m-2.5 w-24 sm:w-32 rounded-xl p-1.5"
+            : "mx-2 mt-0.5 mb-0 aspect-square sm:aspect-[5/4] rounded-xl p-1.5 sm:p-2"
         }`}
       >
         <Link to={`/products/${item.slug}`} className="block h-full w-full">
@@ -257,7 +230,7 @@ export function ProductPreviewCard({
             alt={displayName}
             width={240}
             height={192}
-            loading="lazy"
+            loading={eager ? "eager" : "lazy"}
             decoding="async"
             onError={() => {
               if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
@@ -376,7 +349,7 @@ export function ProductPreviewCard({
             </button>
           )}
 
-          {/* Uniform Single-Line Price + Add Action Row */}
+          {/* Uniform Price + Quick-Commerce Add / Inline Stepper Row */}
           {canAddToCart && item.retailPricePaise !== null ? (
             <div className="flex items-center justify-between gap-1.5 pt-1">
               <div className="min-w-0">
@@ -392,30 +365,60 @@ export function ProductPreviewCard({
                 )}
               </div>
 
-              <button
-                type="button"
-                disabled={addingQty !== null}
-                onClick={() => void handleAddQty(item.minOrderQty)}
-                className="tap-spring inline-flex h-8 sm:h-9 shrink-0 items-center justify-center gap-1 rounded-full bg-[#070A11] px-3.5 text-[11px] font-extrabold text-white hover:bg-[#192030] dark:bg-[#E5B842] dark:text-[#070A11] dark:hover:bg-[#f0c75a] disabled:opacity-50 cursor-pointer"
-              >
-                {addedQty === item.minOrderQty ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[#E5B842] dark:text-[#070A11]" />
-                    <span>Added</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="h-3.5 w-3.5 text-[#E5B842] dark:text-[#070A11]" />
-                    <span>
-                      {addingQty === item.minOrderQty
-                        ? "..."
-                        : item.minOrderQty > 1
-                          ? `Add ${item.minOrderQty}`
-                          : "Add"}
-                    </span>
-                  </>
-                )}
-              </button>
+              {qtyInCart > 0 ? (
+                <div
+                  role="group"
+                  aria-label={`Quantity in cart for ${displayName}`}
+                  className="inline-flex h-8 sm:h-9 shrink-0 items-center overflow-hidden rounded-full bg-[#070A11] text-white shadow-xs dark:bg-[#E5B842] dark:text-[#070A11]"
+                >
+                  <button
+                    type="button"
+                    disabled={addingQty !== null}
+                    onClick={() => void handleStep(-1)}
+                    aria-label={`Decrease quantity for ${displayName}`}
+                    className="tap-spring inline-flex h-full w-7 sm:w-8 items-center justify-center hover:bg-white/15 dark:hover:bg-black/10 cursor-pointer"
+                  >
+                    <Minus className="h-3 w-3" />
+                  </button>
+                  <span className="font-mono-tech min-w-[1.35rem] text-center text-xs font-extrabold">
+                    {qtyInCart}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={addingQty !== null}
+                    onClick={() => void handleStep(1)}
+                    aria-label={`Increase quantity for ${displayName}`}
+                    className="tap-spring inline-flex h-full w-7 sm:w-8 items-center justify-center hover:bg-white/15 dark:hover:bg-black/10 cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={addingQty !== null}
+                  onClick={() => void handleAddQty(item.minOrderQty)}
+                  className="tap-spring inline-flex h-8 sm:h-9 shrink-0 items-center justify-center gap-1 rounded-full bg-[#070A11] px-3.5 text-[11px] font-extrabold text-[#E5B842] hover:bg-[#192030] dark:bg-[#E5B842] dark:text-[#070A11] dark:hover:bg-[#f0c75a] disabled:opacity-50 cursor-pointer"
+                >
+                  {addedQty === item.minOrderQty ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Added</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>
+                        {addingQty === item.minOrderQty
+                          ? "..."
+                          : item.minOrderQty > 1
+                            ? `Add ${item.minOrderQty}`
+                            : "Add"}
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           ) : (
             <div className="flex items-center justify-between gap-2 pt-1">
