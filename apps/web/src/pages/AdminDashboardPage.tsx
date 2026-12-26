@@ -96,7 +96,7 @@ export function AdminDashboardPage() {
   return (
     <AdminLayout
       title="Operations Overview"
-      subtitle="Monitor RAIS retail & wholesale orders, split Packaging vs 50 km Frozen fulfilments, inventory thresholds, and recent admin activity."
+      subtitle="Sales, orders & inventory health"
       actions={
         <>
           <button

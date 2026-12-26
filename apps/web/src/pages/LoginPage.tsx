@@ -82,22 +82,18 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 pt-8 sm:pt-12">
-      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
-        <div className="bg-[#070A11] p-6 text-white space-y-3">
-          <RaisLogo tone="light" />
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#E5B842]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#E5B842]">
-            <Lock className="h-3.5 w-3.5" />
-            RAIS Customer &amp; Partner Access
+    <div className="mx-auto max-w-md px-4 pt-5 sm:pt-10">
+      <div className="overflow-hidden rounded-2xl border border-black/8 bg-white shadow-sm dark:border-white/10 dark:bg-[#111827]">
+        <div className="flex items-center justify-between gap-3 border-b border-black/8 px-5 py-4 dark:border-white/10">
+          <div>
+            <h1 className="font-display text-lg font-extrabold text-[#12141A] dark:text-white">
+              {mode === "login" ? "Sign in to RAIS" : "Create Account"}
+            </h1>
+            <p className="text-[11px] text-[#737373] dark:text-slate-400">
+              Retail &amp; Wholesale store access
+            </p>
           </div>
-          <h1 className="text-2xl font-extrabold">
-            {mode === "login" ? "Sign in to RAIS Store" : "Create Retail Account"}
-          </h1>
-          <p className="mt-1 text-xs text-slate-300">
-            {mode === "login"
-              ? "Manage saved addresses, wishlist items, or check wholesale approval."
-              : "Register as a retail customer first — you can apply for wholesale pricing right after."}
-          </p>
+          <RaisLogo />
         </div>
 
         <div className="p-6 space-y-5">

@@ -276,7 +276,7 @@ export function AdminOrdersPage() {
   return (
     <AdminLayout
       title="Orders, Payments & Split Dispatch"
-      subtitle="Process customer orders, record verified COD/manual payment settlements or refunds, and dispatch Pan-India Packaging & Local Frozen vans independently."
+      subtitle="Dispatch vans, courier tracking & settlements"
       actions={
         <button
           type="button"

@@ -17,6 +17,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const lastPathRef = useRef(pathname);
   const [hasNavigated, setHasNavigated] = useState(false);
 
+  const isAdminRoute = pathname.startsWith("/admin");
+
   useEffect(() => {
     if (lastPathRef.current !== pathname) {
       lastPathRef.current = pathname;
@@ -26,6 +28,14 @@ export function Layout({ children }: { children: ReactNode }) {
       }
     }
   }, [pathname, hash]);
+
+  if (isAdminRoute) {
+    return (
+      <div id="top" className="min-h-screen bg-[#F4F5F7] text-[#12141A] dark:bg-[#070A11] dark:text-[#F8FAFC]">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div id="top" className="min-h-screen flex flex-col overflow-x-clip bg-[#F4F4F2] text-[#12141A] dark:bg-[#05070C] dark:text-[#F8FAFC]">

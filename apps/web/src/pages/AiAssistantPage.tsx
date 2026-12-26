@@ -282,48 +282,38 @@ export function AiAssistantPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-3.5 pt-4 pb-44 sm:px-6 sm:pt-7 md:pb-8 space-y-5">
-      {/* Assistant Header Banner (Daylight + Obsidian Adaptive) */}
-      <section className="rounded-[24px] border border-[#E5E2D8] bg-white p-4 sm:p-5 text-[#171717] shadow-xs dark:border-white/10 dark:bg-[#05070C] dark:text-white">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5">
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
-              <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E5B842]/45 bg-[#FBF7EB] text-[#9A7110] dark:bg-gradient-to-br dark:from-[#F3CA52]/30 dark:via-[#0C1426] dark:to-[#38BDF8]/25 dark:text-[#E5B842]">
-                <Sparkles className="h-5 w-5" />
-              </span>
-            </div>
-            <div>
-              <div className="font-mono-tech flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-widest text-[#0284C7] dark:text-[#38BDF8]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" />
-                LIVE INVENTORY · SMART MATCHING
-              </div>
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#070A11] dark:text-white">
-                {t.aiWelcomeTitle}
-              </h1>
-            </div>
+    <div className="mx-auto max-w-4xl px-3.5 pt-3 pb-44 sm:px-6 sm:pt-5 md:pb-8 space-y-4">
+      {/* Compact Assistant Header */}
+      <section className="rounded-2xl border border-black/8 bg-white px-4 py-3 text-[#171717] shadow-2xs dark:border-white/10 dark:bg-[#0D1322] dark:text-white">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBF7EB] text-[#9A7110] dark:bg-[#E5B842]/15 dark:text-[#E5B842]">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <h1 className="font-display truncate text-base sm:text-lg font-bold text-[#070A11] dark:text-white">
+              {t.aiWelcomeTitle}
+            </h1>
           </div>
 
           <button
             type="button"
             onClick={() => setPinModalOpen(true)}
-            className="font-mono-tech inline-flex items-center gap-1.5 rounded-full border border-[#DFDBD0] bg-[#FAF9F6] px-3 py-1.5 text-[11px] font-bold text-[#171717] hover:border-[#070A11] dark:border-white/15 dark:bg-white/10 dark:text-slate-100 dark:hover:border-[#E5B842] cursor-pointer"
+            className="font-mono-tech inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F4F4F2] px-2.5 py-1 text-[11px] font-bold text-[#171717] dark:bg-white/10 dark:text-slate-100 cursor-pointer"
           >
-            <MapPin className="h-3.5 w-3.5 text-[#C59824] dark:text-[#E5B842]" />
-            {activeDelivery?.pincode
-              ? `PIN ${activeDelivery.pincode} · ${activeDelivery.frozen.eligible ? "FROZEN OK" : "PKG ONLY"}`
-              : "SET PIN"}
+            <MapPin className="h-3 w-3 text-[#C59824] dark:text-[#E5B842]" />
+            {activeDelivery?.pincode ?? "Set PIN"}
           </button>
         </div>
 
         {/* Suggested Prompts */}
-        <div className="mt-3.5 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           {QUICK_PROMPTS.map((q) => (
             <button
               key={q}
               type="button"
               disabled={sending}
               onClick={() => void sendPrompt(q)}
-              className="shrink-0 rounded-full border border-[#E5E2D8] bg-[#FAF9F6] px-3 py-1.5 text-[11px] font-semibold text-[#171717] hover:border-[#C59824] dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:border-[#E5B842] dark:hover:text-[#E5B842] transition cursor-pointer"
+              className="shrink-0 rounded-full border border-black/8 bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-semibold text-[#171717] hover:border-[#C59824] dark:border-white/15 dark:bg-white/5 dark:text-slate-200 transition cursor-pointer"
             >
               {q}
             </button>
@@ -350,7 +340,7 @@ export function AiAssistantPage() {
                   {msg.role === "assistant" ? (
                     <>
                       <Bot className="h-3.5 w-3.5 text-[#C59824]" />
-                      RAIS Grounded Catalog Engine
+                      RAIS Assistant
                     </>
                   ) : (
                     user?.fullName ?? "You"

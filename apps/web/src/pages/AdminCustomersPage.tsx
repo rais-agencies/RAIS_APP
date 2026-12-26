@@ -195,7 +195,7 @@ export function AdminCustomersPage({
   return (
     <AdminLayout
       title="Customers & Wholesale Approvals"
-      subtitle="Inspect retail & B2B customer accounts, review customer order histories, suspend abusive accounts, and approve/reject wholesale applicants."
+      subtitle="Retail accounts & B2B approvals"
       actions={
         <button
           type="button"

@@ -399,95 +399,72 @@ export function CatalogExplorer({
         </aside>
 
         {/* Right Product Workspace */}
-        <div className="lg:col-span-9 min-w-0 space-y-4">
-          {/* Top Bar: Compact Horizontal Filter & View Toolbar */}
+        <div className="lg:col-span-9 min-w-0 space-y-3">
+          {/* Ultra-Compact Single-Row Toolbar on Mobile */}
           <div
             id="brands"
-            className="scroll-mt-36 space-y-2.5 rounded-2xl border border-black/5 bg-white p-3 sm:px-4 sm:py-3 shadow-xs"
+            className="scroll-mt-36 rounded-xl border border-black/8 bg-white px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-2xs dark:border-white/10 dark:bg-[#111827]"
           >
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex lg:hidden h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#F7F7F5] px-2.5 text-[11px] font-bold text-[#171717]"
-              >
-                <SlidersHorizontal className="h-3 w-3" />
-                Filters
-              </button>
-
-              {data && data.facets.brands.length > 0 && (
+            <div className="flex items-center justify-between gap-2">
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto min-w-0">
                 <button
                   type="button"
-                  onClick={() => setBrandModalOpen(true)}
-                  className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
-                    state.brand
+                  onClick={() => setMobileFiltersOpen(true)}
+                  className="inline-flex lg:hidden h-8 shrink-0 items-center gap-1 rounded-full bg-[#F4F4F2] px-2.5 text-[11px] font-bold text-[#171717] dark:bg-white/10 dark:text-white"
+                >
+                  <SlidersHorizontal className="h-3 w-3" />
+                  Filters
+                </button>
+
+                {data && data.facets.brands.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setBrandModalOpen(true)}
+                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
+                      state.brand
+                        ? "bg-[#070A11] text-[#E5B842]"
+                        : "bg-[#F4F4F2] text-[#171717] dark:bg-white/10 dark:text-white"
+                    }`}
+                  >
+                    <Tag className="h-3 w-3" />
+                    <span>
+                      {state.brand
+                        ? data.facets.brands.find((b) => b.slug === state.brand)
+                            ?.name ?? state.brand
+                        : "Brands"}
+                    </span>
+                    <ChevronDown className="h-3 w-3" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateState({
+                      tag: state.tag === "best_seller" ? "all" : "best_seller",
+                    })
+                  }
+                  className={`h-8 shrink-0 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
+                    state.tag === "best_seller"
                       ? "bg-[#070A11] text-[#E5B842]"
-                      : "bg-[#F7F7F5] text-[#171717]"
+                      : "bg-[#F4F4F2] text-[#737373] hover:text-[#171717] dark:bg-white/10 dark:text-slate-300"
                   }`}
                 >
-                  <Tag className="h-3 w-3" />
-                  <span>
-                    {state.brand
-                      ? data.facets.brands.find((b) => b.slug === state.brand)
-                          ?.name ?? state.brand
-                      : "Brands"}
-                  </span>
-                  <ChevronDown className="h-3 w-3" />
+                  Best Sellers
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (!activeDelivery) {
-                    setPinModalOpen(true);
-                    return;
-                  }
-                  onUpdateState({ deliverableOnly: !state.deliverableOnly });
-                }}
-                className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
-                  state.deliverableOnly
-                    ? "bg-[#0284C7] text-white"
-                    : "bg-[#F7F7F5] text-[#171717]"
-                }`}
-              >
-                <MapPin className="h-3 w-3" />
-                <span>
-                  {activeDelivery?.pincode
-                    ? `PIN ${activeDelivery.pincode}`
-                    : "Deliverable"}
+                <span className="hidden sm:inline text-xs font-semibold text-[#737373] pl-1 whitespace-nowrap">
+                  {loading
+                    ? "..."
+                    : `${data?.pagination.total ?? 0} ${
+                        (data?.pagination.total ?? 0) === 1 ? "item" : "items"
+                      }`}
                 </span>
-              </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateState({
-                    tag: state.tag === "best_seller" ? "all" : "best_seller",
-                  })
-                }
-                className={`h-8 shrink-0 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
-                  state.tag === "best_seller"
-                    ? "bg-[#070A11] text-[#E5B842]"
-                    : "bg-[#F7F7F5] text-[#737373] hover:text-[#171717]"
-                }`}
-              >
-                Best Sellers
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 pt-1 border-t border-black/5">
-              <span className="text-xs font-semibold text-[#737373]">
-                {loading
-                  ? "Updating..."
-                  : `${data?.pagination.total ?? 0} ${
-                      (data?.pagination.total ?? 0) === 1 ? "item" : "items"
-                    }`}
-              </span>
-
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <div
-                  className="inline-flex rounded-full bg-[#F7F7F5] p-0.5"
+                  className="inline-flex rounded-full bg-[#F4F4F2] dark:bg-white/10 p-0.5"
                   role="group"
                   aria-label="Product view layout"
                 >
@@ -499,7 +476,7 @@ export function CatalogExplorer({
                     className={`inline-flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
                       viewMode === "grid"
                         ? "bg-[#070A11] text-[#E5B842]"
-                        : "text-[#737373] hover:text-[#171717]"
+                        : "text-[#737373] hover:text-[#171717] dark:text-slate-300"
                     }`}
                   >
                     <LayoutGrid className="h-3.5 w-3.5" />
@@ -512,7 +489,7 @@ export function CatalogExplorer({
                     className={`inline-flex h-7 w-7 items-center justify-center rounded-full cursor-pointer ${
                       viewMode === "list"
                         ? "bg-[#070A11] text-[#E5B842]"
-                        : "text-[#737373] hover:text-[#171717]"
+                        : "text-[#737373] hover:text-[#171717] dark:text-slate-300"
                     }`}
                   >
                     <List className="h-3.5 w-3.5" />
@@ -526,13 +503,13 @@ export function CatalogExplorer({
                   onChange={(e) =>
                     onUpdateState({ sort: e.target.value as CatalogSortOption })
                   }
-                  className="h-8 rounded-full border-none bg-[#F7F7F5] px-3 text-xs font-bold text-[#171717] focus:outline-none"
+                  className="h-8 max-w-[115px] sm:max-w-none rounded-full border-none bg-[#F4F4F2] dark:bg-white/10 px-2.5 text-[11px] font-bold text-[#171717] dark:text-white focus:outline-none"
                 >
-                  <option value="popular">Recommended</option>
-                  <option value="newest">Newest Arrivals</option>
-                  <option value="name_asc">Name: A to Z</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
+                  <option value="popular">Popular</option>
+                  <option value="newest">Newest</option>
+                  <option value="name_asc">A to Z</option>
+                  <option value="price_asc">Low–High</option>
+                  <option value="price_desc">High–Low</option>
                 </select>
               </div>
             </div>

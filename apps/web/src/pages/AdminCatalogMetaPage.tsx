@@ -195,7 +195,7 @@ export function AdminCatalogMetaPage() {
   return (
     <AdminLayout
       title="Categories & Brands"
-      subtitle="Organize RAIS product taxonomy, fulfilment groupings, homepage featured brands, and display sort ordering."
+      subtitle="Categories, zones & featured brands"
     >
       {banner && (
         <div

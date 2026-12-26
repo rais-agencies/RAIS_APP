@@ -85,20 +85,16 @@ export function OrdersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-      <div className="rounded-2xl border border-[#E5E2D8] bg-white p-6 sm:p-8 text-[#171717] shadow-xs dark:border-white/10 dark:bg-[#070A11] dark:text-white flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold">Order History</h1>
-          <p className="mt-1 text-xs sm:text-sm text-[#737373] dark:text-slate-300">
-            Track nationwide packaging courier shipments and Rayachoty 50 km
-            frozen deliveries independently.
-          </p>
-        </div>
+    <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3 sm:pt-6 space-y-4">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/8 bg-white px-4 py-3 shadow-2xs dark:border-white/10 dark:bg-[#111827]">
+        <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#171717] dark:text-white">
+          My Orders
+        </h1>
         <Link
           to="/catalog"
-          className="rounded-xl bg-[#070A11] px-4 py-2.5 text-xs font-bold text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11] keep-dark-ink"
+          className="rounded-full bg-[#070A11] px-3.5 py-1.5 text-xs font-bold text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11]"
         >
-          Shop Catalogue
+          Shop
         </Link>
       </div>
 

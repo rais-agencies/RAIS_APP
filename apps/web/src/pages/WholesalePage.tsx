@@ -85,20 +85,17 @@ export function WholesalePage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-8">
-      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-10 text-white">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#E5B842]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#E5B842]">
+    <div className="mx-auto max-w-3xl px-3.5 sm:px-6 pt-3 sm:pt-6 space-y-5">
+      <div className="rounded-2xl border border-[#E5B842]/40 bg-white p-4 sm:p-6 shadow-2xs dark:border-white/10 dark:bg-[#111827]">
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#B48811] dark:text-[#E5B842]">
           <Building2 className="h-3.5 w-3.5" />
-          Business Customer?
+          Business &amp; Trade Partner
         </div>
-        <h1 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight">
-          Unlock Special Wholesale Pricing.
+        <h1 className="mt-1 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#12141A] dark:text-white">
+          Unlock Wholesale Carton Pricing
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-300 leading-relaxed">
-          Supply your restaurant, cafe, QSR kitchen, retail store, or catering
-          operation directly from RAIS Agencies, Rayachoty. Carton rates,
-          minimum quantities, and volume pricing unlock automatically upon
-          admin approval.
+        <p className="mt-1 text-xs text-[#737373] dark:text-slate-400">
+          For restaurants, cafes, QSR kitchens, and retail stores.
         </p>
       </div>
 

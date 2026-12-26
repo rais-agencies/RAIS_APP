@@ -300,7 +300,7 @@ export function AdminSettingsPage() {
   return (
     <AdminLayout
       title="Coupons, Delivery Rules & Audit Logs"
-      subtitle="Configure promotional discount codes, manage the 50 km Rayachoty frozen zone & emergency pause, tune Pan-India shipping slabs, and inspect admin audit logs."
+      subtitle="Coupons, 50 km zone, shipping & audit logs"
       actions={
         <button
           type="button"

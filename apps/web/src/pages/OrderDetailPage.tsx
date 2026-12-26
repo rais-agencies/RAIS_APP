@@ -30,6 +30,7 @@ import {
   reorderOrderRequest,
   submitOrderReturnRequest,
 } from "../lib/api";
+import { formatPackLabel, formatProductDisplayName } from "../lib/displayFormat";
 
 const ORDER_STEPS = [
   { key: "PENDING", label: "Placed" },
@@ -291,13 +292,9 @@ export function OrderDetailPage() {
               )}
 
               {ful.localDelivery && (
-                <div className="rounded-2xl bg-sky-50/70 p-3.5 text-xs text-sky-950 flex flex-wrap gap-x-6 gap-y-1">
+                <div className="rounded-xl bg-sky-50/70 px-3 py-2 text-xs text-sky-950 flex flex-wrap gap-x-5 gap-y-1">
                   <span>
-                    Distance from Rayachoty:{" "}
-                    <strong>{ful.localDelivery.distanceKm.toFixed(2)} km</strong>
-                  </span>
-                  <span>
-                    Local Dispatch Status:{" "}
+                    Status:{" "}
                     <strong>
                       {formatFulfilmentStatus(ful.localDelivery.status)}
                     </strong>
@@ -314,14 +311,14 @@ export function OrderDetailPage() {
                 {ful.items.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                   >
                     <div>
                       <div className="font-bold text-[#070A11]">
-                        {item.productName}
+                        {formatProductDisplayName(item.productName)}
                       </div>
                       <div className="text-xs text-slate-500">
-                        {item.sku} · {item.packSize} ({item.unit}) · Qty:{" "}
+                        {formatPackLabel(item.packSize)} ({item.unit}) ·{" "}
                         {item.quantity} × {formatPaiseToInr(item.unitPricePaise)}
                       </div>
                     </div>
@@ -337,11 +334,11 @@ export function OrderDetailPage() {
       </div>
 
       {/* Address & Totals */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 space-y-2 text-sm">
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 text-sm">
           <div className="inline-flex items-center gap-2 font-extrabold text-[#070A11]">
             <MapPin className="h-4 w-4 text-[#C59824]" />
-            Shipping Address Snapshot
+            Delivery Address
           </div>
           <div className="text-slate-700 font-semibold">
             {order.shippingAddress.recipientName} ({order.shippingAddress.label})

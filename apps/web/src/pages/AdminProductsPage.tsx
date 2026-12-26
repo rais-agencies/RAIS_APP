@@ -407,7 +407,7 @@ export function AdminProductsPage() {
   return (
     <AdminLayout
       title="Products, Pricing & Inventory"
-      subtitle="Quick-edit retail & wholesale INR rates, stock counts, and local frozen pause toggles — or import/export products in bulk via CSV."
+      subtitle="Rates, stock, cold-chain pause & CSV"
       actions={
         <>
           <button

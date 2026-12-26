@@ -20,6 +20,7 @@ import { CartPageSkeleton } from "../components/Skeletons";
 import { useCart } from "../context/CartContext";
 import { useDelivery } from "../context/DeliveryContext";
 import { fetchCart, formatPaiseToInr } from "../lib/api";
+import { formatPackLabel, formatProductDisplayName } from "../lib/displayFormat";
 import type { CartSummaryResponse } from "@rais/shared";
 
 export function CartPage() {
@@ -168,29 +169,18 @@ export function CartPage() {
                       to={`/products/${item.slug}`}
                       className="text-sm font-bold text-[#070A11] hover:text-[#C59824] line-clamp-2"
                     >
-                      {item.name}
+                      {formatProductDisplayName(item.name)}
                     </Link>
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                      <span>{item.sku}</span>
-                      <span>·</span>
-                      <span>
-                        {item.packSize} ({item.unit})
-                      </span>
-                      <span
-                        className={`rounded-md px-1.5 py-0.5 font-semibold ${
-                          item.pricingTierApplied === "WHOLESALE"
-                            ? "bg-amber-100 text-amber-950"
-                            : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {item.pricingTierApplied === "WHOLESALE"
-                          ? "Wholesale Rate"
-                          : "Retail Rate"}
-                      </span>
+                      <span>{formatPackLabel(item.packSize)} ({item.unit})</span>
+                      {item.pricingTierApplied === "WHOLESALE" && (
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-950">
+                          Wholesale
+                        </span>
+                      )}
                     </div>
-                    <div className="text-xs font-semibold text-slate-700">
-                      Unit price: {formatPaiseToInr(item.unitPricePaise)} · Stock:{" "}
-                      {item.availableStock}
+                    <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      {formatPaiseToInr(item.unitPricePaise)} each
                     </div>
                   </div>
                 </div>
@@ -287,28 +277,20 @@ export function CartPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold">
-            Shopping Cart
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-300">
-            Packaging products ship nationwide; Frozen foods ship within 50 km
-            of Rayachoty under separate fulfilment rules.
-          </p>
-        </div>
+    <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3 sm:pt-6 space-y-4">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/8 bg-white px-4 py-3 shadow-2xs dark:border-white/10 dark:bg-[#111827]">
+        <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#171717] dark:text-white">
+          Shopping Cart
+        </h1>
 
         <button
           type="button"
           onClick={() => setPinModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-bold text-[#E5B842] hover:bg-white/10 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F4F2] dark:bg-white/10 px-3 py-1.5 text-xs font-bold text-[#171717] dark:text-[#E5B842] cursor-pointer"
         >
-          <MapPin className="h-4 w-4" />
+          <MapPin className="h-3.5 w-3.5 text-[#C59824] dark:text-[#E5B842]" />
           <span>
-            {activeDelivery
-              ? `PIN ${activeDelivery.pincode} (${activeDelivery.location?.city ?? "Unverified"})`
-              : "Check Delivery PIN"}
+            {activeDelivery ? `${activeDelivery.pincode}` : "Set PIN"}
           </span>
         </button>
       </div>

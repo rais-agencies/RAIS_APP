@@ -276,13 +276,17 @@ export function CheckoutPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-      <div className="rounded-2xl bg-[#070A11] p-6 sm:p-8 text-white">
-        <h1 className="text-2xl sm:text-3xl font-extrabold">Checkout</h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-300">
-          Review your delivery address, shipping groups, and payment method before
-          confirming your order.
-        </p>
+    <div className="mx-auto max-w-7xl px-3.5 sm:px-6 pt-3 sm:pt-6 space-y-4">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/8 bg-white px-4 py-3 shadow-2xs dark:border-white/10 dark:bg-[#111827]">
+        <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#171717] dark:text-white">
+          Checkout
+        </h1>
+        <Link
+          to="/cart"
+          className="text-xs font-bold text-[#737373] hover:text-[#171717] dark:text-slate-300"
+        >
+          Edit Cart
+        </Link>
       </div>
 
       {error && (
