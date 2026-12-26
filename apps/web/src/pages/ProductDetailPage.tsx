@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { motion } from "framer-motion";
 import {
@@ -37,8 +37,9 @@ export function ProductDetailPage() {
   const navigate = useNavigate();
   const { activeDelivery, setPinModalOpen } = useDelivery();
   const { user, wishlistIds, toggleWishlist } = useAuth();
-  const { addToCart } = useCart();
+  const { cart, cartCount, addToCart, openDrawer } = useCart();
   const { trackProductView } = useThemeLanguage();
+  const touchStartXRef = useRef<number | null>(null);
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
@@ -213,6 +214,27 @@ export function ProductDetailPage() {
 
   const displayName = formatProductDisplayName(product.name);
   const displayPack = formatPackLabel(product.packSize);
+  const isCountPack = /\b(nos|pcs|pieces?|sachets?|wrap|bun|cup)\b/i.test(
+    `${product.packSize} ${product.unit}`,
+  );
+  const activeUnitRatePaise =
+    !isCountPack &&
+    product.weightGrams >= 250 &&
+    activeUnitPrice !== null &&
+    activeUnitPrice > 0
+      ? Math.round((activeUnitPrice * 1000) / product.weightGrams)
+      : null;
+  const activeUnitRateSuffix = /\b(litre|liter|\d+\s*l)\b/i.test(
+    `${product.packSize} ${product.unit}`,
+  )
+    ? "L"
+    : "kg";
+  const currentCartQty =
+    cart
+      ? [...cart.packagingGroup.items, ...cart.frozenGroup.items].find(
+          (i) => i.productId === product.id,
+        )?.quantity ?? 0
+      : 0;
 
   return (
     <>
@@ -257,7 +279,26 @@ export function ProductDetailPage() {
         {/* Main Gallery Left + Concise Product Purchase Panel Right */}
         <div className="grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-8">
           <div className="lg:col-span-6 space-y-3">
-            <div className="keep-light-photo relative aspect-[4/3] sm:aspect-square overflow-hidden rounded-2xl border border-black/8 bg-white p-4 sm:p-6 shadow-xs">
+            <div
+              onTouchStart={(e) => {
+                touchStartXRef.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const startX = touchStartXRef.current;
+                const endX = e.changedTouches[0]?.clientX;
+                touchStartXRef.current = null;
+                if (startX == null || endX === undefined || product.images.length <= 1) return;
+                const delta = endX - startX;
+                if (Math.abs(delta) < 40) return;
+                triggerHapticTap("light");
+                setSelectedImageIdx((idx) =>
+                  delta < 0
+                    ? (idx + 1) % product.images.length
+                    : (idx - 1 + product.images.length) % product.images.length,
+                );
+              }}
+              className="keep-light-photo relative aspect-[4/3] sm:aspect-square overflow-hidden rounded-2xl border border-black/8 bg-white p-4 sm:p-6 shadow-xs touch-pan-y"
+            >
               <img
                 src={activeImage?.imageUrl ?? fallbackImg}
                 alt={activeImage?.altText || displayName}
@@ -272,6 +313,24 @@ export function ProductDetailPage() {
                 }}
                 className="h-full w-full cursor-zoom-in object-contain"
               />
+
+              {product.images.length > 1 && (
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 rounded-full bg-black/5 px-2 py-1 backdrop-blur-xs md:hidden">
+                  {product.images.map((img, idx) => (
+                    <button
+                      key={img.id}
+                      type="button"
+                      aria-label={`Slide ${idx + 1}`}
+                      onClick={() => setSelectedImageIdx(idx)}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                        selectedImageIdx === idx
+                          ? "w-4 bg-[#070A11]"
+                          : "w-1.5 bg-black/25"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
 
               <button
                 type="button"
@@ -427,7 +486,7 @@ export function ProductDetailPage() {
             <div className="border-t border-black/8 dark:border-white/10 pt-3 space-y-3">
               {product.pricingStatus === "CONFIGURED" &&
               product.retailPricePaise !== null ? (
-                <div className="flex items-baseline gap-2.5">
+                <div className="flex flex-wrap items-baseline gap-2.5">
                   <span className="font-mono-tech text-2xl sm:text-3xl font-extrabold text-[#12141A] dark:text-white">
                     {formatPaiseToInr(
                       activeUnitPrice ?? product.promoPricePaise ?? product.retailPricePaise,
@@ -441,6 +500,11 @@ export function ProductDetailPage() {
                   <span className="text-xs font-medium text-[#737373]">
                     / {product.unit.toLowerCase()}
                   </span>
+                  {activeUnitRatePaise !== null && (
+                    <span className="font-mono-tech rounded-md bg-[#F4F4F2] dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-[#52525B] dark:text-slate-300">
+                      {formatPaiseToInr(activeUnitRatePaise)}/{activeUnitRateSuffix}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-xl bg-[#F7F7F5] dark:bg-white/5 p-3 text-xs text-[#737373]">
@@ -601,6 +665,43 @@ export function ProductDetailPage() {
               </button>
             </div>
 
+            {/* Hyperpure-Style Scannable Kitchen Highlights Grid */}
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-black/6 bg-[#FAF9F6] dark:border-white/10 dark:bg-white/[0.03] p-2.5 text-[11px]">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#737373]">
+                  Storage &amp; Dispatch
+                </div>
+                <div className="font-bold text-[#171717] dark:text-white">
+                  {isFrozen ? "-18°C Local 50 km" : "Ambient Pan-India"}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#737373]">
+                  Net Weight / Pack
+                </div>
+                <div className="font-bold text-[#171717] dark:text-white">
+                  {weightKg} kg · {displayPack}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#737373]">
+                  Order Rule
+                </div>
+                <div className="font-bold text-[#171717] dark:text-white">
+                  Min {product.minOrderQty} {product.unit}
+                  {product.cartonQuantity ? ` · Case ${product.cartonQuantity}` : ""}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#737373]">
+                  Tax Invoice
+                </div>
+                <div className="font-bold text-[#171717] dark:text-white">
+                  HSN {product.hsnCode || "2106"} · {((product.gstRateBps ?? 500) / 100).toFixed(0)}% GST
+                </div>
+              </div>
+            </div>
+
             {/* Short Clipped Overview + Collapsible Full Specs & SKU Corner */}
             {(product.description || product.shortDescription) && (
               <div className="text-xs leading-relaxed text-[#52525B] dark:text-slate-400">
@@ -692,32 +793,49 @@ export function ProductDetailPage() {
         )}
       </div>
 
-      {/* Sleek Floating Mobile Quick-Add Dock */}
+      {/* Sleek Floating Mobile Quick-Add Dock (Zero Overlap with StickyFloatingCart) */}
       {purchasable && product.retailPricePaise !== null && (
-        <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-2xl border border-[#E5B842]/35 bg-[#070A11] px-4 py-2.5 text-white shadow-xl md:hidden">
+        <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-2.5 rounded-2xl border border-[#E5B842]/35 bg-[#070A11] px-3.5 py-2.5 text-white shadow-xl md:hidden">
           <div className="min-w-0">
-            <div className="truncate text-[11px] font-semibold text-slate-300">
-              {displayName}
+            <div className="truncate text-[10.5px] font-semibold text-slate-300">
+              {currentCartQty > 0
+                ? `${currentCartQty} in cart · ${displayPack}`
+                : `${displayPack} · Qty ${quantity}`}
             </div>
-            <div className="font-mono-tech text-sm font-bold text-[#E5B842]">
+            <div className="font-mono-tech text-sm font-extrabold text-[#E5B842]">
               {formatPaiseToInr(
                 (activeUnitPrice ?? product.retailPricePaise) * quantity,
               )}
             </div>
           </div>
-          <button
-            type="button"
-            disabled={addingCart}
-            onClick={() => void handleAddToCartClick()}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#E5B842] px-4 text-xs font-extrabold text-[#05070C] keep-dark-ink cursor-pointer"
-          >
-            <ShoppingBag className="h-3.5 w-3.5 keep-dark-ink" />
-            {addedSuccess
-              ? "Added ✓"
-              : addingCart
-                ? "Adding..."
-                : "Add to Cart"}
-          </button>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {cartCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHapticTap("light");
+                  openDrawer();
+                }}
+                className="inline-flex h-9 items-center gap-1 rounded-xl border border-white/20 bg-white/10 px-3 text-[11px] font-bold text-white cursor-pointer"
+              >
+                Cart ({cartCount})
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={addingCart}
+              onClick={() => void handleAddToCartClick()}
+              className="tap-spring inline-flex h-9 items-center gap-1 rounded-xl bg-[#E5B842] px-3.5 text-xs font-extrabold text-[#05070C] keep-dark-ink cursor-pointer"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 keep-dark-ink" />
+              {addedSuccess
+                ? "Added ✓"
+                : addingCart
+                  ? "…"
+                  : `Add ${quantity}`}
+            </button>
+          </div>
         </div>
       )}
 

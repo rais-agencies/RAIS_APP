@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
   ChevronLeft,
@@ -413,10 +414,10 @@ export function CatalogExplorer({
 
         {/* Right Product Workspace */}
         <div className="lg:col-span-9 min-w-0 space-y-3">
-          {/* Ultra-Compact Single-Row Toolbar on Mobile */}
+          {/* Ultra-Compact Sticky Single-Row Toolbar on Mobile */}
           <div
             id="brands"
-            className="scroll-mt-36 rounded-xl border border-black/8 bg-white px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-2xs dark:border-white/10 dark:bg-[#111827]"
+            className="sticky top-[102px] lg:static z-20 scroll-mt-36 rounded-xl border border-black/8 bg-white/95 backdrop-blur-md px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-2xs dark:border-white/10 dark:bg-[#111827]/95"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto min-w-0">
@@ -651,124 +652,151 @@ export function CatalogExplorer({
         </div>
       </div>
 
-      {/* Brands Modal (NYORK-inspired multi-brand picker) */}
-      {brandModalOpen && data && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Filter products by brand"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#070A11]/55 p-4 backdrop-blur-xs"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setBrandModalOpen(false);
-          }}
-        >
-          <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#EAE9E4] pb-3">
-              <h3 className="text-base font-extrabold text-[#171717]">
-                Filter by Brand ({data.facets.brands.length})
-              </h3>
-              <button
-                type="button"
-                aria-label="Close brand filter"
-                onClick={() => setBrandModalOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#737373] hover:bg-[#F7F7F5]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  onUpdateState({ brand: "" });
-                  setBrandModalOpen(false);
-                }}
-                className={`rounded-lg border px-3 py-2 text-left font-bold ${
-                  state.brand === ""
-                    ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
-                    : "border-[#EAE9E4] bg-[#F7F7F5] text-[#171717]"
-                }`}
-              >
-                All Brands
-              </button>
-              {data.facets.brands.map((brand) => (
+      {/* Brands Bottom Sheet / Modal */}
+      <AnimatePresence>
+        {brandModalOpen && data && (
+          <motion.div
+            key="rais-brand-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter products by brand"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#070A11]/55 sm:p-4 backdrop-blur-xs"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setBrandModalOpen(false);
+            }}
+          >
+            <motion.div
+              initial={{ y: 36, opacity: 0.96 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+              className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#0D1322] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 shadow-2xl space-y-4"
+            >
+              <div className="mx-auto -mt-2 mb-1 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20 sm:hidden" />
+              <div className="flex items-center justify-between border-b border-[#EAE9E4] dark:border-white/10 pb-3">
+                <h3 className="text-base font-extrabold text-[#171717] dark:text-white">
+                  Filter by Brand ({data.facets.brands.length})
+                </h3>
                 <button
-                  key={brand.id}
+                  type="button"
+                  aria-label="Close brand filter"
+                  onClick={() => setBrandModalOpen(false)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#737373] hover:bg-[#F7F7F5]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 text-xs">
+                <button
                   type="button"
                   onClick={() => {
-                    onUpdateState({
-                      brand: state.brand === brand.slug ? "" : brand.slug,
-                    });
+                    onUpdateState({ brand: "" });
                     setBrandModalOpen(false);
                   }}
-                  className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left font-semibold ${
-                    state.brand === brand.slug
-                      ? "border-[#070A11] bg-[#FBF7EB] text-[#070A11]"
-                      : "border-[#EAE9E4] bg-white text-[#171717] hover:bg-[#F7F7F5]"
+                  className={`rounded-lg border px-3 py-2 text-left font-bold ${
+                    state.brand === ""
+                      ? "border-[#070A11] bg-[#070A11] text-[#E5B842]"
+                      : "border-[#EAE9E4] bg-[#F7F7F5] text-[#171717]"
                   }`}
                 >
-                  <span className="truncate">{brand.name}</span>
-                  <span className="ml-2 text-[11px] text-[#737373]">
-                    {brand.productCount ?? 0}
-                  </span>
+                  All Brands
                 </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+                {data.facets.brands.map((brand) => (
+                  <button
+                    key={brand.id}
+                    type="button"
+                    onClick={() => {
+                      onUpdateState({
+                        brand: state.brand === brand.slug ? "" : brand.slug,
+                      });
+                      setBrandModalOpen(false);
+                    }}
+                    className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left font-semibold ${
+                      state.brand === brand.slug
+                        ? "border-[#070A11] bg-[#FBF7EB] text-[#070A11]"
+                        : "border-[#EAE9E4] bg-white text-[#171717] hover:bg-[#F7F7F5]"
+                    }`}
+                  >
+                    <span className="truncate">{brand.name}</span>
+                    <span className="ml-2 text-[11px] text-[#737373]">
+                      {brand.productCount ?? 0}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* Mobile Filters Slide-Over */}
-      {mobileFiltersOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Filter products"
-          className="fixed inset-0 z-50 flex justify-end bg-[#070A11]/55 lg:hidden"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileFiltersOpen(false);
-          }}
-        >
-          <div className="h-full w-80 max-w-full overflow-y-auto bg-white p-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-[#EAE9E4] pb-3">
-              <span className="text-base font-bold text-[#171717]">
-                Filter Products
-              </span>
-              <button
-                type="button"
-                aria-label="Close filter drawer"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#EAE9E4] text-[#737373]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {renderFilterExtras()}
-            <div className="mt-6 flex gap-2 border-t border-[#EAE9E4] pt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setMinDraft("");
-                  setMaxDraft("");
-                  onResetAll();
-                  setMobileFiltersOpen(false);
-                }}
-                className="flex-1 rounded-lg border border-[#E2E1DC] py-2 text-xs font-semibold text-[#171717]"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="flex-1 rounded-lg bg-[#070A11] py-2 text-xs font-bold text-[#E5B842]"
-              >
-                Show Results
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Mobile Filters Smooth Slide-Over */}
+      <AnimatePresence>
+        {mobileFiltersOpen && (
+          <motion.div
+            key="rais-filter-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter products"
+            className="fixed inset-0 z-50 flex justify-end bg-[#070A11]/55 backdrop-blur-xs lg:hidden"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileFiltersOpen(false);
+            }}
+          >
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", stiffness: 400, damping: 36 }}
+              className="h-full w-80 max-w-full overflow-y-auto bg-white dark:bg-[#0D1322] p-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
+            >
+              <div className="mb-4 flex items-center justify-between border-b border-[#EAE9E4] dark:border-white/10 pb-3">
+                <span className="text-base font-bold text-[#171717] dark:text-white">
+                  Filter Products
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close filter drawer"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#EAE9E4] text-[#737373]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {renderFilterExtras()}
+              <div className="mt-6 flex gap-2 border-t border-[#EAE9E4] pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinDraft("");
+                    setMaxDraft("");
+                    onResetAll();
+                    setMobileFiltersOpen(false);
+                  }}
+                  className="flex-1 rounded-lg border border-[#E2E1DC] py-2 text-xs font-semibold text-[#171717]"
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="flex-1 rounded-lg bg-[#070A11] py-2 text-xs font-bold text-[#E5B842]"
+                >
+                  Show Results
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

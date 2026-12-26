@@ -15,6 +15,9 @@ export function StickyFloatingCart() {
     pathname === "/cart" ||
     pathname === "/checkout" ||
     pathname === "/assistant" ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname.startsWith("/products/") ||
     pathname.startsWith("/orders") ||
     pathname.startsWith("/admin");
 

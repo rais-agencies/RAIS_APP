@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
@@ -47,8 +48,6 @@ export function CartDrawer() {
       window.removeEventListener("rais:close-overlay", onBackOverlay);
     };
   }, [drawerOpen, closeDrawer]);
-
-  if (!drawerOpen) return null;
 
   const pkgGroup = cart?.packagingGroup ?? null;
   const frzGroup = cart?.frozenGroup ?? null;
@@ -196,16 +195,29 @@ export function CartDrawer() {
   );
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center md:items-stretch md:justify-end bg-[#070A11]/55 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Shopping cart drawer"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) closeDrawer();
-      }}
-    >
-      <div className="flex max-h-[88dvh] md:max-h-full md:h-full w-full md:max-w-md flex-col rounded-t-3xl md:rounded-none bg-white dark:bg-[#0D1322] md:pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl overflow-hidden">
+    <AnimatePresence>
+      {drawerOpen && (
+        <motion.div
+          key="rais-cart-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-end justify-center md:items-stretch md:justify-end bg-[#070A11]/55 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Shopping cart drawer"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeDrawer();
+          }}
+        >
+          <motion.div
+            initial={{ y: 40, opacity: 0.96 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 48, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 400, damping: 34 }}
+            className="flex max-h-[88dvh] md:max-h-full md:h-full w-full md:max-w-md flex-col rounded-t-3xl md:rounded-none bg-white dark:bg-[#0D1322] md:pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl overflow-hidden"
+          >
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20 md:hidden" />
         {/* Drawer Header */}
         <div className="flex items-center justify-between border-b border-[#EAE9E4] dark:border-white/10 px-5 py-3.5 md:py-4">
@@ -389,7 +401,9 @@ export function CartDrawer() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

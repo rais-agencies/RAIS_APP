@@ -157,6 +157,22 @@ export function ProductPreviewCard({
     lastSlabPrice !== null && singleEffective && singleEffective > 0
       ? Math.round(((singleEffective - lastSlabPrice) / singleEffective) * 100)
       : 0;
+  const isCountPack = /\b(nos|pcs|pieces?|sachets?|wrap|bun|cup)\b/i.test(
+    `${item.packSize} ${item.unit}`,
+  );
+  const showUnitRate =
+    !isCountPack &&
+    item.weightGrams >= 250 &&
+    singleEffective !== null &&
+    singleEffective > 0;
+  const unitRatePaise = showUnitRate
+    ? Math.round((singleEffective! * 1000) / item.weightGrams)
+    : null;
+  const unitRateLabel = /\b(litre|liter|\d+\s*l)\b/i.test(
+    `${item.packSize} ${item.unit}`,
+  )
+    ? "L"
+    : "kg";
 
   const isList = layout === "list";
 
@@ -297,6 +313,12 @@ export function ProductPreviewCard({
 
           <p className="font-mono-tech text-[10px] sm:text-[11px] font-medium text-[#737373] dark:text-slate-400 truncate">
             {displayPack || "\u00A0"}
+            {unitRatePaise !== null && (
+              <span className="text-[#94A3B8] dark:text-slate-400">
+                {" "}
+                · {formatPaiseToInr(unitRatePaise)}/{unitRateLabel}
+              </span>
+            )}
           </p>
         </div>
 
