@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   Building2,
@@ -51,6 +51,10 @@ export function ProductPreviewCard({
     ? "/assets/placeholders/frozen-coldchain-view.svg"
     : "/assets/placeholders/packaging-spec-view.svg";
   const [imgSrc, setImgSrc] = useState(item.imageUrl || fallbackImg);
+
+  useEffect(() => {
+    setImgSrc(item.imageUrl || fallbackImg);
+  }, [item.imageUrl, fallbackImg]);
 
   const isWishlisted = wishlistIds.includes(item.id);
 

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Building2,
+  ChevronRight,
   Clock,
+  Grid2x2,
   MapPin,
   RefreshCw,
   Snowflake,
@@ -26,6 +29,94 @@ import {
   isNativeApp,
   setNativeApiBase,
 } from "../lib/api";
+import { triggerHapticTap } from "../lib/haptics";
+
+const MODE_SPRING = { type: "spring", stiffness: 460, damping: 34 } as const;
+
+interface PromoBannerSlide {
+  id: string;
+  tag: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  to: string;
+  image: string;
+  gradientClass: string;
+  pillClass: string;
+}
+
+const MODE_PROMO_BANNERS: Record<"frozen" | "packaging", PromoBannerSlide[]> = {
+  frozen: [
+    {
+      id: "frz-fries",
+      tag: "Best Sellers",
+      title: "Crispy Fries & Kitchen Starters",
+      subtitle: "Amul, McCain & Hup Hup 2.5 kg foodservice bags",
+      ctaLabel: "Shop Fries",
+      to: "/categories/french-fries",
+      image: "/assets/products/amul_french_fries_9mm.jpg",
+      gradientClass: "from-[#0A192F] via-[#102642] to-[#0C1F38]",
+      pillClass: "bg-[#38BDF8] text-[#070A11]",
+    },
+    {
+      id: "frz-momos",
+      tag: "50 km Cold Chain",
+      title: "Steamed & Crispy Cafe Momos",
+      subtitle: "Chicken, paneer & veg packs stored at -18°C",
+      ctaLabel: "Shop Momos",
+      to: "/categories/frozen-momos",
+      image: "/assets/products/triken_chicken_momos_pack.jpg",
+      gradientClass: "from-[#0E172A] via-[#1A2844] to-[#0A1322]",
+      pillClass: "bg-white text-[#070A11]",
+    },
+    {
+      id: "frz-dairy",
+      tag: "Dairy & Bites",
+      title: "Cheese, Nuggets & Potato Shots",
+      subtitle: "Milky Mist mozzarella, ITC Master Chef & Veg bites",
+      ctaLabel: "Shop Dairy",
+      to: "/categories/cheese-dairy-products",
+      image: "/assets/products/milky_mist_cheese_slices_hd.jpg",
+      gradientClass: "from-[#111827] via-[#1E293B] to-[#0F172A]",
+      pillClass: "bg-[#E5B842] text-[#070A11]",
+    },
+  ],
+  packaging: [
+    {
+      id: "pkg-boxes",
+      tag: "Pan-India Courier",
+      title: "Pizza, Burger & Cloud-Kitchen Boxes",
+      subtitle: "Printed & kraft corrugated packs with carton slabs",
+      ctaLabel: "Shop Boxes",
+      to: "/categories/pizza-boxes-liners",
+      image: "/assets/products/kraft_pizza_box.jpg",
+      gradientClass: "from-[#070A11] via-[#1C1810] to-[#111319]",
+      pillClass: "bg-[#E5B842] text-[#070A11]",
+    },
+    {
+      id: "pkg-sauces",
+      tag: "Bulk Pantry",
+      title: "Sauces, Dips & Tomato Ketchups",
+      subtitle: "Del Monte & Foodrite 1 kg – 5 kg trade packs",
+      ctaLabel: "Shop Sauces",
+      to: "/categories/tomato-ketchup-sauces",
+      image: "/assets/products/delmonte-pizza-pasta-sauce.jpg",
+      gradientClass: "from-[#18130E] via-[#2A1F14] to-[#110D0A]",
+      pillClass: "bg-white text-[#070A11]",
+    },
+    {
+      id: "pkg-cups",
+      tag: "Takeaway Essentials",
+      title: "Meal Containers, Cups & Syrups",
+      subtitle: "Hinged 750ml packs, ripple cups & Manama crushes",
+      ctaLabel: "Shop Supplies",
+      to: "/categories/containers-cups-tissues",
+      image: "/assets/products/cat_containers_cups_studio.jpg",
+      gradientClass: "from-[#0B1220] via-[#162033] to-[#0D1424]",
+      pillClass: "bg-[#E5B842] text-[#070A11]",
+    },
+  ],
+};
 
 function CategoryTile({ category }: { category: CategorySummary }) {
   const isFrozen = category.fulfilmentType === "LOCAL_FROZEN";
@@ -34,26 +125,38 @@ function CategoryTile({ category }: { category: CategorySummary }) {
     : "/assets/placeholders/packaging-spec-view.svg";
   const [imgSrc, setImgSrc] = useState(category.imageUrl || fallbackImg);
 
+  useEffect(() => {
+    setImgSrc(category.imageUrl || fallbackImg);
+  }, [category.imageUrl, fallbackImg]);
+
   return (
     <Link
       to={`/categories/${category.slug}`}
-      className="tap-spring group flex flex-col items-center text-center gap-1"
+      className="tap-spring group flex flex-col items-center text-center gap-1.5"
     >
-      <div className="w-full aspect-square overflow-hidden rounded-2xl border border-black/6 bg-white p-1.5 shadow-2xs transition group-hover:border-[#E5B842] dark:border-white/10 dark:bg-white">
-        <img
-          src={imgSrc}
-          alt={category.name}
-          width={140}
-          height={140}
-          loading="eager"
-          decoding="async"
-          onError={() => {
-            if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
-          }}
-          className="h-full w-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-[1.06]"
-        />
+      <div
+        className={`w-full aspect-[1.06/1] overflow-hidden rounded-2xl p-1.5 sm:p-2 transition-all duration-200 ${
+          isFrozen
+            ? "bg-[#E6F4FA] group-hover:bg-[#D9EEF8] group-hover:ring-1 group-hover:ring-[#38BDF8]/60 dark:bg-[#0F2438] dark:group-hover:bg-[#14304A]"
+            : "bg-[#F6EFE0] group-hover:bg-[#EFE3CA] group-hover:ring-1 group-hover:ring-[#E5B842]/70 dark:bg-[#231F16] dark:group-hover:bg-[#2D271B]"
+        }`}
+      >
+        <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-white/95 p-1 shadow-2xs">
+          <img
+            src={imgSrc}
+            alt={category.name}
+            width={140}
+            height={140}
+            loading="eager"
+            decoding="async"
+            onError={() => {
+              if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
+            }}
+            className="h-full w-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-[1.07]"
+          />
+        </div>
       </div>
-      <span className="line-clamp-2 min-h-[2rem] text-[10px] sm:text-[11px] font-bold leading-tight text-[#171717] dark:text-[#F8FAFC] group-hover:text-[#B98916] dark:group-hover:text-[#E5B842]">
+      <span className="line-clamp-2 h-[28px] sm:h-[32px] overflow-hidden px-0.5 text-[11px] sm:text-xs font-semibold leading-[14px] sm:leading-[16px] text-[#171717] dark:text-[#F8FAFC] group-hover:text-[#070A11] dark:group-hover:text-[#E5B842]">
         {category.name}
       </span>
     </Link>
@@ -72,11 +175,30 @@ export function HomePage() {
     useState<PersonalizedStorefrontResponse | null>(null);
   const [loadingHome, setLoadingHome] = useState(true);
   const [homeError, setHomeError] = useState<string | null>(null);
-  const [catTab, setCatTab] = useState<"all" | "frozen" | "packaging">("all");
+  const [storeMode, setStoreMode] = useState<"frozen" | "packaging">(() =>
+    activeDelivery?.frozen.eligible === false ? "packaging" : "frozen",
+  );
+  const [hasManualMode, setHasManualMode] = useState(false);
+  const [showAllCats, setShowAllCats] = useState(false);
   const [nativeUrlDraft, setNativeUrlDraft] = useState(() =>
     getConfiguredApiBase(),
   );
   const [showAdvancedEndpoint, setShowAdvancedEndpoint] = useState(false);
+
+  const frozenEligible = activeDelivery ? activeDelivery.frozen.eligible : true;
+
+  useEffect(() => {
+    if (!hasManualMode && activeDelivery) {
+      setStoreMode(activeDelivery.frozen.eligible ? "frozen" : "packaging");
+    }
+  }, [activeDelivery, hasManualMode]);
+
+  const handleSelectStoreMode = (nextMode: "frozen" | "packaging") => {
+    if (nextMode === storeMode) return;
+    triggerHapticTap("light");
+    setHasManualMode(true);
+    setStoreMode(nextMode);
+  };
 
   const loadInitialData = useCallback(async () => {
     setLoadingHome(true);
@@ -154,7 +276,7 @@ export function HomePage() {
     return (featured.length > 0 ? featured : storeData.brands).slice(0, 10);
   }, [storeData]);
 
-  const frozenEligible = activeDelivery ? activeDelivery.frozen.eligible : true;
+  const activePromoSlides = MODE_PROMO_BANNERS[storeMode];
 
   return (
     <div className="mx-auto max-w-7xl min-w-0 space-y-5 sm:space-y-7 px-3 sm:px-6 pt-2.5 sm:pt-5">
@@ -209,134 +331,158 @@ export function HomePage() {
         </div>
       )}
 
-      {/* Mobile Quick Delivery Mode & PIN Context Strip */}
-      <div className="lg:hidden flex items-center justify-between gap-2 rounded-2xl border border-black/8 bg-white px-3 py-2 text-[11px] shadow-2xs dark:border-white/10 dark:bg-[#111827]">
-        <button
-          type="button"
-          onClick={() => setPinModalOpen(true)}
-          className="flex min-w-0 items-center gap-1.5 font-bold text-[#171717] dark:text-white cursor-pointer"
-        >
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E5B842]" />
-          <span className="truncate">
-            {activeDelivery?.location?.city
-              ? `${activeDelivery.location.city} (${activeDelivery.pincode})`
-              : `PIN ${activeDelivery?.pincode ?? "516269"}`}
-            {" · "}
-            <span className="font-semibold text-[#737373] dark:text-slate-300">
-              {frozenEligible ? "Frozen Today + India Boxes" : "Pan-India Packaging Only"}
+      {/* Smooth Hyperpure-Inspired Mode Header + Spring Switcher + Promo Carousel */}
+      <section className="space-y-3">
+        {/* Live Delivery Promise Header (Mobile) */}
+        <div className="flex lg:hidden flex-wrap items-center justify-between gap-2 px-1">
+          <button
+            type="button"
+            onClick={() => setPinModalOpen(true)}
+            className="inline-flex min-w-0 items-center gap-1.5 text-left text-xs font-bold text-[#12141A] dark:text-white cursor-pointer"
+          >
+            {storeMode === "frozen" ? (
+              <Snowflake className="h-3.5 w-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
+            ) : (
+              <Truck className="h-3.5 w-3.5 shrink-0 text-[#B98916] dark:text-[#E5B842]" />
+            )}
+            <span className="truncate">
+              {storeMode === "frozen"
+                ? frozenEligible
+                  ? `Frozen cold-chain · 50 km (${activeDelivery?.location?.city || activeDelivery?.pincode || "516269"})`
+                  : `50 km zone only — ${activeDelivery?.pincode ?? ""} outside radius`
+                : `Pan-India packaging courier · PIN ${activeDelivery?.pincode ?? "516269"}`}
             </span>
-          </span>
-        </button>
+          </button>
 
-        <div className="inline-flex shrink-0 rounded-full bg-[#F4F4F2] p-0.5 text-[10px] font-extrabold dark:bg-white/10">
-          <Link
-            to="/catalog?fulfilment=LOCAL_FROZEN"
-            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#0284C7] hover:bg-white dark:text-[#38BDF8] dark:hover:bg-[#070A11]"
+          <button
+            type="button"
+            onClick={() => setPinModalOpen(true)}
+            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-extrabold text-[#B98916] dark:text-[#E5B842] cursor-pointer"
           >
-            <Snowflake className="h-3 w-3" />
-            <span className="hidden sm:inline">50 km Frozen</span>
-            <span className="sm:hidden">Frozen</span>
-          </Link>
-          <Link
-            to="/catalog?fulfilment=NATIONAL_PACKAGING"
-            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#8F6B13] hover:bg-white dark:text-[#E5B842] dark:hover:bg-[#070A11]"
+            <MapPin className="h-3 w-3" />
+            <span>Change PIN</span>
+          </button>
+        </div>
+
+        {/* Spring-Gliding Dual Mode Pill Switcher (Frozen Foods <-> Packaging) */}
+        <div
+          role="tablist"
+          aria-label="Store fulfilment mode"
+          className="mx-auto grid w-full max-w-xl grid-cols-2 rounded-full border border-black/10 bg-white p-1 shadow-xs dark:border-white/12 dark:bg-[#111827]"
+        >
+          {(
+            [
+              {
+                id: "frozen" as const,
+                title: "Frozen Foods",
+                subtitle: frozenEligible ? "50 km cold-chain" : "Within 50 km zone",
+                icon: Snowflake,
+                activeIconClass: "text-[#38BDF8] dark:text-[#070A11]",
+              },
+              {
+                id: "packaging" as const,
+                title: "Packaging",
+                subtitle: "Pan-India shipping",
+                icon: Truck,
+                activeIconClass: "text-[#E5B842] dark:text-[#070A11]",
+              },
+            ] as const
+          ).map((mode) => {
+            const isActive = storeMode === mode.id;
+            const Icon = mode.icon;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleSelectStoreMode(mode.id)}
+                className={`relative flex flex-col items-center justify-center rounded-full px-3 py-1.5 transition-colors duration-200 cursor-pointer ${
+                  isActive
+                    ? "text-white dark:text-[#070A11]"
+                    : "text-[#52525B] hover:text-[#070A11] dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="rais-store-mode-pill"
+                    transition={MODE_SPRING}
+                    className="absolute inset-0 rounded-full bg-[#070A11] shadow-sm dark:bg-[#E5B842]"
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-extrabold leading-tight">
+                  <Icon
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      isActive
+                        ? mode.activeIconClass
+                        : "text-[#737373] dark:text-slate-400"
+                    }`}
+                  />
+                  <span>{mode.title}</span>
+                </span>
+                <span
+                  className={`relative z-10 text-[10px] font-medium leading-tight ${
+                    isActive
+                      ? "text-slate-200 dark:text-[#070A11]/80"
+                      : "text-[#737373] dark:text-slate-400"
+                  }`}
+                >
+                  {mode.subtitle}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mode-Driven Center-Peek Promo Carousel (Mobile Swipe, Desktop 3-Col Grid) */}
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={storeMode}
+            initial={{ opacity: 0.25, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0.25, y: -4 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible"
           >
-            <Truck className="h-3 w-3" />
-            <span className="hidden sm:inline">India Packaging</span>
-            <span className="sm:hidden">Boxes</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Compact Storefront Promo Banner */}
-      <section className="overflow-hidden rounded-2xl border border-black/8 bg-white shadow-xs dark:border-white/10 dark:bg-[#0D1322]">
-        <div className="grid lg:grid-cols-12 lg:items-center">
-          <div className="hidden lg:block lg:col-span-6 p-7 space-y-3.5">
-            <button
-              type="button"
-              onClick={() => setPinModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5B842]/45 bg-[#FBF7EB] px-3 py-1 text-[11px] font-bold text-[#7D5E0D] dark:bg-[#E5B842]/15 dark:text-[#E5B842] cursor-pointer"
-            >
-              <MapPin className="h-3.5 w-3.5" />
-              <span>
-                {activeDelivery?.pincode ?? "516269"} ·{" "}
-                {frozenEligible
-                  ? "Packaging + 50 km Frozen Ready"
-                  : "All-India Packaging Only"}
-              </span>
-            </button>
-
-            <h1 className="font-display text-3xl font-bold tracking-tight leading-tight text-[#12141A] dark:text-white">
-              Frozen Foods &amp; Restaurant Packaging
-            </h1>
-
-            <p className="text-sm text-[#52525B] dark:text-slate-300">
-              Direct retail &amp; wholesale store by RAIS Agencies. Pan-India shipping
-              for boxes and supplies; 50 km cold-chain delivery for frozen foods.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            {activePromoSlides.map((slide, idx) => (
               <Link
-                to="/catalog?fulfilment=LOCAL_FROZEN"
-                className="tap-spring inline-flex items-center gap-1.5 rounded-xl bg-[#070A11] px-4 py-2.5 text-xs font-extrabold text-[#38BDF8] hover:bg-slate-900"
+                key={slide.id}
+                to={slide.to}
+                className={`tap-spring group relative flex h-[138px] sm:h-[152px] w-[85%] sm:w-[320px] lg:w-auto shrink-0 snap-center items-center justify-between gap-2.5 overflow-hidden rounded-2xl bg-gradient-to-br ${slide.gradientClass} px-4 py-3.5 text-white shadow-sm ring-1 ring-white/10`}
               >
-                <Snowflake className="h-3.5 w-3.5" />
-                <span>Shop Frozen</span>
-              </Link>
-              <Link
-                to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                className="tap-spring inline-flex items-center gap-1.5 rounded-xl border border-[#E5B842]/55 bg-[#FBF7EB] px-4 py-2.5 text-xs font-extrabold text-[#7D5E0D] hover:bg-[#F5ECCF] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
-              >
-                <Truck className="h-3.5 w-3.5" />
-                <span>Shop Packaging</span>
-              </Link>
-              <Link
-                to="/catalog?tag=offers"
-                className="tap-spring inline-flex items-center gap-1 rounded-xl border border-black/10 px-3.5 py-2.5 text-xs font-bold text-[#12141A] dark:border-white/15 dark:text-white"
-              >
-                Deals →
-              </Link>
-            </div>
-          </div>
+                <div className="min-w-0 flex-1 space-y-1.5 z-10">
+                  <span className="inline-block rounded-full bg-white/12 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-200">
+                    {slide.tag}
+                  </span>
+                  <h2 className="font-display line-clamp-2 text-[15px] sm:text-base font-extrabold leading-tight text-white">
+                    {slide.title}
+                  </h2>
+                  <p className="line-clamp-2 text-[11px] leading-snug text-slate-300">
+                    {slide.subtitle}
+                  </p>
+                  <span
+                    className={`mt-1 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold shadow-xs transition group-hover:translate-x-0.5 ${slide.pillClass}`}
+                  >
+                    <span>{slide.ctaLabel}</span>
+                    <ChevronRight className="h-3 w-3" />
+                  </span>
+                </div>
 
-          <div className="relative h-36 sm:h-48 lg:col-span-6 lg:h-[265px] w-full overflow-hidden">
-            <img
-              src="/assets/editorial/hero-poster.webp"
-              alt="RAIS Agencies packaging boxes and frozen foods"
-              width={900}
-              height={600}
-              fetchPriority="high"
-              decoding="async"
-              className="h-full w-full object-cover object-center"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070A11]/88 via-[#070A11]/20 to-transparent lg:hidden" />
-            <div className="lg:hidden absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
-              <div className="min-w-0 text-white">
-                <p className="font-mono-tech text-[9px] font-bold uppercase tracking-wider text-[#E5B842]">
-                  RAIS Agencies · Retail &amp; Trade
-                </p>
-                <h1 className="font-display text-[15px] font-bold leading-tight">
-                  Frozen &amp; Packaging Store
-                </h1>
-              </div>
-
-              <div className="flex shrink-0 gap-1.5">
-                <Link
-                  to="/catalog?fulfilment=LOCAL_FROZEN"
-                  className="tap-spring inline-flex items-center gap-1 rounded-full bg-[#38BDF8] px-2.5 py-1 text-[10.5px] font-extrabold text-[#070A11]"
-                >
-                  Frozen
-                </Link>
-                <Link
-                  to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                  className="tap-spring inline-flex items-center gap-1 rounded-full bg-[#E5B842] px-2.5 py-1 text-[10.5px] font-extrabold text-[#070A11]"
-                >
-                  Boxes
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
+                <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 shadow-md">
+                  <img
+                    src={slide.image}
+                    alt={slide.title}
+                    width={120}
+                    height={120}
+                    fetchPriority={idx === 0 ? "high" : "auto"}
+                    decoding="async"
+                    className="h-full w-full rounded-lg object-contain transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+              </Link>
+            ))}
+          </motion.div>
+        </AnimatePresence>
       </section>
 
       {/* Hyperpure-Style Top Regular Buys (Signed-in Repeat Kitchen Orders First) */}
@@ -370,34 +516,40 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Shop by Category — Compact Filterable Visual Grid */}
-      <section aria-label="Shop by Category" className="space-y-3">
+      {/* Shop by Category — Crisp Soft-Tinted Visual Grid + Quick Mode Focus */}
+      <section aria-label="Shop by category" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex rounded-full border border-black/10 bg-white p-0.5 text-[11px] font-bold dark:border-white/15 dark:bg-[#111827]">
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "frozen", label: "Frozen (50 km)" },
-                { id: "packaging", label: "Packaging" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCatTab(tab.id)}
-                className={`rounded-full px-2.5 py-1 transition cursor-pointer ${
-                  catTab === tab.id
-                    ? "bg-[#070A11] text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11]"
-                    : "text-[#737373] dark:text-slate-300"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="font-display text-base sm:text-xl font-extrabold tracking-tight text-[#12141A] dark:text-white truncate">
+              Shop by category
+            </h1>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHapticTap("light");
+                setShowAllCats((v) => !v);
+              }}
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold transition cursor-pointer ${
+                showAllCats
+                  ? "bg-[#070A11] text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11]"
+                  : "border border-black/10 bg-white text-[#52525B] hover:border-[#070A11] dark:border-white/15 dark:bg-[#111827] dark:text-slate-300"
+              }`}
+            >
+              <Grid2x2 className="h-3 w-3" />
+              <span>
+                {showAllCats
+                  ? "Focused View"
+                  : `All (${frozenCategories.length + packagingCategories.length})`}
+              </span>
+            </button>
           </div>
           <Link
-            to="/catalog"
-            className="text-xs font-extrabold text-[#070A11] dark:text-[#E5B842] hover:underline"
+            to={
+              storeMode === "frozen"
+                ? "/catalog?fulfilment=LOCAL_FROZEN"
+                : "/catalog?fulfilment=NATIONAL_PACKAGING"
+            }
+            className="shrink-0 text-xs font-extrabold text-[#070A11] dark:text-[#E5B842] hover:underline"
           >
             Full Catalog →
           </Link>
@@ -405,175 +557,318 @@ export function HomePage() {
 
         {loadingHome && !storeData ? (
           <div className="space-y-4">
-            <div className="space-y-2">
-              <SkeletonBlock className="h-5 w-32 rounded-md" />
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8 sm:gap-3">
-                {Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <SkeletonBlock className="aspect-square rounded-xl" />
-                    <SkeletonBlock className="mx-auto h-8 w-3/4 rounded-md" />
-                  </div>
-                ))}
-              </div>
+            <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 lg:grid-cols-7 sm:gap-3.5">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="space-y-1.5">
+                  <SkeletonBlock className="aspect-[1.06/1] rounded-2xl" />
+                  <SkeletonBlock className="mx-auto h-7 w-3/4 rounded-md" />
+                </div>
+              ))}
             </div>
-            <div className="space-y-2">
-              <SkeletonBlock className="h-5 w-40 rounded-md" />
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-7 sm:gap-3">
-                {Array.from({ length: 7 }).map((_, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <SkeletonBlock className="aspect-square rounded-xl" />
-                    <SkeletonBlock className="mx-auto h-8 w-3/4 rounded-md" />
-                  </div>
-                ))}
-              </div>
-            </div>
+            <SkeletonBlock className="h-10 w-full rounded-xl" />
           </div>
         ) : (
-          <div className="space-y-4">
-            {(catTab === "all" || catTab === "frozen") &&
-              frozenCategories.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h2 className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0284C7] dark:text-[#38BDF8]">
-                      <Snowflake className="h-3.5 w-3.5" />
-                      Frozen &amp; Dairy
-                    </h2>
-                    <Link
-                      to="/catalog?fulfilment=LOCAL_FROZEN"
-                      className="text-[11px] font-bold text-[#737373] hover:text-[#0284C7]"
-                    >
-                      All →
-                    </Link>
+          <AnimatePresence initial={false} mode="wait">
+            <motion.div
+              key={`${storeMode}-${showAllCats ? "all" : "focus"}`}
+              initial={{ opacity: 0.25, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0.25, y: -4 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="space-y-4"
+            >
+              {(showAllCats || storeMode === "frozen") &&
+                frozenCategories.length > 0 && (
+                  <div className="space-y-2">
+                    {showAllCats && (
+                      <div className="flex items-center justify-between">
+                        <h2 className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0284C7] dark:text-[#38BDF8]">
+                          <Snowflake className="h-3.5 w-3.5" />
+                          Frozen &amp; Dairy (50 km)
+                        </h2>
+                        <Link
+                          to="/catalog?fulfilment=LOCAL_FROZEN"
+                          className="text-[11px] font-bold text-[#737373] hover:text-[#0284C7]"
+                        >
+                          All →
+                        </Link>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-4 gap-x-2.5 gap-y-3 sm:grid-cols-6 lg:grid-cols-7 sm:gap-x-3.5 sm:gap-y-4">
+                      {frozenCategories.map((cat) => (
+                        <CategoryTile key={cat.id} category={cat} />
+                      ))}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8 sm:gap-3">
-                    {frozenCategories.map((cat) => (
-                      <CategoryTile key={cat.id} category={cat} />
-                    ))}
-                  </div>
-                </div>
-              )}
+                )}
 
-            {(catTab === "all" || catTab === "packaging") &&
-              packagingCategories.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h2 className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#8F6B13] dark:text-[#E5B842]">
-                      <Truck className="h-3.5 w-3.5" />
-                      Packaging &amp; Supplies
-                    </h2>
-                    <Link
-                      to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                      className="text-[11px] font-bold text-[#737373] hover:text-[#8F6B13]"
-                    >
-                      All →
-                    </Link>
+              {(showAllCats || storeMode === "packaging") &&
+                packagingCategories.length > 0 && (
+                  <div className="space-y-2">
+                    {showAllCats && (
+                      <div className="flex items-center justify-between">
+                        <h2 className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#8F6B13] dark:text-[#E5B842]">
+                          <Truck className="h-3.5 w-3.5" />
+                          Packaging &amp; Supplies (All-India)
+                        </h2>
+                        <Link
+                          to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                          className="text-[11px] font-bold text-[#737373] hover:text-[#8F6B13]"
+                        >
+                          All →
+                        </Link>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-4 gap-x-2.5 gap-y-3 sm:grid-cols-6 lg:grid-cols-7 sm:gap-x-3.5 sm:gap-y-4">
+                      {packagingCategories.map((cat) => (
+                        <CategoryTile key={cat.id} category={cat} />
+                      ))}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-7 sm:gap-3">
-                    {packagingCategories.map((cat) => (
-                      <CategoryTile key={cat.id} category={cat} />
-                    ))}
-                  </div>
-                </div>
+                )}
+
+              {!showAllCats && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSelectStoreMode(
+                      storeMode === "frozen" ? "packaging" : "frozen",
+                    )
+                  }
+                  className="tap-spring flex w-full items-center justify-between gap-2 rounded-xl border border-black/8 bg-white px-3.5 py-2.5 text-left text-xs shadow-2xs transition hover:border-[#E5B842] dark:border-white/10 dark:bg-[#111827] cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 font-semibold text-[#171717] dark:text-slate-200 min-w-0">
+                    {storeMode === "frozen" ? (
+                      <>
+                        <Truck className="h-3.5 w-3.5 shrink-0 text-[#B98916] dark:text-[#E5B842]" />
+                        <span className="truncate">
+                          Need boxes, cups, sauces or syrups across India?
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Snowflake className="h-3.5 w-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
+                        <span className="truncate">
+                          Need fries, momos, nuggets or cheese within 50 km?
+                        </span>
+                      </>
+                    )}
+                  </span>
+                  <span className="shrink-0 font-extrabold text-[#070A11] dark:text-[#E5B842]">
+                    {storeMode === "frozen"
+                      ? `Switch to Packaging (${packagingCategories.length}) →`
+                      : `Switch to Frozen (${frozenCategories.length}) →`}
+                  </span>
+                </button>
               )}
-          </div>
+            </motion.div>
+          </AnimatePresence>
         )}
       </section>
 
-      {/* Best Sellers — Compact Horizontal Swipe Rail on Mobile, 4-Col on Desktop */}
-      {storeData && storeData.bestSellers.length > 0 && (
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base sm:text-xl font-bold text-[#12141A] dark:text-white">
-              Best Sellers
-            </h2>
-            <Link
-              to="/catalog?tag=best_seller"
-              className="text-xs font-extrabold text-[#12141A] hover:text-[#B98916] dark:text-[#E5B842]"
-            >
-              View All →
-            </Link>
+      {/* Mode-Prioritized Best Sellers */}
+      {loadingHome && !storeData ? (
+        <div className="space-y-6">
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <SkeletonBlock className="h-6 w-48 rounded-md" />
+              <SkeletonBlock className="h-4 w-16 rounded-md" />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <SkeletonBlock key={idx} className="h-[310px] sm:h-[345px] rounded-2xl" />
+              ))}
+            </div>
+          </section>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <SkeletonBlock className="h-[340px] rounded-2xl" />
+            <SkeletonBlock className="h-[340px] rounded-2xl" />
           </div>
-          <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible">
-            {storeData.bestSellers.slice(0, 8).map((item, idx) => (
-              <div
-                key={item.id}
-                className="w-[164px] sm:w-auto shrink-0 snap-start"
+        </div>
+      ) : (
+        storeData &&
+        storeData.bestSellers.length > 0 && (
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base sm:text-xl font-bold text-[#12141A] dark:text-white">
+                {storeMode === "frozen"
+                  ? "Top Frozen Best Sellers"
+                  : "Top Packaging Best Sellers"}
+              </h2>
+              <Link
+                to={`/catalog?tag=best_seller&fulfilment=${storeMode === "frozen" ? "LOCAL_FROZEN" : "NATIONAL_PACKAGING"}`}
+                className="text-xs font-extrabold text-[#12141A] hover:text-[#B98916] dark:text-[#E5B842]"
               >
-                <ProductPreviewCard
-                  item={item}
-                  activeDelivery={activeDelivery}
-                  eager={idx < 4}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
+                View All →
+              </Link>
+            </div>
+            <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible">
+              {[
+                ...storeData.bestSellers.filter(
+                  (i) =>
+                    i.fulfilmentType ===
+                    (storeMode === "frozen"
+                      ? "LOCAL_FROZEN"
+                      : "NATIONAL_PACKAGING"),
+                ),
+                ...storeData.bestSellers.filter(
+                  (i) =>
+                    i.fulfilmentType !==
+                    (storeMode === "frozen"
+                      ? "LOCAL_FROZEN"
+                      : "NATIONAL_PACKAGING"),
+                ),
+              ]
+                .slice(0, 8)
+                .map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="w-[164px] sm:w-auto shrink-0 snap-start"
+                  >
+                    <ProductPreviewCard
+                      item={item}
+                      activeDelivery={activeDelivery}
+                      eager={idx < 4}
+                    />
+                  </div>
+                ))}
+            </div>
+          </section>
+        )
       )}
 
-      {/* Split Frozen vs Packaging Compact Preview Rows */}
+      {/* Mode-Prioritized Previews (Frozen First or Packaging First) */}
       {storeData && (
         <div className="grid gap-4 lg:grid-cols-2 min-w-0">
-          <section
-            id="frozen-section"
-            className="scroll-mt-24 min-w-0 overflow-hidden rounded-2xl border border-[#38BDF8]/30 bg-[#F4FAFE] dark:bg-[#0B1726] p-3.5 sm:p-5 space-y-2.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-lg font-bold text-[#12141A] dark:text-white">
-                <Snowflake className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
-                Frozen Essentials · 50 km
-              </h2>
-              <Link
-                to="/catalog?fulfilment=LOCAL_FROZEN"
-                className="shrink-0 text-xs font-extrabold text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+          {storeMode === "frozen" ? (
+            <>
+              <section
+                id="frozen-section"
+                className="scroll-mt-24 min-w-0 overflow-hidden rounded-2xl border border-[#38BDF8]/30 bg-[#F4FAFE] dark:bg-[#0B1726] p-3.5 sm:p-5 space-y-2.5"
               >
-                All →
-              </Link>
-            </div>
-            <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
-              {storeData.frozenPreviews.slice(0, 5).map((item) => (
-                <div
-                  key={item.id}
-                  className="w-[158px] sm:w-[185px] shrink-0 snap-start"
-                >
-                  <ProductPreviewCard
-                    item={item}
-                    activeDelivery={activeDelivery}
-                  />
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-lg font-bold text-[#12141A] dark:text-white">
+                    <Snowflake className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
+                    Frozen Essentials · 50 km
+                  </h2>
+                  <Link
+                    to="/catalog?fulfilment=LOCAL_FROZEN"
+                    className="shrink-0 text-xs font-extrabold text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+                  >
+                    All →
+                  </Link>
                 </div>
-              ))}
-            </div>
-          </section>
+                <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+                  {storeData.frozenPreviews.slice(0, 6).map((item) => (
+                    <div
+                      key={item.id}
+                      className="w-[158px] sm:w-[185px] shrink-0 snap-start"
+                    >
+                      <ProductPreviewCard
+                        item={item}
+                        activeDelivery={activeDelivery}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
 
-          <section
-            id="packaging-section"
-            className="scroll-mt-24 min-w-0 overflow-hidden rounded-2xl border border-[#E5B842]/35 bg-[#FBF8F0] dark:bg-[#131722] p-3.5 sm:p-5 space-y-2.5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-lg font-bold text-[#12141A] dark:text-white">
-                <Truck className="h-4 w-4 text-[#8F6B13] dark:text-[#E5B842]" />
-                Packaging &amp; Boxes · India
-              </h2>
-              <Link
-                to="/catalog?fulfilment=NATIONAL_PACKAGING"
-                className="shrink-0 text-xs font-extrabold text-[#8F6B13] dark:text-[#E5B842] hover:underline"
+              <section
+                id="packaging-section"
+                className="scroll-mt-24 min-w-0 overflow-hidden rounded-2xl border border-[#E5B842]/35 bg-[#FBF8F0] dark:bg-[#131722] p-3.5 sm:p-5 space-y-2.5"
               >
-                All →
-              </Link>
-            </div>
-            <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
-              {storeData.packagingPreviews.slice(0, 5).map((item) => (
-                <div
-                  key={item.id}
-                  className="w-[158px] sm:w-[185px] shrink-0 snap-start"
-                >
-                  <ProductPreviewCard
-                    item={item}
-                    activeDelivery={activeDelivery}
-                  />
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-lg font-bold text-[#12141A] dark:text-white">
+                    <Truck className="h-4 w-4 text-[#8F6B13] dark:text-[#E5B842]" />
+                    Packaging &amp; Boxes · India
+                  </h2>
+                  <Link
+                    to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                    className="shrink-0 text-xs font-extrabold text-[#8F6B13] dark:text-[#E5B842] hover:underline"
+                  >
+                    All →
+                  </Link>
                 </div>
-              ))}
-            </div>
-          </section>
+                <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+                  {storeData.packagingPreviews.slice(0, 6).map((item) => (
+                    <div
+                      key={item.id}
+                      className="w-[158px] sm:w-[185px] shrink-0 snap-start"
+                    >
+                      <ProductPreviewCard
+                        item={item}
+                        activeDelivery={activeDelivery}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : (
+            <>
+              <section
+                id="packaging-section"
+                className="scroll-mt-24 min-w-0 overflow-hidden rounded-2xl border border-[#E5B842]/35 bg-[#FBF8F0] dark:bg-[#131722] p-3.5 sm:p-5 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-lg font-bold text-[#12141A] dark:text-white">
+                    <Truck className="h-4 w-4 text-[#8F6B13] dark:text-[#E5B842]" />
+                    Packaging &amp; Boxes · India
+                  </h2>
+                  <Link
+                    to="/catalog?fulfilment=NATIONAL_PACKAGING"
+                    className="shrink-0 text-xs font-extrabold text-[#8F6B13] dark:text-[#E5B842] hover:underline"
+                  >
+                    All →
+                  </Link>
+                </div>
+                <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+                  {storeData.packagingPreviews.slice(0, 6).map((item) => (
+                    <div
+                      key={item.id}
+                      className="w-[158px] sm:w-[185px] shrink-0 snap-start"
+                    >
+                      <ProductPreviewCard
+                        item={item}
+                        activeDelivery={activeDelivery}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section
+                id="frozen-section"
+                className="scroll-mt-24 min-w-0 overflow-hidden rounded-2xl border border-[#38BDF8]/30 bg-[#F4FAFE] dark:bg-[#0B1726] p-3.5 sm:p-5 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-lg font-bold text-[#12141A] dark:text-white">
+                    <Snowflake className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
+                    Frozen Essentials · 50 km
+                  </h2>
+                  <Link
+                    to="/catalog?fulfilment=LOCAL_FROZEN"
+                    className="shrink-0 text-xs font-extrabold text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+                  >
+                    All →
+                  </Link>
+                </div>
+                <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+                  {storeData.frozenPreviews.slice(0, 6).map((item) => (
+                    <div
+                      key={item.id}
+                      className="w-[158px] sm:w-[185px] shrink-0 snap-start"
+                    >
+                      <ProductPreviewCard
+                        item={item}
+                        activeDelivery={activeDelivery}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
         </div>
       )}
 

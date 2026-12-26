@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, ChevronRight, Snowflake, Truck } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, ChevronDown, ChevronRight, Snowflake, Truck, X } from "lucide-react";
 import type {
   CatalogAvailabilityFilter,
   CatalogPageResponse,
@@ -47,6 +48,25 @@ export function CatalogPage() {
   const [data, setData] = useState<CatalogPageResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [catPickerOpen, setCatPickerOpen] = useState(false);
+
+  useEffect(() => {
+    const onClose = (event: Event) => {
+      if (catPickerOpen) {
+        event.preventDefault();
+        setCatPickerOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && catPickerOpen) setCatPickerOpen(false);
+    };
+    window.addEventListener("rais:close-overlay", onClose);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("rais:close-overlay", onClose);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [catPickerOpen]);
 
   useEffect(() => {
     if (loadingAuth) return;
@@ -213,24 +233,59 @@ export function CatalogPage() {
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <h1 className="font-display truncate text-lg font-bold text-[#171717] dark:text-white">
-            {categoryMeta ? categoryMeta.name : state.fulfilment === "LOCAL_FROZEN" ? "Frozen Foods" : state.fulfilment === "NATIONAL_PACKAGING" ? "Packaging" : "Catalogue"}
-          </h1>
+          <button
+            type="button"
+            onClick={() => setCatPickerOpen(true)}
+            className="tap-spring inline-flex min-w-0 items-center gap-1 rounded-xl px-1.5 py-0.5 hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+          >
+            <h1 className="font-display truncate text-lg font-bold text-[#171717] dark:text-white">
+              {categoryMeta ? categoryMeta.name : state.fulfilment === "LOCAL_FROZEN" ? "Frozen Foods" : state.fulfilment === "NATIONAL_PACKAGING" ? "Packaging" : "Catalogue"}
+            </h1>
+            <ChevronDown className="h-4 w-4 shrink-0 text-[#737373] dark:text-slate-300" />
+          </button>
         </div>
-        <span
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold ${
-            isFrozenHeader
-              ? "bg-[#F0F9FF] text-[#0284C7] dark:bg-sky-950/60 dark:text-[#38BDF8]"
-              : "bg-[#FBF7EB] text-[#8F6B13] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
-          }`}
-        >
-          {isFrozenHeader ? (
-            <Snowflake className="h-3 w-3" />
-          ) : (
-            <Truck className="h-3 w-3" />
+        <div className="flex shrink-0 items-center gap-1.5">
+          {!categorySlugParam && (
+            <div className="inline-flex rounded-full border border-black/10 bg-white p-0.5 text-[10px] font-bold dark:border-white/15 dark:bg-[#111827]">
+              {(
+                [
+                  { id: "ALL" as const, label: "All" },
+                  { id: "LOCAL_FROZEN" as const, label: "Frozen" },
+                  { id: "NATIONAL_PACKAGING" as const, label: "Boxes" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() =>
+                    updateState({ fulfilment: tab.id, category: "" })
+                  }
+                  className={`rounded-full px-2 py-0.5 transition cursor-pointer ${
+                    state.fulfilment === tab.id
+                      ? "bg-[#070A11] text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11]"
+                      : "text-[#737373] dark:text-slate-300"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           )}
-          {isFrozenHeader ? "50 km" : state.fulfilment === "NATIONAL_PACKAGING" || categoryMeta ? "All India" : "All Zones"}
-        </span>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold ${
+              isFrozenHeader
+                ? "bg-[#F0F9FF] text-[#0284C7] dark:bg-sky-950/60 dark:text-[#38BDF8]"
+                : "bg-[#FBF7EB] text-[#8F6B13] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
+            }`}
+          >
+            {isFrozenHeader ? (
+              <Snowflake className="h-3 w-3" />
+            ) : (
+              <Truck className="h-3 w-3" />
+            )}
+            {isFrozenHeader ? "50 km" : state.fulfilment === "NATIONAL_PACKAGING" || categoryMeta ? "All India" : "All Zones"}
+          </span>
+        </div>
       </div>
 
       {/* Desktop Breadcrumb Header */}
@@ -297,6 +352,106 @@ export function CatalogPage() {
         onUpdateState={updateState}
         onResetAll={resetAll}
       />
+
+      {/* Smooth Category Switcher Bottom Sheet (Mobile & Quick Switch) */}
+      <AnimatePresence>
+        {catPickerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setCatPickerOpen(false)}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[#070A11]/55 backdrop-blur-xs lg:items-center lg:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Change product category"
+          >
+            <motion.div
+              initial={{ y: "100%", opacity: 0.6 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: "100%", opacity: 0.6 }}
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[80vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl lg:rounded-3xl bg-white shadow-2xl dark:bg-[#111827]"
+            >
+              <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-600 lg:hidden" />
+              <div className="flex items-center justify-between border-b border-black/8 px-5 py-3.5 dark:border-white/10">
+                <div>
+                  <h2 className="font-display text-base font-extrabold text-[#070A11] dark:text-white">
+                    Switch Category
+                  </h2>
+                  <p className="text-[11px] text-[#737373] dark:text-slate-400">
+                    Frozen 50 km &amp; Pan-India Packaging departments
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCatPickerOpen(false)}
+                  aria-label="Close category picker"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/5 text-[#171717] dark:bg-white/10 dark:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCatPickerOpen(false);
+                    navigate("/catalog");
+                  }}
+                  className="flex w-full items-center justify-between rounded-2xl border border-black/10 bg-[#F7F7F5] px-4 py-3 text-xs font-extrabold text-[#070A11] dark:border-white/10 dark:bg-white/5 dark:text-white cursor-pointer"
+                >
+                  <span>All Departments (Full Store)</span>
+                  <ChevronRight className="h-4 w-4 opacity-60" />
+                </button>
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  {(data?.facets.categories ?? []).map((cat) => {
+                    const active = categorySlugParam === cat.slug || state.category === cat.slug;
+                    const isFrz = cat.fulfilmentType === "LOCAL_FROZEN";
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setCatPickerOpen(false);
+                          navigate(`/categories/${cat.slug}`);
+                        }}
+                        className={`tap-spring flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition cursor-pointer ${
+                          active
+                            ? "bg-[#070A11] text-[#E5B842] ring-2 ring-[#E5B842]"
+                            : isFrz
+                              ? "bg-[#E6F4FA] text-[#171717] hover:bg-[#D9EEF8] dark:bg-[#0F2438] dark:text-slate-100"
+                              : "bg-[#F6EFE0] text-[#171717] hover:bg-[#EFE3CA] dark:bg-[#231F16] dark:text-slate-100"
+                        }`}
+                      >
+                        <div className="h-12 w-12 overflow-hidden rounded-xl bg-white p-1">
+                          <img
+                            src={
+                              cat.imageUrl ||
+                              (isFrz
+                                ? "/assets/placeholders/frozen-coldchain-view.svg"
+                                : "/assets/placeholders/packaging-spec-view.svg")
+                            }
+                            alt=""
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                        <span className="line-clamp-2 text-[10.5px] font-bold leading-tight">
+                          {cat.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
