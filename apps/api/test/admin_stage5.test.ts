@@ -395,4 +395,111 @@ describe("Stage 5 Admin API endpoints & RBAC", () => {
       ),
     ).toBe(true);
   });
+
+  it("reads & updates storefront Best Sellers / Deal of the Day settings with RBAC & audit logging", async () => {
+    let savedSettings = {
+      show_best_sellers: 1,
+      best_sellers_title: "Best Sellers",
+      show_deal_of_the_day: 1,
+      deal_of_day_title: "Deal of the Day",
+      deal_of_day_subtitle: "Special trade & kitchen pack offers on fast-moving SKUs",
+      deal_of_day_badge: "DEAL OF THE DAY",
+      deal_of_day_valid_until: null as string | null,
+      updated_at: "2026-12-26T10:00:00Z",
+    };
+    const loggedActions: string[] = [];
+
+    const db = {
+      prepare(sql: string) {
+        const stmt = (args: unknown[] = []) => ({
+          bind(...bound: unknown[]) {
+            return stmt(bound);
+          },
+          async first<T>() {
+            if (sql.includes("FROM sessions s")) {
+              return {
+                session_id: "ses_admin_1",
+                expires_at: "2099-01-01T00:00:00.000Z",
+                user_id: "usr_admin_1",
+                email: "admin@raisagencies.local",
+                phone: "9347453135",
+                role: "ADMIN",
+                account_type: "RETAIL",
+                status: "ACTIVE",
+                full_name: "RAIS Admin",
+                preferred_language: "en",
+                admin_role: "SUPER_ADMIN",
+                admin_is_active: 1,
+              } as T;
+            }
+            if (sql.includes("FROM storefront_settings")) {
+              return savedSettings as T;
+            }
+            return null;
+          },
+          async all<T>() {
+            return { results: [] as T[], success: true, meta: {} as D1Meta };
+          },
+          async run() {
+            if (sql.includes("INSERT INTO storefront_settings")) {
+              savedSettings = {
+                show_best_sellers: Number(args[0]),
+                best_sellers_title: String(args[1]),
+                show_deal_of_the_day: Number(args[2]),
+                deal_of_day_title: String(args[3]),
+                deal_of_day_subtitle: String(args[4]),
+                deal_of_day_badge: String(args[5]),
+                deal_of_day_valid_until: args[6] ? String(args[6]) : null,
+                updated_at: "2026-12-26T15:00:00Z",
+              };
+            }
+            if (sql.includes("INSERT INTO audit_logs")) {
+              loggedActions.push(String(args[3] ?? ""));
+            }
+            return { success: true, meta: { changes: 1 } as D1Meta };
+          },
+        });
+        return stmt();
+      },
+    } as unknown as D1Database;
+
+    const getRes = await app.fetch(
+      new Request("http://localhost/api/v1/admin/storefront-settings", {
+        headers: authHeaders,
+      }),
+      { DB: db },
+    );
+    expect(getRes.status).toBe(200);
+    const getJson = (await getRes.json()) as any;
+    expect(getJson.data.showBestSellers).toBe(true);
+    expect(getJson.data.showDealOfTheDay).toBe(true);
+
+    const putRes = await app.fetch(
+      new Request("http://localhost/api/v1/admin/storefront-settings", {
+        method: "PUT",
+        headers: authHeaders,
+        body: JSON.stringify({
+          showBestSellers: false,
+          bestSellersTitle: "Top Movers",
+          showDealOfTheDay: true,
+          dealOfDayTitle: "Saturday Cold-Chain Steal",
+          dealOfDaySubtitle: "Valid on stocked 1kg nuggets & boxes",
+          dealOfDayBadge: "TODAY DEAL",
+          dealOfDayValidUntil: "Until 8 PM",
+        }),
+      }),
+      { DB: db },
+    );
+    expect(putRes.status).toBe(200);
+    const putJson = (await putRes.json()) as any;
+    expect(putJson.data).toMatchObject({
+      showBestSellers: false,
+      bestSellersTitle: "Top Movers",
+      showDealOfTheDay: true,
+      dealOfDayTitle: "Saturday Cold-Chain Steal",
+      dealOfDayBadge: "TODAY DEAL",
+      dealOfDayValidUntil: "Until 8 PM",
+    });
+    expect(loggedActions).toContain("STOREFRONT_SETTINGS_UPDATED");
+  });
 });

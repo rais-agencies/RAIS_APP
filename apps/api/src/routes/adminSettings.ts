@@ -9,6 +9,11 @@ import {
 import { getClientIpHash, recordAuditLog } from "../lib/audit";
 import { generateId } from "../lib/crypto";
 import { deriveFallbackCustomerCode } from "../services/billing";
+import {
+  getStorefrontSettings,
+  purgeStorefrontHomeCache,
+  updateStorefrontSettings,
+} from "../services/merchandising";
 import { listUserOrders } from "../services/orders";
 import type { AppEnv } from "../types";
 
@@ -493,4 +498,60 @@ adminSettingsRoutes.post("/delivery/pincodes", async (c) => {
   });
 
   return c.json({ ok: true, data: { pincode: d.pincode } }, 201);
+});
+
+// --- Homepage Merchandising Settings (Best Sellers & Deal of the Day) ---
+adminSettingsRoutes.get("/storefront-settings", async (c) => {
+  const settings = await getStorefrontSettings(c.env.DB);
+  return c.json({ ok: true, data: settings });
+});
+
+const storefrontSettingsSchema = z.object({
+  showBestSellers: z.boolean(),
+  bestSellersTitle: z.string().trim().min(2).max(80),
+  showDealOfTheDay: z.boolean(),
+  dealOfDayTitle: z.string().trim().min(2).max(80),
+  dealOfDaySubtitle: z.string().trim().max(160).default(""),
+  dealOfDayBadge: z.string().trim().min(2).max(36),
+  dealOfDayValidUntil: z.string().trim().max(60).nullable().optional(),
+});
+
+adminSettingsRoutes.put("/storefront-settings", async (c) => {
+  const auth = c.get("auth")!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = storefrontSettingsSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json(
+      {
+        ok: false,
+        error:
+          parsed.error.issues[0]?.message ?? "Invalid storefront section settings",
+      },
+      400,
+    );
+  }
+
+  const updated = await updateStorefrontSettings(c.env.DB, {
+    showBestSellers: parsed.data.showBestSellers,
+    bestSellersTitle: parsed.data.bestSellersTitle,
+    showDealOfTheDay: parsed.data.showDealOfTheDay,
+    dealOfDayTitle: parsed.data.dealOfDayTitle,
+    dealOfDaySubtitle: parsed.data.dealOfDaySubtitle,
+    dealOfDayBadge: parsed.data.dealOfDayBadge,
+    dealOfDayValidUntil: parsed.data.dealOfDayValidUntil?.trim() || null,
+  });
+
+  await recordAuditLog(c.env.DB, {
+    actorUserId: auth.user.id,
+    actorRole: auth.user.role,
+    action: "STOREFRONT_SETTINGS_UPDATED",
+    entityType: "storefront_settings",
+    entityId: "1",
+    after: updated,
+    ipHash: await getClientIpHash(c.req.raw),
+  });
+
+  await purgeStorefrontHomeCache(c.req.url);
+
+  return c.json({ ok: true, data: updated });
 });

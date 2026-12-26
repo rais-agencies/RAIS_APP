@@ -145,6 +145,10 @@ app.use("/api/v1/*", async (c, next) => {
     edgeCache = null;
   }
 
+  const edgeCacheHeader = path.startsWith("/api/v1/storefront/")
+    ? "public, max-age=15, s-maxage=15, stale-while-revalidate=30"
+    : "public, max-age=30, s-maxage=120, stale-while-revalidate=300";
+
   const cacheKey = new Request(c.req.url, { method: "GET" });
   if (edgeCache) {
     try {
@@ -152,7 +156,7 @@ app.use("/api/v1/*", async (c, next) => {
       if (hit) {
         const headers = new Headers(hit.headers);
         headers.set("X-Edge-Cache", "HIT");
-        headers.set("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=300");
+        headers.set("Cache-Control", edgeCacheHeader);
         headers.set("Vary", "Cookie, Authorization");
         return new Response(hit.body, {
           status: hit.status,
@@ -168,7 +172,7 @@ app.use("/api/v1/*", async (c, next) => {
   await next();
 
   if (c.res.status === 200 && c.get("auth") === null) {
-    c.header("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=300");
+    c.header("Cache-Control", edgeCacheHeader);
     c.header("Vary", "Cookie, Authorization");
     c.header("X-Edge-Cache", "MISS");
     if (edgeCache) {
@@ -176,7 +180,12 @@ app.use("/api/v1/*", async (c, next) => {
         const cacheHeaders = new Headers(c.res.headers);
         cacheHeaders.delete("Vary");
         cacheHeaders.delete("Set-Cookie");
-        cacheHeaders.set("Cache-Control", "public, max-age=30, s-maxage=120");
+        cacheHeaders.set(
+          "Cache-Control",
+          path.startsWith("/api/v1/storefront/")
+            ? "public, max-age=15, s-maxage=15"
+            : "public, max-age=30, s-maxage=120",
+        );
         const toCache = new Response(c.res.clone().body, {
           status: c.res.status,
           headers: cacheHeaders,
@@ -386,7 +395,14 @@ const catalogQuerySchema = z.object({
   category: z.string().max(80).optional(),
   brand: z.string().max(80).optional(),
   tag: z
-    .enum(["all", "featured", "best_seller", "new_arrival", "offers"])
+    .enum([
+      "all",
+      "featured",
+      "best_seller",
+      "deal_of_day",
+      "new_arrival",
+      "offers",
+    ])
     .optional(),
   availability: z.enum(["all", "in_stock", "priced_only"]).optional(),
   minPrice: z.coerce.number().min(0).optional(),

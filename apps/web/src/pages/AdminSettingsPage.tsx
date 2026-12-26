@@ -19,6 +19,7 @@ import {
 } from "@rais/shared";
 import { AdminBillStudioSection } from "../components/AdminBillStudioSection";
 import { AdminLayout } from "../components/AdminLayout";
+import { AdminStorefrontSettingsSection } from "../components/AdminStorefrontSettingsSection";
 import { useAuth } from "../context/AuthContext";
 import {
   fetchAdminAuditLogs,
@@ -335,6 +336,9 @@ export function AdminSettingsPage() {
         </div>
       ) : (
         <div className="space-y-6">
+          {/* Homepage Merchandising Controls (Best Sellers & Deal of the Day) */}
+          <AdminStorefrontSettingsSection />
+
           {/* Bill Studio Customizer & Live Branded Preview */}
           <AdminBillStudioSection />
 

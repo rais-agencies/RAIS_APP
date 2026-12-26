@@ -186,6 +186,7 @@ export function CatalogExplorer({
               { key: "all", label: "All" },
               { key: "featured", label: "Featured" },
               { key: "best_seller", label: "Best Sellers" },
+              { key: "deal_of_day", label: "Deal of the Day" },
               { key: "offers", label: "Pack Deals" },
               { key: "new_arrival", label: "New Arrivals" },
             ] as const

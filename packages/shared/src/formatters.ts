@@ -84,6 +84,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   COUPON_TOGGLED: "Coupon Status Toggled",
   ACCOUNT_DELETION_REQUESTED: "Account Deletion Requested",
   BILL_SETTINGS_UPDATED: "Bill Template & Brand Settings Updated",
+  STOREFRONT_SETTINGS_UPDATED: "Homepage Best Sellers & Deal Settings Updated",
   CUSTOMER_LEDGER_ENTRY_RECORDED: "Customer Khata Ledger Updated",
   CUSTOMER_CODE_UPDATED: "Customer Account Code Updated",
 };

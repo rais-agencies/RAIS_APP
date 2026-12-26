@@ -14,6 +14,7 @@ import type {
   WholesaleBulkSlab,
 } from "@rais/shared";
 import { checkDeliveryByPincode, getDeliverySettings } from "./delivery";
+import { getStorefrontSettings } from "./merchandising";
 
 export interface ViewerPricingContext {
   wholesaleApproved: boolean;
@@ -74,6 +75,7 @@ interface ProductRow {
   is_sample_placeholder: number;
   is_featured: number;
   is_best_seller: number;
+  is_deal_of_day?: number;
   is_new_arrival: number;
   is_temporarily_unavailable: number;
   retail_price_paise: number | null;
@@ -167,7 +169,7 @@ function getProductSelectAndJoins(viewer: ViewerPricingContext): {
     p.short_description, p.description, p.specifications_json,
     p.pack_size, p.unit, p.weight_grams, p.min_order_qty, p.carton_quantity,
     p.variant_group_id, p.variant_label, p.hsn_code, p.gst_rate_bps,
-    p.is_sample_placeholder, p.is_featured, p.is_best_seller, p.is_new_arrival,
+    p.is_sample_placeholder, p.is_featured, p.is_best_seller, p.is_deal_of_day, p.is_new_arrival,
     p.is_temporarily_unavailable,
     pi.image_url, pi.is_placeholder,
     pp.unit_price_paise AS retail_price_paise,
@@ -264,6 +266,7 @@ function mapProductRow(
     isSampleListing: row.is_sample_placeholder === 1,
     isFeatured: row.is_featured === 1,
     isBestSeller: row.is_best_seller === 1,
+    isDealOfDay: row.is_deal_of_day === 1,
     isNewArrival: row.is_new_arrival === 1,
     isTemporarilyUnavailable: row.is_temporarily_unavailable === 1,
     pricingStatus: hasRetailPrice ? "CONFIGURED" : "PENDING_ADMIN_ENTRY",
@@ -318,6 +321,8 @@ function buildCatalogFilterSql(filters: CatalogQueryParams): {
     conditions.push("p.is_featured = 1");
   } else if (filters.tag === "best_seller") {
     conditions.push("p.is_best_seller = 1");
+  } else if (filters.tag === "deal_of_day") {
+    conditions.push("p.is_deal_of_day = 1");
   } else if (filters.tag === "new_arrival") {
     conditions.push("p.is_new_arrival = 1");
   } else if (filters.tag === "offers") {
@@ -978,7 +983,10 @@ export async function getStorefrontHome(
   db: D1Database,
   viewer: ViewerPricingContext = PUBLIC_RETAIL_VIEWER,
 ): Promise<StorefrontHomeResponse> {
-  const settings = await getDeliverySettings(db);
+  const [settings, merchandising] = await Promise.all([
+    getDeliverySettings(db),
+    getStorefrontSettings(db),
+  ]);
 
   const [
     categories,
@@ -986,6 +994,7 @@ export async function getStorefrontHome(
     packagingPreviews,
     frozenPreviews,
     bestSellers,
+    dealOfTheDay,
     newArrivals,
     specialOffers,
     countsRow,
@@ -998,7 +1007,12 @@ export async function getStorefrontHome(
       viewer,
     ),
     queryCatalogPreview(db, { fulfilment: "LOCAL_FROZEN", limit: 8 }, viewer),
-    queryCatalogPreview(db, { tag: "best_seller", limit: 4 }, viewer),
+    merchandising.showBestSellers
+      ? queryCatalogPreview(db, { tag: "best_seller", limit: 12 }, viewer)
+      : Promise.resolve([]),
+    merchandising.showDealOfTheDay
+      ? queryCatalogPreview(db, { tag: "deal_of_day", limit: 8 }, viewer)
+      : Promise.resolve([]),
     queryCatalogPreview(db, { tag: "new_arrival", limit: 4 }, viewer),
     queryCatalogPreview(db, { tag: "offers", limit: 4 }, viewer),
     db
@@ -1026,10 +1040,12 @@ export async function getStorefrontHome(
       frozenRadiusKm: settings.frozen_radius_km,
       frozenTemporarilyPaused: settings.frozen_temporarily_paused === 1,
     },
+    merchandising,
     categories,
     packagingPreviews,
     frozenPreviews,
     bestSellers,
+    dealOfTheDay,
     newArrivals,
     specialOffers,
     brands,

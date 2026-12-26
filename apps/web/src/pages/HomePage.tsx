@@ -3,9 +3,11 @@ import { Link } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  Award,
   Building2,
   ChevronRight,
   Clock,
+  Flame,
   Grid2x2,
   MapPin,
   RefreshCw,
@@ -54,7 +56,7 @@ const MODE_PROMO_BANNERS: Record<"frozen" | "packaging", PromoBannerSlide[]> = {
       subtitle: "Amul, McCain & Hup Hup 2.5 kg foodservice bags",
       ctaLabel: "Shop Fries",
       to: "/categories/french-fries",
-      image: "/assets/products/amul_french_fries_9mm.jpg",
+      image: "/assets/products/amul_french_fries_9mm_studio.webp",
       gradientClass: "from-[#0A192F] via-[#102642] to-[#0C1F38]",
       pillClass: "bg-[#38BDF8] text-[#070A11]",
     },
@@ -277,6 +279,35 @@ export function HomePage() {
   }, [storeData]);
 
   const activePromoSlides = MODE_PROMO_BANNERS[storeMode];
+
+  const sortByActiveMode = <T extends { fulfilmentType: string }>(list: T[]) => {
+    const activeFulfilment =
+      storeMode === "frozen" ? "LOCAL_FROZEN" : "NATIONAL_PACKAGING";
+    return [
+      ...list.filter((i) => i.fulfilmentType === activeFulfilment),
+      ...list.filter((i) => i.fulfilmentType !== activeFulfilment),
+    ];
+  };
+
+  const merchandising = storeData?.merchandising;
+  const showDealOfTheDay = merchandising?.showDealOfTheDay ?? true;
+  const dealOfDayTitle = merchandising?.dealOfDayTitle || "Deal of the Day";
+  const dealOfDaySubtitle =
+    merchandising?.dealOfDaySubtitle ||
+    "Special trade & kitchen pack offers on fast-moving SKUs";
+  const dealOfDayBadge = merchandising?.dealOfDayBadge || "DEAL OF THE DAY";
+  const dealOfDayValidUntil = merchandising?.dealOfDayValidUntil ?? null;
+  const orderedDealItems = sortByActiveMode(storeData?.dealOfTheDay ?? []).slice(
+    0,
+    8,
+  );
+
+  const showBestSellers = merchandising?.showBestSellers ?? true;
+  const bestSellersTitle = merchandising?.bestSellersTitle || "Best Sellers";
+  const orderedBestSellers = sortByActiveMode(storeData?.bestSellers ?? []).slice(
+    0,
+    8,
+  );
 
   return (
     <div className="mx-auto max-w-7xl min-w-0 space-y-5 sm:space-y-7 px-3 sm:px-6 pt-2.5 sm:pt-5">
@@ -666,9 +697,10 @@ export function HomePage() {
         )}
       </section>
 
-      {/* Mode-Prioritized Best Sellers */}
+      {/* 1. Deal of the Day + Best Sellers (Admin-Toggleable Sections) */}
       {loadingHome && !storeData ? (
         <div className="space-y-6">
+          <SkeletonBlock className="h-[360px] rounded-2xl" />
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <SkeletonBlock className="h-6 w-48 rounded-md" />
@@ -686,41 +718,48 @@ export function HomePage() {
           </div>
         </div>
       ) : (
-        storeData &&
-        storeData.bestSellers.length > 0 && (
-          <section className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-base sm:text-xl font-bold text-[#12141A] dark:text-white">
-                {storeMode === "frozen"
-                  ? "Top Frozen Best Sellers"
-                  : "Top Packaging Best Sellers"}
-              </h2>
-              <Link
-                to={`/catalog?tag=best_seller&fulfilment=${storeMode === "frozen" ? "LOCAL_FROZEN" : "NATIONAL_PACKAGING"}`}
-                className="text-xs font-extrabold text-[#12141A] hover:text-[#B98916] dark:text-[#E5B842]"
-              >
-                View All →
-              </Link>
-            </div>
-            <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible">
-              {[
-                ...storeData.bestSellers.filter(
-                  (i) =>
-                    i.fulfilmentType ===
-                    (storeMode === "frozen"
-                      ? "LOCAL_FROZEN"
-                      : "NATIONAL_PACKAGING"),
-                ),
-                ...storeData.bestSellers.filter(
-                  (i) =>
-                    i.fulfilmentType !==
-                    (storeMode === "frozen"
-                      ? "LOCAL_FROZEN"
-                      : "NATIONAL_PACKAGING"),
-                ),
-              ]
-                .slice(0, 8)
-                .map((item, idx) => (
+        <>
+          {/* Section A: Deal of the Day */}
+          {storeData && showDealOfTheDay && orderedDealItems.length > 0 && (
+            <section
+              aria-label="Deal of the Day"
+              className="overflow-hidden rounded-2xl border border-[#E5B842]/45 bg-[#070A11] p-3.5 sm:p-5 shadow-sm space-y-3"
+            >
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E5B842] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#070A11]">
+                      <Flame className="h-3 w-3 shrink-0" />
+                      {dealOfDayBadge}
+                    </span>
+                    {dealOfDayValidUntil && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-slate-200">
+                        <Clock className="h-3 w-3 text-[#38BDF8]" />
+                        {dealOfDayValidUntil}
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="font-display text-base sm:text-xl font-extrabold text-white">
+                    {dealOfDayTitle}
+                  </h2>
+                  {dealOfDaySubtitle && (
+                    <p className="text-[11px] sm:text-xs text-slate-300 line-clamp-1">
+                      {dealOfDaySubtitle}
+                    </p>
+                  )}
+                </div>
+
+                <Link
+                  to="/catalog?tag=deal_of_day"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-extrabold text-[#E5B842] hover:bg-white/15 transition"
+                >
+                  <span>All Deals</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible">
+                {orderedDealItems.map((item, idx) => (
                   <div
                     key={item.id}
                     className="w-[164px] sm:w-auto shrink-0 snap-start"
@@ -732,9 +771,55 @@ export function HomePage() {
                     />
                   </div>
                 ))}
-            </div>
-          </section>
-        )
+              </div>
+            </section>
+          )}
+
+          {/* Section B: Best Sellers */}
+          {storeData && showBestSellers && orderedBestSellers.length > 0 && (
+            <section aria-label="Best Sellers" className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Award className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-[#B98916] dark:text-[#E5B842]" />
+                  <h2 className="font-display text-base sm:text-xl font-bold text-[#12141A] dark:text-white truncate">
+                    {bestSellersTitle}
+                  </h2>
+                  <span
+                    className={`hidden sm:inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      storeMode === "frozen"
+                        ? "bg-[#E6F4FA] text-[#0284C7] dark:bg-sky-500/15 dark:text-[#38BDF8]"
+                        : "bg-[#F6EFE0] text-[#8F6B13] dark:bg-amber-500/15 dark:text-[#E5B842]"
+                    }`}
+                  >
+                    {storeMode === "frozen"
+                      ? "Frozen First"
+                      : "Packaging First"}
+                  </span>
+                </div>
+                <Link
+                  to={`/catalog?tag=best_seller&fulfilment=${storeMode === "frozen" ? "LOCAL_FROZEN" : "NATIONAL_PACKAGING"}`}
+                  className="shrink-0 text-xs font-extrabold text-[#12141A] hover:text-[#B98916] dark:text-[#E5B842]"
+                >
+                  View All →
+                </Link>
+              </div>
+              <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-visible">
+                {orderedBestSellers.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="w-[164px] sm:w-auto shrink-0 snap-start"
+                  >
+                    <ProductPreviewCard
+                      item={item}
+                      activeDelivery={activeDelivery}
+                      eager={idx < 4}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       )}
 
       {/* Mode-Prioritized Previews (Frozen First or Packaging First) */}

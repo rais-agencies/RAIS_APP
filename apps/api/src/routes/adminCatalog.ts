@@ -4,6 +4,7 @@ import { FULFILMENT_TYPES, type AdminProductRecord } from "@rais/shared";
 import { getClientIpHash, recordAuditLog } from "../lib/audit";
 import { buildCsvDocument, parseCsvRecords } from "../lib/csv";
 import { generateId } from "../lib/crypto";
+import { purgeStorefrontHomeCache } from "../services/merchandising";
 import type { AppEnv } from "../types";
 
 export const adminCatalogRoutes = new Hono<AppEnv>();
@@ -21,6 +22,7 @@ adminCatalogRoutes.get("/products", async (c) => {
   const q = c.req.query("q")?.trim() ?? "";
   const fulfilment = c.req.query("fulfilment");
   const status = c.req.query("status");
+  const tag = c.req.query("tag");
 
   const conditions: string[] = [];
   const bindings: (string | number)[] = [];
@@ -38,6 +40,13 @@ adminCatalogRoutes.get("/products", async (c) => {
     conditions.push("p.is_active = 1");
   } else if (status === "inactive") {
     conditions.push("p.is_active = 0");
+  }
+  if (tag === "deal_of_day") {
+    conditions.push("p.is_deal_of_day = 1");
+  } else if (tag === "best_seller") {
+    conditions.push("p.is_best_seller = 1");
+  } else if (tag === "featured") {
+    conditions.push("p.is_featured = 1");
   }
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -115,6 +124,7 @@ adminCatalogRoutes.get("/products", async (c) => {
     minOrderQty: r.min_order_qty,
     isFeatured: r.is_featured === 1,
     isBestSeller: r.is_best_seller === 1,
+    isDealOfDay: r.is_deal_of_day === 1,
     isNewArrival: r.is_new_arrival === 1,
     isTemporarilyUnavailable: r.is_temporarily_unavailable === 1,
     isActive: r.is_active === 1,
@@ -152,6 +162,7 @@ const productUpsertSchema = z.object({
   minOrderQty: z.coerce.number().int().min(1).default(1),
   isFeatured: z.boolean().default(false),
   isBestSeller: z.boolean().default(false),
+  isDealOfDay: z.boolean().default(false),
   isNewArrival: z.boolean().default(false),
   isTemporarilyUnavailable: z.boolean().default(false),
   isActive: z.boolean().default(true),
@@ -242,9 +253,9 @@ adminCatalogRoutes.post("/products", async (c) => {
         id, sku, name, slug, category_id, brand_id, fulfilment_type,
         short_description, description, specifications_json,
         pack_size, unit, weight_grams, carton_quantity, min_order_qty,
-        is_featured, is_best_seller, is_new_arrival,
+        is_featured, is_best_seller, is_deal_of_day, is_new_arrival,
         is_temporarily_unavailable, is_active, is_sample_placeholder
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       productId,
       d.sku,
@@ -263,6 +274,7 @@ adminCatalogRoutes.post("/products", async (c) => {
       d.minOrderQty,
       d.isFeatured ? 1 : 0,
       d.isBestSeller ? 1 : 0,
+      d.isDealOfDay ? 1 : 0,
       d.isNewArrival ? 1 : 0,
       d.isTemporarilyUnavailable ? 1 : 0,
       d.isActive ? 1 : 0,
@@ -331,9 +343,13 @@ adminCatalogRoutes.post("/products", async (c) => {
       retailPriceInr: d.retailPriceInr,
       wholesalePriceInr: d.wholesalePriceInr,
       stockQty: d.stockQty,
+      isBestSeller: d.isBestSeller,
+      isDealOfDay: d.isDealOfDay,
     },
     ipHash,
   });
+
+  await purgeStorefrontHomeCache(c.req.url);
 
   return c.json({ ok: true, data: { id: productId, slug } }, 201);
 });
@@ -372,7 +388,7 @@ adminCatalogRoutes.put("/products/:id", async (c) => {
         sku = ?, name = ?, category_id = ?, brand_id = ?, fulfilment_type = ?,
         short_description = ?, description = ?, specifications_json = ?,
         pack_size = ?, unit = ?, weight_grams = ?, carton_quantity = ?, min_order_qty = ?,
-        is_featured = ?, is_best_seller = ?, is_new_arrival = ?,
+        is_featured = ?, is_best_seller = ?, is_deal_of_day = ?, is_new_arrival = ?,
         is_temporarily_unavailable = ?, is_active = ?, is_sample_placeholder = ?,
         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`,
@@ -392,6 +408,7 @@ adminCatalogRoutes.put("/products/:id", async (c) => {
       d.minOrderQty,
       d.isFeatured ? 1 : 0,
       d.isBestSeller ? 1 : 0,
+      d.isDealOfDay ? 1 : 0,
       d.isNewArrival ? 1 : 0,
       d.isTemporarilyUnavailable ? 1 : 0,
       d.isActive ? 1 : 0,
@@ -460,20 +477,28 @@ adminCatalogRoutes.put("/products/:id", async (c) => {
       stockQty: d.stockQty,
       isActive: d.isActive,
       isTemporarilyUnavailable: d.isTemporarilyUnavailable,
+      isBestSeller: d.isBestSeller,
+      isDealOfDay: d.isDealOfDay,
     },
     ipHash,
   });
 
+  await purgeStorefrontHomeCache(c.req.url);
+
   return c.json({ ok: true, data: { id: productId, updated: true } });
 });
 
-// Quick inline price/stock/availability patch endpoint
+// Quick inline price/stock/availability/merchandising patch endpoint
 const quickPatchSchema = z.object({
   retailPriceInr: z.coerce.number().min(0).nullable().optional(),
+  retailPromoInr: z.coerce.number().min(0).nullable().optional(),
   wholesalePriceInr: z.coerce.number().min(0).nullable().optional(),
   stockQty: z.coerce.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
   isTemporarilyUnavailable: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  isBestSeller: z.boolean().optional(),
+  isDealOfDay: z.boolean().optional(),
 });
 
 adminCatalogRoutes.patch("/products/:id/quick", async (c) => {
@@ -486,7 +511,8 @@ adminCatalogRoutes.patch("/products/:id/quick", async (c) => {
   }
 
   const existing = await c.env.DB.prepare(
-    `SELECT id, sku, is_active, is_temporarily_unavailable FROM products WHERE id = ? LIMIT 1`,
+    `SELECT id, sku, is_active, is_temporarily_unavailable, is_featured, is_best_seller, is_deal_of_day
+     FROM products WHERE id = ? LIMIT 1`,
   )
     .bind(productId)
     .first<{
@@ -494,6 +520,9 @@ adminCatalogRoutes.patch("/products/:id/quick", async (c) => {
       sku: string;
       is_active: number;
       is_temporarily_unavailable: number;
+      is_featured?: number;
+      is_best_seller?: number;
+      is_deal_of_day?: number;
     }>();
 
   if (!existing) {
@@ -503,12 +532,21 @@ adminCatalogRoutes.patch("/products/:id/quick", async (c) => {
   const d = parsed.data;
   const stmts: D1PreparedStatement[] = [];
 
-  if (d.isActive !== undefined || d.isTemporarilyUnavailable !== undefined) {
+  if (
+    d.isActive !== undefined ||
+    d.isTemporarilyUnavailable !== undefined ||
+    d.isFeatured !== undefined ||
+    d.isBestSeller !== undefined ||
+    d.isDealOfDay !== undefined
+  ) {
     stmts.push(
       c.env.DB.prepare(
         `UPDATE products SET
           is_active = ?,
           is_temporarily_unavailable = ?,
+          is_featured = ?,
+          is_best_seller = ?,
+          is_deal_of_day = ?,
           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
          WHERE id = ?`,
       ).bind(
@@ -518,6 +556,9 @@ adminCatalogRoutes.patch("/products/:id/quick", async (c) => {
             ? 1
             : 0
           : existing.is_temporarily_unavailable,
+        d.isFeatured !== undefined ? (d.isFeatured ? 1 : 0) : (existing.is_featured ?? 0),
+        d.isBestSeller !== undefined ? (d.isBestSeller ? 1 : 0) : (existing.is_best_seller ?? 0),
+        d.isDealOfDay !== undefined ? (d.isDealOfDay ? 1 : 0) : (existing.is_deal_of_day ?? 0),
         productId,
       ),
     );
@@ -535,14 +576,36 @@ adminCatalogRoutes.patch("/products/:id/quick", async (c) => {
     );
   }
 
-  if (d.retailPriceInr !== undefined) {
+  if (d.retailPriceInr !== undefined || d.retailPromoInr !== undefined) {
+    const existingRetail = await c.env.DB.prepare(
+      `SELECT unit_price_paise, promo_price_paise
+       FROM product_prices
+       WHERE product_id = ? AND customer_tier = 'RETAIL' AND customer_user_id IS NULL AND min_qty = 1 AND is_active = 1
+       LIMIT 1`,
+    )
+      .bind(productId)
+      .first<{ unit_price_paise: number; promo_price_paise: number | null }>();
+
+    const nextRetailInr =
+      d.retailPriceInr !== undefined
+        ? d.retailPriceInr
+        : existingRetail?.unit_price_paise
+          ? existingRetail.unit_price_paise / 100
+          : null;
+    const nextPromoInr =
+      d.retailPromoInr !== undefined
+        ? d.retailPromoInr
+        : existingRetail?.promo_price_paise
+          ? existingRetail.promo_price_paise / 100
+          : null;
+
     stmts.push(
       ...(await upsertTierPrice(
         c.env.DB,
         productId,
         "RETAIL",
-        d.retailPriceInr,
-        null,
+        nextRetailInr,
+        nextPromoInr,
       )),
     );
   }
@@ -572,6 +635,8 @@ adminCatalogRoutes.patch("/products/:id/quick", async (c) => {
     after: d,
     ipHash: await getClientIpHash(c.req.raw),
   });
+
+  await purgeStorefrontHomeCache(c.req.url);
 
   return c.json({ ok: true, data: { id: productId, updated: true } });
 });

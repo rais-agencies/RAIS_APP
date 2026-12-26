@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getProductDetailBySlug, queryCatalogPage } from "../src/services/catalog";
+import {
+  getProductDetailBySlug,
+  getStorefrontHome,
+  queryCatalogPage,
+} from "../src/services/catalog";
 
 function createCatalogMockD1() {
   const executedSqls: string[] = [];
@@ -262,5 +266,68 @@ describe("Stage 2 catalog queries & wholesale isolation", () => {
       { minQty: 1, unitPricePaise: 20500, promoPricePaise: null },
       { minQty: 5, unitPricePaise: 19900, promoPricePaise: null },
     ]);
+  });
+
+  it("filters deal_of_day tag cleanly and honors show_best_sellers / show_deal_of_the_day in getStorefrontHome", async () => {
+    const { db: baseDb, executedSqls } = createCatalogMockD1();
+    await queryCatalogPage(baseDb, { tag: "deal_of_day", page: 1, limit: 8 });
+    expect(executedSqls.some((s) => s.includes("p.is_deal_of_day = 1"))).toBe(true);
+
+    const homeQueries: string[] = [];
+    const customHomeDb = {
+      prepare(sql: string) {
+        homeQueries.push(sql);
+        const stmt = {
+          bind() {
+            return stmt;
+          },
+          async first<T>() {
+            if (sql.includes("FROM delivery_settings")) {
+              return {
+                origin_name: "RAIS Agencies",
+                origin_address: "Rayachoty",
+                origin_pincode: "516269",
+                frozen_radius_km: 50,
+                frozen_temporarily_paused: 0,
+              } as T;
+            }
+            if (sql.includes("FROM storefront_settings")) {
+              return {
+                show_best_sellers: 0,
+                best_sellers_title: "Top Movers",
+                show_deal_of_the_day: 1,
+                deal_of_day_title: "Flash Trade Deal",
+                deal_of_day_subtitle: "Fresh margin cuts",
+                deal_of_day_badge: "TODAY ONLY",
+                deal_of_day_valid_until: "Today 9 PM",
+                updated_at: "2026-12-26T10:00:00Z",
+              } as T;
+            }
+            return {
+              verified_pincodes: 23,
+              configured_products: 100,
+              sample_previews: 0,
+            } as T;
+          },
+          async all<T>() {
+            return { results: [] as T[], success: true, meta: {} as D1Meta };
+          },
+        };
+        return stmt as unknown as D1PreparedStatement;
+      },
+    } as unknown as D1Database;
+
+    const home = await getStorefrontHome(customHomeDb);
+    expect(home.merchandising).toMatchObject({
+      showBestSellers: false,
+      bestSellersTitle: "Top Movers",
+      showDealOfTheDay: true,
+      dealOfDayTitle: "Flash Trade Deal",
+      dealOfDayBadge: "TODAY ONLY",
+      dealOfDayValidUntil: "Today 9 PM",
+    });
+    expect(home.bestSellers).toEqual([]);
+    expect(homeQueries.some((q) => q.includes("p.is_best_seller = 1"))).toBe(false);
+    expect(homeQueries.some((q) => q.includes("p.is_deal_of_day = 1"))).toBe(true);
   });
 });

@@ -32,6 +32,7 @@ import type {
   PromotionCampaign,
   SearchSuggestionsResponse,
   StorefrontHomeResponse,
+  StorefrontSettingsConfig,
   UserNotificationItem,
   WholesaleApplicationSummary,
 } from "@rais/shared";
@@ -735,6 +736,7 @@ export interface AdminProductUpsertInput {
   minOrderQty?: number;
   isFeatured?: boolean;
   isBestSeller?: boolean;
+  isDealOfDay?: boolean;
   isNewArrival?: boolean;
   isTemporarilyUnavailable?: boolean;
   isActive?: boolean;
@@ -756,6 +758,7 @@ export function fetchAdminProducts(params?: {
   q?: string;
   fulfilment?: string;
   status?: string;
+  tag?: string;
 }): Promise<{ products: AdminProductRecord[] }> {
   const search = new URLSearchParams();
   if (params?.q) search.set("q", params.q);
@@ -764,6 +767,9 @@ export function fetchAdminProducts(params?: {
   }
   if (params?.status && params.status !== "all") {
     search.set("status", params.status);
+  }
+  if (params?.tag && params.tag !== "all") {
+    search.set("tag", params.tag);
   }
   const qs = search.toString();
   return requestJson(`/api/v1/admin/products${qs ? `?${qs}` : ""}`);
@@ -792,10 +798,14 @@ export function quickPatchAdminProduct(
   productId: string,
   input: {
     retailPriceInr?: number | null;
+    retailPromoInr?: number | null;
     wholesalePriceInr?: number | null;
     stockQty?: number;
     isActive?: boolean;
     isTemporarilyUnavailable?: boolean;
+    isFeatured?: boolean;
+    isBestSeller?: boolean;
+    isDealOfDay?: boolean;
   },
 ): Promise<{ id: string; updated: boolean }> {
   return requestJson(
@@ -1274,6 +1284,24 @@ export function uploadAdminProductImage(input: {
 
 export function fetchAdminBillSettings(): Promise<BillSettingsConfig> {
   return requestJson<BillSettingsConfig>("/api/v1/admin/bill-settings");
+}
+
+export function fetchAdminStorefrontSettings(): Promise<StorefrontSettingsConfig> {
+  return requestJson<StorefrontSettingsConfig>(
+    "/api/v1/admin/storefront-settings",
+  );
+}
+
+export function saveAdminStorefrontSettings(
+  input: StorefrontSettingsConfig,
+): Promise<StorefrontSettingsConfig> {
+  return requestJson<StorefrontSettingsConfig>(
+    "/api/v1/admin/storefront-settings",
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export function saveAdminBillSettings(

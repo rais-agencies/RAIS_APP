@@ -33,10 +33,13 @@ import {
 
 interface QuickDraft {
   retailPrice: string;
+  retailPromo: string;
   wholesalePrice: string;
   stockQty: string;
   isActive: boolean;
   isTemporarilyUnavailable: boolean;
+  isBestSeller: boolean;
+  isDealOfDay: boolean;
 }
 
 interface ProductFormState {
@@ -63,6 +66,7 @@ interface ProductFormState {
   imageUrlsText: string;
   isFeatured: boolean;
   isBestSeller: boolean;
+  isDealOfDay: boolean;
   isNewArrival: boolean;
   isActive: boolean;
   isTemporarilyUnavailable: boolean;
@@ -93,6 +97,7 @@ function emptyProductForm(defaultCategoryId: string): ProductFormState {
     imageUrlsText: "",
     isFeatured: false,
     isBestSeller: false,
+    isDealOfDay: false,
     isNewArrival: false,
     isActive: true,
     isTemporarilyUnavailable: false,
@@ -108,10 +113,12 @@ export function AdminProductsPage() {
   const { user, loadingAuth } = useAuth();
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get("q") ?? "";
+  const initialTag = searchParams.get("tag") ?? "all";
   const [qInput, setQInput] = useState(initialQuery);
   const [q, setQ] = useState(initialQuery);
   const [fulfilmentFilter, setFulfilmentFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [tagFilter, setTagFilter] = useState(initialTag);
   const [page, setPage] = useState(1);
 
   const [products, setProducts] = useState<AdminProductRecord[]>([]);
@@ -176,6 +183,7 @@ export function AdminProductsPage() {
           q: q.trim() || undefined,
           fulfilment: fulfilmentFilter,
           status: statusFilter,
+          tag: tagFilter,
         }),
         fetchAdminCategories(),
         fetchAdminBrands(),
@@ -188,10 +196,13 @@ export function AdminProductsPage() {
       for (const p of prodRes.products) {
         nextDrafts[p.id] = {
           retailPrice: toInrString(p.retailPricePaise),
+          retailPromo: toInrString(p.retailPromoPaise),
           wholesalePrice: toInrString(p.wholesalePricePaise),
           stockQty: String(p.stockQty),
           isActive: p.isActive,
           isTemporarilyUnavailable: p.isTemporarilyUnavailable,
+          isBestSeller: p.isBestSeller,
+          isDealOfDay: Boolean(p.isDealOfDay),
         };
       }
       setDrafts(nextDrafts);
@@ -203,7 +214,7 @@ export function AdminProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [user, q, fulfilmentFilter, statusFilter]);
+  }, [user, q, fulfilmentFilter, statusFilter, tagFilter]);
 
   useEffect(() => {
     if (!loadingAuth) {
@@ -229,6 +240,10 @@ export function AdminProductsPage() {
         draft.retailPrice.trim() === ""
           ? null
           : Number.parseFloat(draft.retailPrice);
+      const promoVal =
+        draft.retailPromo.trim() === ""
+          ? null
+          : Number.parseFloat(draft.retailPromo);
       const wholesaleVal =
         draft.wholesalePrice.trim() === ""
           ? null
@@ -237,6 +252,7 @@ export function AdminProductsPage() {
 
       if (
         (retailVal !== null && (Number.isNaN(retailVal) || retailVal < 0)) ||
+        (promoVal !== null && (Number.isNaN(promoVal) || promoVal < 0)) ||
         (wholesaleVal !== null &&
           (Number.isNaN(wholesaleVal) || wholesaleVal < 0)) ||
         Number.isNaN(stockVal) ||
@@ -245,12 +261,24 @@ export function AdminProductsPage() {
         throw new Error("Enter valid non-negative numeric prices and stock.");
       }
 
+      if (
+        promoVal !== null &&
+        promoVal > 0 &&
+        retailVal !== null &&
+        promoVal >= retailVal
+      ) {
+        throw new Error("Deal / promo price must be lower than Retail price.");
+      }
+
       await quickPatchAdminProduct(product.id, {
         retailPriceInr: retailVal,
+        retailPromoInr: promoVal,
         wholesalePriceInr: wholesaleVal,
         stockQty: stockVal,
         isActive: draft.isActive,
         isTemporarilyUnavailable: draft.isTemporarilyUnavailable,
+        isBestSeller: draft.isBestSeller,
+        isDealOfDay: draft.isDealOfDay,
       });
 
       setBanner({
@@ -293,6 +321,7 @@ export function AdminProductsPage() {
       imageUrlsText: product.images.map((img) => img.imageUrl).join("\n"),
       isFeatured: product.isFeatured,
       isBestSeller: product.isBestSeller,
+      isDealOfDay: Boolean(product.isDealOfDay),
       isNewArrival: product.isNewArrival,
       isActive: product.isActive,
       isTemporarilyUnavailable: product.isTemporarilyUnavailable,
@@ -348,6 +377,7 @@ export function AdminProductsPage() {
           .filter(Boolean),
         isFeatured: formModal.isFeatured,
         isBestSeller: formModal.isBestSeller,
+        isDealOfDay: formModal.isDealOfDay,
         isNewArrival: formModal.isNewArrival,
         isActive: formModal.isActive,
         isTemporarilyUnavailable: formModal.isTemporarilyUnavailable,
@@ -579,6 +609,20 @@ export function AdminProductsPage() {
             <option value="active">Active Only</option>
             <option value="inactive">Inactive / Archived</option>
           </select>
+          <select
+            aria-label="Filter by homepage spotlight"
+            value={tagFilter}
+            onChange={(e) => {
+              setTagFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
+          >
+            <option value="all">All Collections</option>
+            <option value="deal_of_day">Deal of the Day</option>
+            <option value="best_seller">Best Sellers</option>
+            <option value="featured">Featured</option>
+          </select>
         </div>
       </section>
 
@@ -622,10 +666,10 @@ export function AdminProductsPage() {
                 <tr>
                   <th className="px-4 py-3">Product & SKU</th>
                   <th className="px-3 py-3">Fulfilment</th>
-                  <th className="px-3 py-3">Retail (₹)</th>
+                  <th className="px-3 py-3">Retail / Deal (₹)</th>
                   <th className="px-3 py-3">Wholesale (₹)</th>
                   <th className="px-3 py-3">Stock</th>
-                  <th className="px-3 py-3">Availability</th>
+                  <th className="px-3 py-3">Availability &amp; Home</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -633,10 +677,13 @@ export function AdminProductsPage() {
                 {pagedProducts.map((p) => {
                   const d = drafts[p.id] ?? {
                     retailPrice: toInrString(p.retailPricePaise),
+                    retailPromo: toInrString(p.retailPromoPaise),
                     wholesalePrice: toInrString(p.wholesalePricePaise),
                     stockQty: String(p.stockQty),
                     isActive: p.isActive,
                     isTemporarilyUnavailable: p.isTemporarilyUnavailable,
+                    isBestSeller: p.isBestSeller,
+                    isDealOfDay: Boolean(p.isDealOfDay),
                   };
                   const busy = savingId === p.id;
                   return (
@@ -686,18 +733,32 @@ export function AdminProductsPage() {
                       </td>
 
                       <td className="px-3 py-3">
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          aria-label={`Retail INR price for ${p.sku}`}
-                          value={d.retailPrice}
-                          onChange={(e) =>
-                            updateDraft(p.id, { retailPrice: e.target.value })
-                          }
-                          placeholder="—"
-                          className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold text-[#070A11]"
-                        />
+                        <div className="space-y-1">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            aria-label={`Retail INR price for ${p.sku}`}
+                            value={d.retailPrice}
+                            onChange={(e) =>
+                              updateDraft(p.id, { retailPrice: e.target.value })
+                            }
+                            placeholder="Retail ₹"
+                            className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-[#070A11]"
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            aria-label={`Deal promo INR price for ${p.sku}`}
+                            value={d.retailPromo}
+                            onChange={(e) =>
+                              updateDraft(p.id, { retailPromo: e.target.value })
+                            }
+                            placeholder="Deal ₹"
+                            className="w-24 rounded-lg border border-amber-300 bg-amber-50/50 px-2 py-1 text-[11px] font-semibold text-amber-950"
+                          />
+                        </div>
                       </td>
 
                       <td className="px-3 py-3">
@@ -730,7 +791,7 @@ export function AdminProductsPage() {
                       </td>
 
                       <td className="px-3 py-3">
-                        <div className="flex flex-col gap-1">
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-1 whitespace-nowrap">
                           <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700">
                             <input
                               type="checkbox"
@@ -743,6 +804,18 @@ export function AdminProductsPage() {
                             />
                             Active
                           </label>
+                          <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-sky-900">
+                            <input
+                              type="checkbox"
+                              checked={d.isBestSeller}
+                              onChange={(e) =>
+                                updateDraft(p.id, {
+                                  isBestSeller: e.target.checked,
+                                })
+                              }
+                            />
+                            Best Seller
+                          </label>
                           <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-800">
                             <input
                               type="checkbox"
@@ -753,7 +826,19 @@ export function AdminProductsPage() {
                                 })
                               }
                             />
-                            Temp Unavail
+                            Temp Pause
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#9A7110]">
+                            <input
+                              type="checkbox"
+                              checked={d.isDealOfDay}
+                              onChange={(e) =>
+                                updateDraft(p.id, {
+                                  isDealOfDay: e.target.checked,
+                                })
+                              }
+                            />
+                            Deal of Day
                           </label>
                         </div>
                       </td>
@@ -1143,6 +1228,19 @@ export function AdminProductsPage() {
                     }
                   />
                   Best Seller
+                </label>
+                <label className="inline-flex items-center gap-1.5 font-bold text-amber-900">
+                  <input
+                    type="checkbox"
+                    checked={formModal.isDealOfDay}
+                    onChange={(e) =>
+                      setFormModal({
+                        ...formModal,
+                        isDealOfDay: e.target.checked,
+                      })
+                    }
+                  />
+                  Deal of the Day
                 </label>
                 <label className="inline-flex items-center gap-1.5">
                   <input

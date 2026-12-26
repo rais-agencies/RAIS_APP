@@ -48,6 +48,7 @@ export interface CatalogPreviewItem {
   isSampleListing: boolean;
   isFeatured: boolean;
   isBestSeller: boolean;
+  isDealOfDay?: boolean;
   isNewArrival: boolean;
   isTemporarilyUnavailable: boolean;
   pricingStatus: "CONFIGURED" | "PENDING_ADMIN_ENTRY";
@@ -373,6 +374,7 @@ export interface AdminProductRecord {
   minOrderQty: number;
   isFeatured: boolean;
   isBestSeller: boolean;
+  isDealOfDay?: boolean;
   isNewArrival: boolean;
   isTemporarilyUnavailable: boolean;
   isActive: boolean;
@@ -520,6 +522,7 @@ export type CatalogTagFilter =
   | "all"
   | "featured"
   | "best_seller"
+  | "deal_of_day"
   | "new_arrival"
   | "offers";
 
@@ -594,6 +597,17 @@ export interface DeliveryCheckResult {
   };
 }
 
+export interface StorefrontSettingsConfig {
+  showBestSellers: boolean;
+  bestSellersTitle: string;
+  showDealOfTheDay: boolean;
+  dealOfDayTitle: string;
+  dealOfDaySubtitle: string;
+  dealOfDayBadge: string;
+  dealOfDayValidUntil: string | null;
+  updatedAt?: string;
+}
+
 export interface StorefrontHomeResponse {
   store: {
     name: string;
@@ -605,10 +619,12 @@ export interface StorefrontHomeResponse {
     frozenRadiusKm: number;
     frozenTemporarilyPaused: boolean;
   };
+  merchandising?: StorefrontSettingsConfig;
   categories: CategorySummary[];
   packagingPreviews: CatalogPreviewItem[];
   frozenPreviews: CatalogPreviewItem[];
   bestSellers: CatalogPreviewItem[];
+  dealOfTheDay?: CatalogPreviewItem[];
   newArrivals: CatalogPreviewItem[];
   specialOffers: CatalogPreviewItem[];
   brands: BrandSummary[];

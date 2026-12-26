@@ -78,3 +78,13 @@ export const DEFAULT_BILL_SETTINGS = {
   showQrSocialBanner: true,
   showReceiverSignoff: true,
 } as const;
+
+export const DEFAULT_STOREFRONT_SETTINGS = {
+  showBestSellers: true,
+  bestSellersTitle: "Best Sellers",
+  showDealOfTheDay: true,
+  dealOfDayTitle: "Deal of the Day",
+  dealOfDaySubtitle: "Special trade & kitchen pack offers on fast-moving SKUs",
+  dealOfDayBadge: "DEAL OF THE DAY",
+  dealOfDayValidUntil: null as string | null,
+} as const;
