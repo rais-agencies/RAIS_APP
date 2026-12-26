@@ -8,12 +8,12 @@ INSERT INTO categories (id, parent_id, name, slug, fulfilment_type, description,
   ('cat-bakery-buns', NULL, 'Burger Bun & Sandwich Breads', 'burger-bun-sandwich-breads', 'LOCAL_FROZEN', 'Commercial burger buns, par-baked 8" & 9" pizza crusts, and flexible tortilla wraps.', '/assets/products/fresh2go_tortilla_wrap_8_5.jpg', 3, 1),
   ('cat-dairy-sweetcorn', NULL, 'Cheese & Dairy Products', 'cheese-dairy-products', 'LOCAL_FROZEN', 'IQF diced pizza mozzarella, burger cheese slices, malai paneer, butter, cream & sweet corn.', '/assets/products/milky_mist_mozzarella_1kg.jpg', 4, 1),
   ('cat-chicken-nonveg', NULL, 'Frozen Chicken Products', 'frozen-chicken-products', 'LOCAL_FROZEN', 'Crisp chicken nuggets, breast strips, burger patties, popcorn chicken & chicken spring rolls.', '/assets/products/itc_crunchy_chicken_nuggets_highres.jpg', 5, 1),
-  ('cat-veg-snacks-fries', NULL, 'Frozen Veg Products', 'frozen-veg-products', 'LOCAL_FROZEN', 'Aloo tikki, paneer pops, cheesy corn triangles, smiles, veg burger patties & spring rolls.', 'https://rais-agencies-rct.github.io/assets/products/itc_crispy_veg_patty.jpg', 6, 1),
-  ('cat-ice-cream-desserts', NULL, 'Ice Cream & Frozen Desserts', 'ice-cream-frozen-desserts', 'LOCAL_FROZEN', 'Bulk 4L party tubs, sundae bases & frozen cafe desserts (Starter catalog — edit in Admin).', '/assets/placeholders/frozen-dairy-dessert.svg', 7, 1),
-  ('cat-frozen-seafood', NULL, 'Frozen Seafood', 'frozen-seafood', 'LOCAL_FROZEN', 'Breaded fish fingers, IQF prawns & fish burger patties at -18°C (Starter catalog — edit in Admin).', '/assets/placeholders/frozen-seafood.svg', 8, 1),
+  ('cat-veg-snacks-fries', NULL, 'Frozen Veg Products', 'frozen-veg-products', 'LOCAL_FROZEN', 'Aloo tikki, paneer pops, cheesy corn triangles, smiles, veg burger patties & spring rolls.', '/assets/products/mccain_smiles_1kg.jpg', 6, 1),
+  ('cat-ice-cream-desserts', NULL, 'Ice Cream & Frozen Desserts', 'ice-cream-frozen-desserts', 'LOCAL_FROZEN', 'Bulk 4L party tubs, sundae bases & frozen cafe desserts (Starter catalog — edit in Admin).', '/assets/products/cat_ice_cream_desserts_studio.jpg', 7, 1),
+  ('cat-frozen-seafood', NULL, 'Frozen Seafood', 'frozen-seafood', 'LOCAL_FROZEN', 'Breaded fish fingers, IQF prawns & fish burger patties at -18°C (Starter catalog — edit in Admin).', '/assets/products/cat_frozen_seafood_studio.jpg', 8, 1),
   ('cat-food-packaging', NULL, 'Pizza Boxes & Liners', 'pizza-boxes-liners', 'NATIONAL_PACKAGING', '3-ply printed & kraft corrugated 8x8, 9x9, 10x10 pizza boxes & 40 GSM greaseproof butter paper.', '/assets/products/pizza_boxes_8x8_printed_plain_flat.jpg', 9, 1),
   ('cat-burger-snack-boxes', NULL, 'Burger & Snack Boxes', 'burger-snack-boxes', 'NATIONAL_PACKAGING', 'Food-grade 4x4 & 5x5 burger clamshells, fried chicken delivery boxes & party buckets.', '/assets/products/burger_pastry_boxes_4x4_printed_flat.jpg', 10, 1),
-  ('cat-containers-cups', NULL, 'Containers, Cups & Tissues', 'food-containers-cups-tissues', 'NATIONAL_PACKAGING', '35ml mayo portion cups, hinged meal boxes, ripple coffee cups, wooden cutlery & parcel tissues.', '/assets/placeholders/packaging-container.svg', 11, 1),
+  ('cat-containers-cups', NULL, 'Containers, Cups & Tissues', 'food-containers-cups-tissues', 'NATIONAL_PACKAGING', '35ml mayo portion cups, hinged meal boxes, ripple coffee cups, wooden cutlery & parcel tissues.', '/assets/products/cat_containers_cups_studio.jpg', 11, 1),
   ('cat-sauces-mayo', NULL, 'Mayonnaise Dips & Spreads', 'mayonnaise-dips-spreads', 'NATIONAL_PACKAGING', 'Eggless classic veg mayo, smoky tandoori mayo, creamy cheese dip & single-serve sachets.', '/assets/products/delmonte_eggless_mayo_1kg.jpg', 12, 1),
   ('cat-ketchup-sauces', NULL, 'Tomato Ketchup & Sauces', 'tomato-ketchup-sauces', 'NATIONAL_PACKAGING', 'Ketchup spout pouches & cans, pizza pasta sauce, schezwan, chilli, soya sauce & jalapenos.', '/assets/products/delmonte_ketchup_1_1kg.jpg', 13, 1),
   ('cat-syrups-crushes', NULL, 'Mojito Syrups & Fruit Crushes', 'mojito-syrups-fruit-crushes', 'NATIONAL_PACKAGING', 'Cafe bar syrups, fruit crushes, chocolate dressing & thick shake bases across India.', '/assets/products/manama_bar_syrups_shelf.jpg', 14, 1),
@@ -118,10 +118,10 @@ INSERT INTO product_images (id, product_id, image_url, alt_text, is_primary, is_
   ('img-ice-001-1', 'prod-ice-001', '/assets/placeholders/frozen-dairy-dessert.svg', 'Commercial Vanilla Scoop Tub Starter', 1, 1, 0),
   ('img-ice-002-1', 'prod-ice-002', '/assets/placeholders/frozen-dairy-dessert.svg', 'Belgian Chocolate Ice Cream Tub Starter', 1, 1, 0),
   ('img-sea-001-1', 'prod-sea-001', '/assets/placeholders/frozen-seafood.svg', 'Crispy Breaded Fish Fingers Starter', 1, 1, 0),
-  ('img-sea-002-1', 'prod-sea-002', '/assets/placeholders/frozen-seafood.svg', 'IQF Deveined Medium Prawns Starter', 1, 1, 0),
-  ('img-pkg-str-01-1', 'prod-pkg-str-01', '/assets/placeholders/packaging-container.svg', '750ml Hinged Meal Container Starter', 1, 1, 0),
-  ('img-pkg-str-02-1', 'prod-pkg-str-02', '/assets/placeholders/packaging-cups.svg', 'Ripple Wall Hot Paper Cups Starter', 1, 1, 0)
-ON CONFLICT(id) DO UPDATE SET image_url = excluded.image_url, alt_text = excluded.alt_text, is_primary = 1, is_placeholder = 1;
+  ('img-sea-002-1', 'prod-sea-002', '/assets/products/iqf_deveined_prawns_1kg.jpg', 'IQF Deveined Medium Prawns Starter', 1, 0, 0),
+  ('img-pkg-str-01-1', 'prod-pkg-str-01', '/assets/products/black_hinged_meal_container_750ml.jpg', '750ml Hinged Meal Container Starter', 1, 0, 0),
+  ('img-pkg-str-02-1', 'prod-pkg-str-02', '/assets/products/kraft_ripple_coffee_cups_150ml.jpg', 'Ripple Wall Hot Paper Cups Starter', 1, 0, 0)
+ON CONFLICT(id) DO UPDATE SET image_url = excluded.image_url, alt_text = excluded.alt_text, is_primary = 1, is_placeholder = excluded.is_placeholder;
 
 INSERT INTO inventory (product_id, stock_qty, reserved_qty, low_stock_threshold) VALUES
   ('prod-frz-fry-starter-1', 20, 0, 5),
