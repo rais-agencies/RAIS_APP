@@ -14,6 +14,10 @@ export function MobileBottomNav() {
   const { t } = useThemeLanguage();
   const location = useLocation();
 
+  if (location.pathname.endsWith("/invoice")) {
+    return null;
+  }
+
   const isHomeActive = location.pathname === "/";
   const isAccountActive =
     location.pathname === "/account" ||

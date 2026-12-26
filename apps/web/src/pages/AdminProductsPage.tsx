@@ -418,9 +418,9 @@ export function AdminProductsPage() {
                 "rais-products-export.csv",
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#070A11] shadow-2xs hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5 text-[#38BDF8]" />
+            <Download className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
             Export CSV
           </button>
           <button
@@ -429,9 +429,9 @@ export function AdminProductsPage() {
               setCsvOpen((v) => !v);
               setCsvReport(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#070A11] shadow-2xs hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 cursor-pointer"
           >
-            <Upload className="h-3.5 w-3.5 text-[#E5B842]" />
+            <Upload className="h-3.5 w-3.5 text-[#C59824] dark:text-[#E5B842]" />
             Import CSV
           </button>
           <button

@@ -14,7 +14,11 @@ export function PrivacyPolicyPage() {
             Privacy Policy — RAIS Agencies
           </h1>
           <p className="mt-2 text-xs text-slate-300 sm:text-sm">
-            Last updated: December 2026 · Applies to RAIS Online Store (Web, PWA &amp; Android App `com.raisagencies.store`)
+            Last updated: December 2026 · Applies to RAIS Online Store (Web, PWA &amp; Android App{" "}
+            <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-[#E5B842]">
+              com.raisagencies.store
+            </code>
+            )
           </p>
         </div>
 

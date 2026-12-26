@@ -151,7 +151,7 @@ export function AdminLayout({
       </header>
 
       {/* Main Operations Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3.5 pt-4 pb-24 sm:px-6 md:pt-6 md:pb-10 space-y-5">
+      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-clip px-3.5 pt-4 pb-24 sm:px-6 md:pt-6 md:pb-10 space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#070A11] dark:text-white">
@@ -170,7 +170,7 @@ export function AdminLayout({
           )}
         </div>
 
-        <div>{children}</div>
+        <div className="min-w-0">{children}</div>
       </main>
 
       {/* Dedicated Admin Mobile Bottom Navigation (Zero Cart / Consumer Store Clutter) */}

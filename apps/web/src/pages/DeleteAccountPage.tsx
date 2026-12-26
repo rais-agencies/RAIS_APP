@@ -47,7 +47,11 @@ export function DeleteAccountPage() {
             Request RAIS Account Deletion
           </h1>
           <p className="mt-1.5 text-xs text-slate-300">
-            Permanent deletion request workflow for RAIS Agencies Web &amp; Google Play Store app (`com.raisagencies.store`).
+            Permanent deletion request workflow for RAIS Agencies Web &amp; Google Play Store app (
+            <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-[#E5B842]">
+              com.raisagencies.store
+            </code>
+            ).
           </p>
         </div>
 

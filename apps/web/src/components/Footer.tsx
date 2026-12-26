@@ -20,7 +20,7 @@ export function Footer({ health }: { health?: HealthResponse | null }) {
             </a>
           </div>
           <p className="text-[11px] leading-relaxed text-[#52525B] dark:text-slate-400">
-            Beside Indel Money Bank, Sundupalli Road, Opp. Reddies Colony, Rayachoty – 516269
+            RAIS Agencies · Beside Indel Money Bank, Sundupalli Road, Opp. Reddies Colony, Rayachoty – 516269
           </p>
         </div>
 
@@ -29,7 +29,7 @@ export function Footer({ health }: { health?: HealthResponse | null }) {
           <div className="md:col-span-4 space-y-4">
             <RaisLogo />
             <p className="max-w-sm text-xs leading-relaxed text-[#52525B] dark:text-slate-400">
-              Direct commercial supply from Rayachoty for food-service packaging across
+              RAIS Agencies — commercial supply for food-service packaging across
               India and temperature-controlled frozen essentials within 50 km.
             </p>
             <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
@@ -170,7 +170,7 @@ export function Footer({ health }: { health?: HealthResponse | null }) {
         </div>
 
         <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[#DCD8CB] dark:border-slate-800/80 pt-5 text-[11px] text-[#52525B] dark:text-slate-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} RAIS Agencies, Rayachoty. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} RAIS Agencies. All rights reserved.</p>
           <p>
             Official Retail &amp; B2B Store · <Link to="/privacy" className="underline hover:text-[#070A11] dark:hover:text-slate-300">Privacy</Link> · <Link to="/terms" className="underline hover:text-[#070A11] dark:hover:text-slate-300">Terms</Link> · <Link to="/delete-account" className="underline hover:text-[#070A11] dark:hover:text-slate-300">Account Deletion</Link>
           </p>

@@ -246,7 +246,7 @@ export function Header() {
                         ? "Packaging + 50 km Frozen Eligible"
                         : "Nationwide Packaging Only"
                     }`
-                  : "Select delivery PIN code (Rayachoty 50 km / All-India)"}
+                  : "Select delivery PIN code (All-India / 50 km Frozen)"}
               </span>
               <ChevronDown className="h-3 w-3 shrink-0 text-[#E5B842]" />
             </button>
@@ -322,7 +322,11 @@ export function Header() {
           <div className="flex items-center justify-between gap-2 xl:gap-3">
             {/* Left: RAIS Emblem + Compact Mobile Live PIN Radar */}
             <div className="flex shrink-0 items-center gap-2">
-              <Link to="/" className="shrink-0 focus:outline-none">
+              <Link
+                to="/"
+                aria-label="RAIS Agencies Home"
+                className="shrink-0 focus:outline-none"
+              >
                 <RaisLogo />
               </Link>
               <button

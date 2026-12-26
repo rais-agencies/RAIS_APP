@@ -271,8 +271,8 @@ export function HomePage() {
             </h1>
 
             <p className="text-sm text-[#52525B] dark:text-slate-300">
-              Rayachoty direct wholesale &amp; retail store. Pan-India shipping
-              for boxes and supplies; 50 km delivery for frozen foods.
+              Direct retail &amp; wholesale store by RAIS Agencies. Pan-India shipping
+              for boxes and supplies; 50 km cold-chain delivery for frozen foods.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
@@ -313,7 +313,7 @@ export function HomePage() {
             <div className="lg:hidden absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
               <div className="min-w-0 text-white">
                 <p className="font-mono-tech text-[9px] font-bold uppercase tracking-wider text-[#E5B842]">
-                  RAIS Rayachoty · Retail &amp; Trade
+                  RAIS Agencies · Retail &amp; Trade
                 </p>
                 <h1 className="font-display text-[15px] font-bold leading-tight">
                   Frozen &amp; Packaging Store
