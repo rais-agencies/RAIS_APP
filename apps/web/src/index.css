@@ -279,16 +279,14 @@ html.dark .skeleton-bar::after {
 @keyframes pageEnter {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
 .animate-page-enter {
-  animation: pageEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageEnter 0.18s ease-out;
 }
 
 /* Precision Tactile Elevation (Apple / Linear restraint — zero continuous loop jitter) */
