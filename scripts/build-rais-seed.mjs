@@ -25,7 +25,7 @@ const CATEGORIES = [
     description:
       "Frozen chicken momos, nuggets, breast strips, burger patties, popcorn balls, and spring rolls stored at -18°C.",
     imageUrl:
-      "https://rais-agencies-rct.github.io/assets/enhanced_insta_photos/01_Frozen_Chicken/itc_crunchy_chicken_nuggets_highres.jpg",
+      "/assets/products/itc_crunchy_chicken_nuggets_highres.jpg",
     sortOrder: 1,
   },
   {
@@ -36,7 +36,7 @@ const CATEGORIES = [
     description:
       "Commercial French fries (6mm & 9mm), aloo tikki, paneer pops, veg momos, smiles, and crispy veg patties.",
     imageUrl:
-      "https://rais-agencies-rct.github.io/assets/enhanced_insta_photos/02_Veg_Snacks/amul_french_fries_9mm.jpg",
+      "/assets/products/amul_french_fries_9mm.jpg",
     sortOrder: 2,
   },
   {
@@ -47,7 +47,7 @@ const CATEGORIES = [
     description:
       "IQF diced mozzarella cheese, burger cheese slices, malai paneer, fresh dairy cream, butter, and sweet corn.",
     imageUrl:
-      "https://rais-agencies-rct.github.io/assets/products/milky_mist_mozzarella_1kg.jpg",
+      "/assets/products/milky_mist_mozzarella_1kg.jpg",
     sortOrder: 3,
   },
   {
@@ -58,7 +58,7 @@ const CATEGORIES = [
     description:
       "Commercial burger buns, par-baked 8-inch & 9-inch pizza bases, and tortilla wraps for local Rayachoty dispatch.",
     imageUrl:
-      "https://rais-agencies-rct.github.io/assets/products/fresh2go_tortilla_wrap_8_5.jpg",
+      "/assets/products/fresh2go_tortilla_wrap_8_5.jpg",
     sortOrder: 4,
   },
   {
@@ -69,7 +69,7 @@ const CATEGORIES = [
     description:
       "Corrugated pizza boxes (8x8, 9x9, 10x10), burger clamshells, chicken buckets, butter paper, dip cups, and tissues.",
     imageUrl:
-      "https://rais-agencies-rct.github.io/assets/products/pizza_boxes_8x8_printed_plain.jpg",
+      "/assets/products/pizza_boxes_8x8_printed_plain_flat.jpg",
     sortOrder: 5,
   },
   {
@@ -80,7 +80,7 @@ const CATEGORIES = [
     description:
       "Commercial mayonnaise, pizza & pasta sauces, ketchups, chilli/soya sauces, panko crumbs, and canned toppings.",
     imageUrl:
-      "https://rais-agencies-rct.github.io/assets/products/delmonte_pizza_pasta_hd.jpg",
+      "/assets/products/delmonte-pizza-pasta-sauce.jpg",
     sortOrder: 6,
   },
   {
@@ -91,7 +91,7 @@ const CATEGORIES = [
     description:
       "Bar syrups, mocktail concentrates, fruit crushes, and chocolate syrups/dressings for cafes and beverage bars.",
     imageUrl:
-      "https://rais-agencies-rct.github.io/assets/products/manama_bar_syrups_shelf.jpg",
+      "/assets/products/manama_bar_syrups_shelf.jpg",
     sortOrder: 7,
   },
   {
@@ -102,7 +102,7 @@ const CATEGORIES = [
     description:
       "Cajun breading mixes, marinades, peri-peri sprinklers, oregano, chilli flakes, and pure ground spices.",
     imageUrl:
-      "https://rais-agencies-rct.github.io/assets/products/chefs_art_cajun_breading_mix.jpg",
+      "/assets/products/chefs_art_cajun_breading_mix.jpg",
     sortOrder: 8,
   },
 ];
@@ -159,7 +159,7 @@ const FEATURED_BRANDS = new Set([
   "Packaging Solutions",
 ]);
 
-const IMG_BASE = "https://rais-agencies-rct.github.io/";
+const IMG_BASE = "/assets/products/";
 
 // All 100 genuine RAIS Agencies SKUs extracted from https://rais-agencies-rct.github.io/
 const RAW_PRODUCTS = [
@@ -376,7 +376,7 @@ RAW_PRODUCTS.forEach((row, index) => {
     `  (${sqlEscape(id)}, ${sqlEscape(sku)}, ${sqlEscape(name)}, ${sqlEscape(slug)}, ${sqlEscape(catId)}, ${sqlEscape(brandId)}, ${sqlEscape(cat.fulfilment)}, ${sqlEscape(shortDesc)}, ${sqlEscape(desc)}, ${sqlEscape(specs)}, ${sqlEscape(packSize)}, ${sqlEscape(unit)}, ${weightGrams}, NULL, 1, ${isFeatured ? 1 : 0}, ${isBestSeller ? 1 : 0}, ${isNewArrival}, 0, 1, 0)`
   );
 
-  const primaryUrl = `${IMG_BASE}${relImg}`;
+  const primaryUrl = `${IMG_BASE}${path.basename(relImg)}`;
   const secondarySpecUrl =
     cat.fulfilment === "LOCAL_FROZEN"
       ? "/assets/placeholders/frozen-coldchain-view.svg"

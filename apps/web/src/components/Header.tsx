@@ -41,15 +41,16 @@ import { RaisLogo } from "./RaisLogo";
 import { SearchOverlay } from "./SearchOverlay";
 
 const NAV_LINKS = [
-  { label: "Deals", to: "/catalog?tag=offers", hot: true },
-  { label: "Frozen Foods", to: "/catalog?fulfilment=LOCAL_FROZEN", hot: false },
+  { label: "Deals", to: "/catalog?tag=offers", hot: true, xlOnly: false },
+  { label: "Frozen", to: "/catalog?fulfilment=LOCAL_FROZEN", hot: false, xlOnly: false },
   {
     label: "Packaging",
     to: "/catalog?fulfilment=NATIONAL_PACKAGING",
     hot: false,
+    xlOnly: false,
   },
-  { label: "Best Sellers", to: "/catalog?tag=best_seller", hot: false },
-  { label: "Wholesale", to: "/wholesale", hot: false },
+  { label: "Best Sellers", to: "/catalog?tag=best_seller", hot: false, xlOnly: true },
+  { label: "Wholesale", to: "/wholesale", hot: false, xlOnly: false },
 ];
 
 export function Header() {
@@ -318,9 +319,9 @@ export function Header() {
 
         {/* Single Sleek Glass Header Bar */}
         <div className="mx-auto max-w-7xl px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:px-6 lg:py-2.5">
-          <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center justify-between gap-2 xl:gap-3">
             {/* Left: RAIS Emblem + Compact Mobile Live PIN Radar */}
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex shrink-0 items-center gap-2">
               <Link to="/" className="shrink-0 focus:outline-none">
                 <RaisLogo />
               </Link>
@@ -345,19 +346,20 @@ export function Header() {
               </button>
             </div>
 
-            {/* Centre: Nyork-inspired Shop By Category Dropdown + Links */}
+            {/* Centre: Category Dropdown + Compact Links */}
             <nav
               aria-label="Main storefront categories"
-              className="hidden lg:flex items-center gap-2.5 xl:gap-3.5 text-[12.5px] font-bold text-[#171717] dark:text-[#F8FAFC] min-w-0"
+              className="hidden lg:flex shrink-0 items-center gap-2 xl:gap-3 text-[12px] font-bold text-[#171717] dark:text-[#F8FAFC]"
             >
               <div ref={dropdownRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setCatMenuOpen((v) => !v)}
                   aria-expanded={catMenuOpen}
-                  className="tap-spring inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#E5B842] px-3 py-2 text-[11px] xl:text-xs font-extrabold uppercase tracking-wide text-[#070A11] shadow-xs hover:bg-[#f0c75a] cursor-pointer"
+                  className="tap-spring inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-[#E5B842] px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide text-[#070A11] shadow-xs hover:bg-[#f0c75a] cursor-pointer"
                 >
-                  <span>{t.shopByCategory}</span>
+                  <span className="xl:hidden">Categories</span>
+                  <span className="hidden xl:inline">{t.shopByCategory}</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform duration-200 ${catMenuOpen ? "rotate-180" : ""}`}
                   />
@@ -462,7 +464,7 @@ export function Header() {
                 <NavLink
                   key={item.label}
                   to={item.to}
-                  className="inline-flex items-center gap-1 py-1 text-[#171717] transition hover:text-[#B98916] underline-offset-8 hover:underline decoration-[#E5B842] decoration-2 whitespace-nowrap dark:text-[#F8FAFC] dark:hover:text-[#E5B842]"
+                  className={`${item.xlOnly ? "hidden xl:inline-flex" : "inline-flex"} items-center gap-1 py-1 text-[#171717] transition hover:text-[#B98916] underline-offset-8 hover:underline decoration-[#E5B842] decoration-2 whitespace-nowrap dark:text-[#F8FAFC] dark:hover:text-[#E5B842]`}
                 >
                   {item.hot && (
                     <Flame className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
@@ -514,10 +516,12 @@ export function Header() {
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search RAIS products"
-                className="tap-spring hidden lg:inline-flex min-h-[38px] min-w-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full hover:bg-black/5 dark:hover:bg-white/10 px-2.5 text-xs font-medium text-[#171717] cursor-pointer"
+                className="tap-spring hidden lg:inline-flex min-h-[38px] min-w-[38px] xl:w-36 2xl:w-48 items-center justify-center xl:justify-start gap-2 whitespace-nowrap rounded-full xl:border xl:border-black/8 xl:bg-[#F4F4F2] hover:bg-black/5 xl:hover:border-[#070A11]/25 dark:xl:border-white/12 dark:xl:bg-white/[0.06] dark:hover:bg-white/10 px-2.5 xl:px-3 text-xs font-medium text-[#737373] dark:text-slate-300 cursor-pointer"
               >
-                <Search className="h-4 w-4 shrink-0" />
-                <span className="hidden 2xl:inline">Search</span>
+                <Search className="h-4 w-4 shrink-0 text-[#070A11] dark:text-[#E5B842]" />
+                <span className="hidden xl:inline truncate">
+                  Search catalog...
+                </span>
               </button>
 
               {user?.role === "ADMIN" && (

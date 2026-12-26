@@ -26,6 +26,19 @@ import { EmptyState } from "./EmptyState";
 import { ProductPreviewCard } from "./ProductPreviewCard";
 import { CatalogGridSkeleton } from "./Skeletons";
 
+const SUB_VERTICAL_CHIPS: Record<string, string[]> = {
+  "french-fries": ["6mm", "9mm", "Masala", "Smiles"],
+  "frozen-momos": ["Chicken", "Veg", "Paneer", "TRIKEN"],
+  "pizza-boxes-liners": ["8x8", "9x9", "10x10", "Butter Paper"],
+  "burger-snack-boxes": ["4x4", "5x5", "Bucket", "Chicken"],
+  "cheese-dairy-products": ["Mozzarella", "Slices", "Paneer", "Cream", "Butter"],
+  "frozen-chicken-products": ["Nuggets", "Strips", "Patty", "Popcorn"],
+  "frozen-veg-products": ["Patty", "Tikki", "Paneer", "Spring Roll"],
+  "mayonnaise-dips-spreads": ["Classic", "Tandoori", "Cheese", "Sachets"],
+  "tomato-ketchup-sauces": ["Pizza", "Ketchup", "5 KG", "Chilli"],
+  "mojito-syrups-fruit-crushes": ["Manama", "Crush", "Chocolate", "Mojito"],
+};
+
 export interface CatalogUiState {
   q: string;
   fulfilment: FulfilmentType | "ALL";
@@ -514,6 +527,41 @@ export function CatalogExplorer({
               </div>
             </div>
           </div>
+
+          {/* Sub-Vertical Quick Filter Strip (Hyperpure-inspired 1-tap drilldown) */}
+          {state.category && SUB_VERTICAL_CHIPS[state.category] && (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                onClick={() => onUpdateState({ q: "" })}
+                className={`h-7 shrink-0 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
+                  state.q === ""
+                    ? "bg-[#070A11] text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11]"
+                    : "border border-black/8 bg-white text-[#737373] dark:border-white/10 dark:bg-[#111827] dark:text-slate-300"
+                }`}
+              >
+                All
+              </button>
+              {(SUB_VERTICAL_CHIPS[state.category] ?? []).map((chip) => {
+                const activeChip =
+                  state.q.trim().toLowerCase() === chip.toLowerCase();
+                return (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => onUpdateState({ q: activeChip ? "" : chip })}
+                    className={`h-7 shrink-0 rounded-full px-2.5 text-[11px] font-bold transition cursor-pointer ${
+                      activeChip
+                        ? "bg-[#070A11] text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11]"
+                        : "border border-black/8 bg-white text-[#171717] hover:border-[#E5B842] dark:border-white/10 dark:bg-[#111827] dark:text-slate-200"
+                    }`}
+                  >
+                    {chip}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {error && (
             <div

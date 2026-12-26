@@ -39,7 +39,7 @@ function CategoryTile({ category }: { category: CategorySummary }) {
       to={`/categories/${category.slug}`}
       className="tap-spring group flex flex-col items-center text-center gap-1"
     >
-      <div className="w-full aspect-square overflow-hidden rounded-xl border border-black/6 bg-white p-1 shadow-2xs transition group-hover:border-[#E5B842] dark:border-white/10 dark:bg-white">
+      <div className="w-full aspect-square overflow-hidden rounded-2xl border border-black/6 bg-white p-1.5 shadow-2xs transition group-hover:border-[#E5B842] dark:border-white/10 dark:bg-white">
         <img
           src={imgSrc}
           alt={category.name}
@@ -209,6 +209,45 @@ export function HomePage() {
         </div>
       )}
 
+      {/* Mobile Quick Delivery Mode & PIN Context Strip */}
+      <div className="lg:hidden flex items-center justify-between gap-2 rounded-2xl border border-black/8 bg-white px-3 py-2 text-[11px] shadow-2xs dark:border-white/10 dark:bg-[#111827]">
+        <button
+          type="button"
+          onClick={() => setPinModalOpen(true)}
+          className="flex min-w-0 items-center gap-1.5 font-bold text-[#171717] dark:text-white cursor-pointer"
+        >
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#E5B842]" />
+          <span className="truncate">
+            {activeDelivery?.location?.city
+              ? `${activeDelivery.location.city} (${activeDelivery.pincode})`
+              : `PIN ${activeDelivery?.pincode ?? "516269"}`}
+            {" · "}
+            <span className="font-semibold text-[#737373] dark:text-slate-300">
+              {frozenEligible ? "Frozen Today + India Boxes" : "Pan-India Packaging Only"}
+            </span>
+          </span>
+        </button>
+
+        <div className="inline-flex shrink-0 rounded-full bg-[#F4F4F2] p-0.5 text-[10px] font-extrabold dark:bg-white/10">
+          <Link
+            to="/catalog?fulfilment=LOCAL_FROZEN"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#0284C7] hover:bg-white dark:text-[#38BDF8] dark:hover:bg-[#070A11]"
+          >
+            <Snowflake className="h-3 w-3" />
+            <span className="hidden sm:inline">50 km Frozen</span>
+            <span className="sm:hidden">Frozen</span>
+          </Link>
+          <Link
+            to="/catalog?fulfilment=NATIONAL_PACKAGING"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[#8F6B13] hover:bg-white dark:text-[#E5B842] dark:hover:bg-[#070A11]"
+          >
+            <Truck className="h-3 w-3" />
+            <span className="hidden sm:inline">India Packaging</span>
+            <span className="sm:hidden">Boxes</span>
+          </Link>
+        </div>
+      </div>
+
       {/* Compact Storefront Promo Banner */}
       <section className="overflow-hidden rounded-2xl border border-black/8 bg-white shadow-xs dark:border-white/10 dark:bg-[#0D1322]">
         <div className="grid lg:grid-cols-12 lg:items-center">
@@ -299,6 +338,37 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Hyperpure-Style Top Regular Buys (Signed-in Repeat Kitchen Orders First) */}
+      {personalized && personalized.frequentlyPurchased.length > 0 && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-lg font-bold text-[#12141A] dark:text-white">
+              <Clock className="h-4 w-4 text-[#B98916] dark:text-[#E5B842]" />
+              Your Regular Buys
+            </h2>
+            <Link
+              to="/orders"
+              className="text-xs font-extrabold text-[#12141A] dark:text-[#E5B842]"
+            >
+              Order History →
+            </Link>
+          </div>
+          <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
+            {personalized.frequentlyPurchased.slice(0, 6).map((item) => (
+              <div
+                key={item.id}
+                className="w-[162px] sm:w-[190px] shrink-0 snap-start"
+              >
+                <ProductPreviewCard
+                  item={item}
+                  activeDelivery={activeDelivery}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Shop by Category — Compact Filterable Visual Grid */}
       <section aria-label="Shop by Category" className="space-y-3">
@@ -507,16 +577,13 @@ export function HomePage() {
         </div>
       )}
 
-      {/* Personalized Restock Row (Only if History Exists) */}
-      {(personalized?.frequentlyPurchased.length ||
-        continueShoppingItems.length) ? (
+      {/* Recently Viewed Row (Guest & Session Continuation) */}
+      {continueShoppingItems.length > 0 && (
         <section className="space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="inline-flex items-center gap-1.5 font-display text-sm sm:text-lg font-bold text-[#12141A] dark:text-white">
               <Clock className="h-4 w-4 text-[#B98916] dark:text-[#E5B842]" />
-              {personalized && personalized.frequentlyPurchased.length > 0
-                ? "Quick Restock"
-                : "Recently Viewed"}
+              Recently Viewed
             </h2>
             <Link
               to="/catalog"
@@ -526,25 +593,20 @@ export function HomePage() {
             </Link>
           </div>
           <div className="no-scrollbar flex snap-x gap-2.5 overflow-x-auto pb-1">
-            {(personalized?.frequentlyPurchased.length
-              ? personalized.frequentlyPurchased
-              : continueShoppingItems
-            )
-              .slice(0, 6)
-              .map((item) => (
-                <div
-                  key={item.id}
-                  className="w-[158px] sm:w-[190px] shrink-0 snap-start"
-                >
-                  <ProductPreviewCard
-                    item={item}
-                    activeDelivery={activeDelivery}
-                  />
-                </div>
-              ))}
+            {continueShoppingItems.slice(0, 6).map((item) => (
+              <div
+                key={item.id}
+                className="w-[162px] sm:w-[190px] shrink-0 snap-start"
+              >
+                <ProductPreviewCard
+                  item={item}
+                  activeDelivery={activeDelivery}
+                />
+              </div>
+            ))}
           </div>
         </section>
-      ) : null}
+      )}
 
       {/* Compact Popular Brands Strip */}
       {featuredBrands.length > 0 && (

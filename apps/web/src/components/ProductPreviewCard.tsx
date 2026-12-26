@@ -168,44 +168,32 @@ export function ProductPreviewCard({
         frozenBlocked ? "ring-1 ring-rose-300/80 dark:ring-rose-500/50" : ""
       }`}
     >
-      {/* Grid View: Header bar ABOVE the image so badges/heart never cover artwork */}
+      {/* Grid View: Flush Pure-White Studio Packshot Stage with subtle top corner controls */}
       {!isList && (
-        <div className="flex items-center justify-between gap-1.5 px-2.5 pt-2.5 pb-1">
-          <div className="flex min-w-0 items-center gap-1">
+        <div className="keep-light-photo relative aspect-square sm:aspect-[5/4] w-full shrink-0 overflow-hidden bg-white border-b border-black/[0.04] p-2.5 sm:p-3">
+          {(discountPct !== null || bestBulkSavingsPct >= 2) && (
             <span
-              className={`font-mono-tech inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
-                isFrozen
-                  ? "bg-sky-50 text-[#0284C7] dark:bg-sky-950/60 dark:text-[#38BDF8]"
-                  : "bg-[#FBF7EB] text-[#7D5E0D] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
+              className={`font-mono-tech absolute left-2 top-2 z-10 inline-flex items-center rounded-md px-1.5 py-0.5 text-[9px] font-extrabold shadow-2xs ${
+                discountPct !== null
+                  ? "bg-emerald-600 text-white"
+                  : "bg-[#070A11] text-[#E5B842]"
               }`}
             >
-              {isFrozen ? (
-                <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
-              ) : (
-                <Truck className="h-2.5 w-2.5" aria-hidden="true" />
-              )}
-              {isFrozen ? "50 KM" : "INDIA"}
+              {discountPct !== null
+                ? `-${discountPct}% OFF`
+                : `BULK -${bestBulkSavingsPct}%`}
             </span>
-            {discountPct !== null ? (
-              <span className="font-mono-tech inline-flex shrink-0 items-center rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">
-                -{discountPct}%
-              </span>
-            ) : bestBulkSavingsPct >= 2 ? (
-              <span className="font-mono-tech inline-flex shrink-0 items-center rounded-full bg-[#070A11] px-1.5 py-0.5 text-[9px] font-bold text-[#E5B842] dark:bg-[#E5B842] dark:text-[#070A11]">
-                -{bestBulkSavingsPct}% BULK
-              </span>
-            ) : null}
-          </div>
+          )}
 
           <button
             type="button"
             disabled={savingWish}
             onClick={() => void handleWishlistClick()}
             aria-label={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
-            className={`tap-spring flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer transition ${
+            className={`tap-spring absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full border shadow-2xs cursor-pointer transition ${
               isWishlisted
-                ? "bg-rose-600 text-white"
-                : "bg-[#F4F4F2] text-[#737373] hover:text-rose-600 dark:bg-white/10 dark:text-slate-300"
+                ? "border-rose-600 bg-rose-600 text-white"
+                : "border-black/8 bg-white/95 text-[#737373] hover:text-rose-600"
             }`}
           >
             <Heart
@@ -213,32 +201,43 @@ export function ProductPreviewCard({
               aria-hidden="true"
             />
           </button>
+
+          <Link to={`/products/${item.slug}`} className="block h-full w-full">
+            <img
+              src={imgSrc}
+              alt={displayName}
+              width={240}
+              height={192}
+              loading={eager ? "eager" : "lazy"}
+              decoding="async"
+              onError={() => {
+                if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
+              }}
+              className="h-full w-full object-contain transition duration-500 ease-out group-hover:scale-[1.05]"
+            />
+          </Link>
         </div>
       )}
 
-      {/* Bright Product Stage — unobstructed high-clarity pack visual */}
-      <div
-        className={`keep-light-photo relative shrink-0 overflow-hidden bg-[#FAFAF8] ${
-          isList
-            ? "m-2.5 w-24 sm:w-32 rounded-xl p-1.5"
-            : "mx-2 mt-0.5 mb-0 aspect-square sm:aspect-[5/4] rounded-xl p-1.5 sm:p-2"
-        }`}
-      >
-        <Link to={`/products/${item.slug}`} className="block h-full w-full">
-          <img
-            src={imgSrc}
-            alt={displayName}
-            width={240}
-            height={192}
-            loading={eager ? "eager" : "lazy"}
-            decoding="async"
-            onError={() => {
-              if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
-            }}
-            className="h-full w-full object-contain transition duration-500 ease-out group-hover:scale-[1.05]"
-          />
-        </Link>
-      </div>
+      {/* List View Studio Image Stage */}
+      {isList && (
+        <div className="keep-light-photo relative m-2.5 w-24 sm:w-32 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 border border-black/[0.05]">
+          <Link to={`/products/${item.slug}`} className="block h-full w-full">
+            <img
+              src={imgSrc}
+              alt={displayName}
+              width={240}
+              height={192}
+              loading={eager ? "eager" : "lazy"}
+              decoding="async"
+              onError={() => {
+                if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
+              }}
+              className="h-full w-full object-contain transition duration-500 ease-out group-hover:scale-[1.05]"
+            />
+          </Link>
+        </div>
+      )}
 
       {/* Product Body */}
       <div
@@ -249,17 +248,20 @@ export function ProductPreviewCard({
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#737373] dark:text-slate-400">
             <div className="flex items-center gap-1.5 min-w-0">
-              {isList && (
-                <span
-                  className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
-                    isFrozen
-                      ? "bg-[#F0F9FF] text-[#0284C7] dark:bg-sky-950/60 dark:text-[#38BDF8]"
-                      : "bg-[#FBF7EB] text-[#8F6B13] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
-                  }`}
-                >
-                  {isFrozen ? "50 km" : "Pan-India"}
-                </span>
-              )}
+              <span
+                className={`inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-extrabold ${
+                  isFrozen
+                    ? "bg-[#F0F9FF] text-[#0284C7] dark:bg-sky-950/60 dark:text-[#38BDF8]"
+                    : "bg-[#FBF7EB] text-[#8F6B13] dark:bg-[#E5B842]/15 dark:text-[#E5B842]"
+                }`}
+              >
+                {isFrozen ? (
+                  <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
+                ) : (
+                  <Truck className="h-2.5 w-2.5" aria-hidden="true" />
+                )}
+                {isFrozen ? "50 KM" : "INDIA"}
+              </span>
               <span className="truncate">
                 {item.brandName || item.categoryName}
               </span>
@@ -328,23 +330,26 @@ export function ProductPreviewCard({
             </p>
           )}
 
-          {/* Optional compact clickable Bulk Rate chip — preserves sibling height parity */}
-          {canAddToCart && bulkSlab && lastSlabPrice !== null && (
+          {/* Hyperpure-Style Compact Multi-Tier Slab Comparison Box */}
+          {canAddToCart && bulkSlab && lastSlabPrice !== null && singleEffective !== null && (
             <button
               type="button"
               disabled={addingQty !== null}
               onClick={() => void handleAddQty(bulkSlab.minQty)}
-              className="tap-spring flex w-full items-center justify-between gap-1 rounded-lg border border-[#E5B842]/35 bg-[#FBF7EB] dark:bg-[#E5B842]/12 px-2 py-1 text-[10px] font-bold text-[#6E5109] dark:text-[#FDE68A] hover:border-[#E5B842] transition cursor-pointer"
+              className="tap-spring grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-[#E5B842]/35 bg-[#FBF7EB] dark:bg-[#E5B842]/12 p-1 text-left transition hover:border-[#E5B842] cursor-pointer"
             >
-              <span className="font-mono-tech truncate">
-                {bulkSlab.minQty}+ rate: {formatPaiseToInr(lastSlabPrice)}/ea
+              <span className="rounded-lg bg-white/80 dark:bg-black/20 px-1.5 py-0.5 font-mono-tech text-[9.5px] font-semibold text-[#52525B] dark:text-slate-300 truncate">
+                1+ {formatPaiseToInr(singleEffective)}
               </span>
-              <span className="shrink-0 font-extrabold">
-                {addedQty === bulkSlab.minQty
-                  ? "✓"
-                  : addingQty === bulkSlab.minQty
-                    ? "..."
-                    : `Add ${bulkSlab.minQty}`}
+              <span className="flex items-center justify-between gap-1 rounded-lg bg-[#070A11] dark:bg-[#E5B842] px-1.5 py-0.5 font-mono-tech text-[9.5px] font-extrabold text-[#E5B842] dark:text-[#070A11]">
+                <span className="truncate">{bulkSlab.minQty}+ {formatPaiseToInr(lastSlabPrice)}</span>
+                <span className="shrink-0">
+                  {addedQty === bulkSlab.minQty
+                    ? "✓"
+                    : addingQty === bulkSlab.minQty
+                      ? "…"
+                      : `+${bulkSlab.minQty}`}
+                </span>
               </span>
             </button>
           )}

@@ -35,7 +35,7 @@ export function RaisLogo({ compact = false, tone = "dark" }: RaisLogoProps) {
             </span>
           </div>
           <div
-            className={`hidden sm:block mt-0.5 text-[10px] font-medium tracking-wide truncate ${subText}`}
+            className={`hidden 2xl:block mt-0.5 text-[10px] font-medium tracking-wide truncate ${subText}`}
           >
             Packaging &amp; Frozen Store
           </div>
